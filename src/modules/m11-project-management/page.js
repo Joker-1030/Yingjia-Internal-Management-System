@@ -664,40 +664,34 @@
           const todos = [];
           if (!projectMaterialsComplete(project)) todos.push("资料待上传");
           if (!projectSatisfactionComplete(project)) todos.push("待评价");
+          todos.push(projectAmountConfirmationRequired(project, stage) ? "金额确认" : "待回款");
           return todos;
         }
         if (stage === "已完成")
-          return projectAmountConfirmationRequired(project, stage)
-            ? ["金额确认"]
-            : ["待回款"];
+          return ["待回款"];
         return [];
       }
       function projectAmountConfirmationReference(project) {
         if (!project) return { projectAmount: null, settlementAmount: null };
         return {
           projectAmount: project.amount,
-          settlementAmount:
-            project.stage === "已中止" && project.terminationInvolvesSettlement
-              ? project.terminationSettlementAmount
-              : project.settlementAmount,
+          settlementAmount: project.settlementAmount,
         };
-      }
-      function projectFinalProjectAmount(project) {
-        return project?.finalProjectAmount ?? project?.finalReceivableAmount ?? null;
       }
       function projectFinalSettlementAmount(project) {
         return project?.finalSettlementAmount ?? project?.finalReceivableAmount ?? null;
       }
       function projectAmountConfirmationComplete(project) {
-        const projectAmount = projectFinalProjectAmount(project);
-        const settlementAmount = projectFinalSettlementAmount(project);
-        return projectAmount !== null && projectAmount !== undefined &&
-          settlementAmount !== null && settlementAmount !== undefined &&
-          Number.isFinite(Number(projectAmount)) && Number.isFinite(Number(settlementAmount));
+        const amount = projectFinalSettlementAmount(project);
+        return amount !== null && amount !== undefined && Number.isFinite(Number(amount)) && Number(amount) >= 0;
+      }
+      function pendingProjectAmountApproval(project) {
+        return approvals.find((approval) => approval.templateKey === "project-settlement" &&
+          approval.targetId === project?.id && ["pending", "paused_invalid_handler", "processing_failed"].includes(approval.status));
       }
       function projectAmountConfirmationRequired(project, stage = project?.stage) {
         if (!project) return false;
-        if (stage === "已完成")
+        if (stage === "已交付")
           return !projectAmountConfirmationComplete(project);
         if (stage === "已中止" && project.terminationInvolvesSettlement)
           return !projectAmountConfirmationComplete(project);
@@ -717,9 +711,7 @@
         if (project.stage === "已完成")
           return {
             stage: "已完成",
-            todos: projectAmountConfirmationRequired(project)
-              ? ["金额确认"]
-              : ["待回款"],
+            todos: ["待回款"],
           };
         let stage;
         if (project.startTime > DEMO_NOW) {
@@ -732,7 +724,8 @@
         if (
           stage === "已交付" &&
           projectMaterialsComplete(project) &&
-          projectSatisfactionComplete(project)
+          projectSatisfactionComplete(project) &&
+          projectAmountConfirmationComplete(project)
         ) {
           stage = "已完成";
         }
@@ -750,7 +743,6 @@
       ) {
         if (!project) return;
         if (project.finalReceivableAmount != null) {
-          if (project.finalProjectAmount == null) project.finalProjectAmount = project.finalReceivableAmount;
           if (project.finalSettlementAmount == null) project.finalSettlementAmount = project.finalReceivableAmount;
         }
         const target = computeProjectStageAndTodos(project);
@@ -762,6 +754,8 @@
             currentIndex >= 0 && targetIndex > currentIndex
               ? stageOrder[currentIndex + 1]
               : target.stage;
+          if (nextStage === "已完成")
+            project.completionPrerequisitesCompletedAt = effectiveTime || projectNow();
           recordProjectLifecycleChange(
             project,
             project.stage,
@@ -796,7 +790,7 @@
               PROJECT_ACTION_TODO_LABELS.includes(todo),
             ),
           );
-        return labels;
+        return [...new Set(labels)];
       }
       function projectRegion(project) {
         if (isEcosystemProject(project)) return null;
@@ -1167,6 +1161,12 @@
           ? project.terminationInvolvesSettlement ? project.terminationSettlementAmount : null
           : project.settlementAmount;
       }
+      function projectListConfirmedSettlementAmount(project) {
+        if (project.stage === "已中止" && !project.terminationInvolvesSettlement) return null;
+        return projectAmountConfirmationComplete(project)
+          ? projectFinalSettlementAmount(project)
+          : projectListSettlementAmount(project);
+      }
       function formatProjectMoney(value) {
         if (value === null || value === undefined) return "—";
         return Number(value).toLocaleString("zh-CN", {
@@ -1223,7 +1223,7 @@
           `<td>${projectName}</td>` +
           `<td>${project.type}</td><td>${customerNameText}</td><td>${areaText}</td><td>${ownerText}</td>` +
           `<td>${project.startTime}</td><td>${project.endTime}</td>` +
-          `<td>${project.days}</td><td>${formatProjectAmount(project.amount)}</td><td>${formatProjectAmount(projectListSettlementAmount(project))}</td>` +
+          `<td>${project.days}</td><td>${formatProjectAmount(project.amount)}</td><td>${formatProjectAmount(projectListConfirmedSettlementAmount(project))}</td>` +
           `<td>${projectStageTag(project.stage)}</td>` +
           `<td>${projectTodoTags(project.todos)}</td>` +
           `<td><button class="link" type="button" data-project-open="${projectId}">详情</button>${canDeleteProject(project) ? ` <button class="link danger-link" type="button" data-project-delete="${projectId}">删除</button>` : ""}</td></tr>`
@@ -1439,18 +1439,12 @@
             formatProjectAmount(project.amount),
             projectAmountFormulaText(project.type, project.resourceType),
           ],
-          ...(["已完成", "已中止"].includes(project.stage) && (project.stage !== "已中止" || project.terminationInvolvesSettlement)
+          ...(["已交付", "已完成", "已中止"].includes(project.stage) && (project.stage !== "已中止" || project.terminationInvolvesSettlement)
             ? [
                 [
-                  "最终确认项目金额（含税，万元）",
-                  projectFinalProjectAmount(project) == null
-                    ? "待确认"
-                    : formatProjectAmount(projectFinalProjectAmount(project)),
-                ],
-                [
-                  "最终确认结账金额（含税，万元）",
+                  "最终结账金额（含税，万元）",
                   projectFinalSettlementAmount(project) == null
-                    ? "待确认"
+                    ? (pendingProjectAmountApproval(project) ? approvalStatusName(pendingProjectAmountApproval(project).status) : "待确认")
                     : formatProjectAmount(projectFinalSettlementAmount(project)),
                 ],
                 ...(project.amountConfirmationReason
@@ -1770,7 +1764,7 @@
             ? `<button class="btn btn-primary" data-project-confirm-delivery>确认 AI 软件项目交付</button>`
             : "",
           canConfirmProjectAmount(project)
-            ? `<button class="btn btn-primary" data-project-amount-confirm>确认项目金额</button>`
+            ? `<button class="btn btn-primary" data-project-amount-confirm>${pendingProjectAmountApproval(project) ? "查看金额审批" : "确认项目金额"}</button>`
             : "",
           canCancelProject(project)
             ? `<button class="btn" data-project-cancel-open>取消项目</button>`

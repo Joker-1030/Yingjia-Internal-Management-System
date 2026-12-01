@@ -1,12 +1,4 @@
       let pendingAmountConfirmationFiles = [];
-      function amountConfirmationCheckoutAmount(project, finalProjectAmount) {
-        if (!Number.isFinite(Number(finalProjectAmount))) return NaN;
-        const feeRate = Number(project?.snapshot?.managementFeeRate);
-        if (project?.cooperation === "走账合作" && Number.isFinite(feeRate)) {
-          return round2(Number(finalProjectAmount) * (1 - feeRate / 100));
-        }
-        return Number(finalProjectAmount);
-      }
       function amountConfirmationFileKind(file) {
         const name = String(file?.name || "").toLowerCase();
         if (/\.(jpg|jpeg|png|gif|webp)$/.test(name)) return "image";
@@ -19,14 +11,14 @@
       }
       function refreshAmountConfirmationDifferenceFields(project) {
         const host = $("#projectAmountConfirmationDifferenceFields");
-        const amountInput = $("#projectFinalProjectAmount");
+        const amountInput = $("#projectFinalSettlementAmount");
         if (!host || !amountInput) return;
-        const finalProjectAmount = parseWanMoney(amountInput.value.trim() || "");
-        const finalSettlementAmount = amountConfirmationCheckoutAmount(project, finalProjectAmount);
+        const amount = parseWanMoney(amountInput.value.trim() || "");
         const reference = projectAmountConfirmationReference(project);
-        const differs = Number.isFinite(finalProjectAmount) && Number.isFinite(finalSettlementAmount) &&
-          (round2(finalProjectAmount) !== round2(reference.projectAmount) || round2(finalSettlementAmount) !== round2(reference.settlementAmount));
+        const differs = Number.isFinite(amount) && round2(amount) !== round2(reference.settlementAmount);
         host.classList.toggle("hidden", !differs);
+        const submit = $("#projectAmountConfirmationForm button[type=submit]");
+        if (submit) submit.textContent = differs ? "提交审批" : "确认金额";
       }
       function bindProjectEvents() {
         document.querySelectorAll("[data-project-open]").forEach((button) => {
@@ -823,7 +815,7 @@
           title: "项目自动完成",
           operator: "系统",
           time: project.completionPrerequisitesCompletedAt || projectNow(),
-          summary: "必填资料、项目满意度及适用人员满意度全部齐全",
+          summary: "必填资料、项目满意度、适用人员满意度及金额确认全部完成",
         };
       }
       function recordProjectLifecycleChange(
@@ -2438,28 +2430,24 @@
         if (!project) return;
         normalizeProjectLifecycle(project);
         if (!canAccessPage("project-detail") || !projectIsVisibleToCurrentUser(project) || !canConfirmProjectAmount(project)) return;
+        const pending = pendingProjectAmountApproval(project);
+        if (pending) return openApprovalDetail(pending.id);
         pendingAmountConfirmationFiles = [];
         const reference = projectAmountConfirmationReference(project);
         openModal(
           `<div class="modal-head"><div class="modal-title">确认项目金额</div><button class="icon-btn close" data-close>×</button></div>` +
             `<form id="projectAmountConfirmationForm" class="project-config-form" novalidate><div class="modal-body">` +
-            `<div class="amount-confirm-reference"><div class="section-title">立项金额参考</div><div>项目金额（含税，万元）：${formatProjectAmount(reference.projectAmount)}</div><div>结账金额（含税，万元）：${formatProjectAmount(reference.settlementAmount)}</div>${project.stage === "已中止" && project.terminationInvolvesSettlement ? `<div>中止应结算金额（含税，万元）：${formatProjectAmount(project.terminationSettlementAmount)}</div>` : ""}</div>` +
-            `<div class="form-group"><label class="form-label" for="projectFinalProjectAmount"><span class="required-marker">*</span>最终确认项目金额（含税，万元）</label><input class="input" id="projectFinalProjectAmount" type="number" min="0" step="0.000001" value="${wanMoneyInput(project.amount)}"><div class="field-error" id="err-finalProjectAmount"></div></div>` +
-            `<div class="form-group"><label class="form-label" for="projectFinalSettlementAmount"><span class="required-marker">*</span>最终确认结账金额（含税，万元）</label><input class="input" id="projectFinalSettlementAmount" type="text" value="${formatProjectAmount(amountConfirmationCheckoutAmount(project, project.amount))}" readonly><div class="list-sub">${escapeHtml(projectSettlementFormulaText(project.cooperation))}</div><div class="field-error" id="err-finalSettlementAmount"></div></div>` +
+            `<div class="form-group"><div class="form-label">${escapeHtml(project.name)}</div><div class="list-sub">${escapeHtml(project.id)}</div></div>` +
+            `<div class="form-group"><div class="form-label">立项金额参考</div><div>项目金额（含税，万元）：${formatProjectAmount(reference.projectAmount)}</div><div>结账金额（含税，万元）：${formatProjectAmount(reference.settlementAmount)}</div>${project.stage === "已中止" && project.terminationInvolvesSettlement ? `<div>中止应结算金额（含税，万元）：${formatProjectAmount(project.terminationSettlementAmount)}</div>` : ""}</div>` +
+            `<div class="form-group"><label class="form-label" for="projectFinalSettlementAmount"><span class="required-marker">*</span>最终结账金额（含税，万元）</label><input class="input" id="projectFinalSettlementAmount" type="number" min="0" step="0.000001" value="${wanMoneyInput(reference.settlementAmount)}"><div class="field-error" id="err-finalSettlementAmount"></div></div>` +
             `<div id="projectAmountConfirmationDifferenceFields" class="hidden">` +
-            `<div class="form-group"><label class="form-label" for="projectAmountConfirmationReason">金额不一致说明</label><textarea class="input" id="projectAmountConfirmationReason" rows="3" placeholder="项目金额或结账金额与立项金额不一致时必填"></textarea><div class="field-error" id="err-amountConfirmationReason"></div></div>` +
+            `<div class="form-group"><label class="form-label" for="projectAmountConfirmationReason"><span class="required-marker">*</span>金额不一致说明</label><textarea class="input" id="projectAmountConfirmationReason" rows="3" placeholder="请填写结账金额差异原因"></textarea><div class="field-error" id="err-amountConfirmationReason"></div></div>` +
             `<div class="form-group"><label class="form-label" for="projectAmountConfirmationAttachment">金额确认附件（选填）</label><input class="input" id="projectAmountConfirmationAttachment" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><div class="list-sub" id="projectAmountConfirmationFiles">未选择附件</div></div>` +
             `</div>` +
             `</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">确认金额</button></div></form>`,
         );
-        const amountInput = $("#projectFinalProjectAmount");
-        const settlementInput = $("#projectFinalSettlementAmount");
-        const refreshCheckout = () => {
-          const amount = parseWanMoney(amountInput?.value?.trim() || "");
-          if (settlementInput) settlementInput.value = Number.isFinite(amount) ? formatProjectAmount(amountConfirmationCheckoutAmount(project, amount)) : "—";
-          refreshAmountConfirmationDifferenceFields(project);
-        };
-        amountInput?.addEventListener("input", refreshCheckout);
+        const amountInput = $("#projectFinalSettlementAmount");
+        amountInput?.addEventListener("input", () => refreshAmountConfirmationDifferenceFields(project));
         refreshAmountConfirmationDifferenceFields(project);
         $("#projectAmountConfirmationAttachment")?.addEventListener("change", (event) => {
           pendingAmountConfirmationFiles = [...(event.target.files || [])];
@@ -2473,71 +2461,65 @@
       }
       function submitProjectAmountConfirmation() {
         const project = projectById(selectedProjectId);
-        if (!project) {
-          closeOverlay();
-          return;
-        }
-        normalizeProjectLifecycle(project);
-        if (!canConfirmProjectAmount(project)) {
-          closeOverlay();
-          renderPage();
-          return;
-        }
-        const raw = $("#projectFinalProjectAmount")?.value?.trim() || "";
-        const finalProjectAmount = parseWanMoney(raw);
-        const finalSettlementAmount = amountConfirmationCheckoutAmount(project, finalProjectAmount);
+        if (!project || !canConfirmProjectAmount(project)) return toast("当前项目不可确认金额");
+        const pending = pendingProjectAmountApproval(project);
+        if (pending) return toast("该项目已有未结束的金额审批");
+        const raw = $("#projectFinalSettlementAmount")?.value?.trim() || "";
+        const amount = parseWanMoney(raw);
         const reference = projectAmountConfirmationReference(project);
-        const reason = $("#projectAmountConfirmationReason")?.value?.trim() || "";
-        const error = $("#err-finalProjectAmount");
-        if (raw === "" || !Number.isFinite(finalProjectAmount) || finalProjectAmount < 0) {
-          if (error) error.textContent = "请填写不小于0且最多6位小数的最终确认项目金额";
+        if (raw === "" || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(Number(reference.settlementAmount)) || reference.settlementAmount == null) {
+          $("#err-finalSettlementAmount").textContent = "请填写不小于0且最多6位小数的最终结账金额";
           return;
         }
-        const amountDiffers = round2(finalProjectAmount) !== round2(reference.projectAmount);
-        const settlementDiffers = round2(finalSettlementAmount) !== round2(reference.settlementAmount);
-        if ((amountDiffers || settlementDiffers) && !reason) {
-          const reasonError = $("#err-amountConfirmationReason");
-          if (reasonError) reasonError.textContent = "金额与立项金额不一致时，必须填写说明原因";
+        const differs = round2(amount) !== round2(reference.settlementAmount);
+        const reason = differs ? ($("#projectAmountConfirmationReason")?.value?.trim() || "") : "";
+        if (differs && !reason) {
+          $("#err-amountConfirmationReason").textContent = "结账金额与原结账金额不一致，请填写说明";
           return;
         }
         const operationTime = projectNow();
-        const historyEvent = createProjectHistoryEvent(project, "确认项目金额", {
-          time: operationTime,
-        });
-        appendProjectHistoryChange(
-          historyEvent,
-          "最终确认项目金额（含税，万元）",
-          "待确认",
-          formatProjectAmount(finalProjectAmount),
-          "时间与金额",
-        );
-        appendProjectHistoryChange(
-          historyEvent,
-          "最终确认结账金额（含税，万元）",
-          "待确认",
-          formatProjectAmount(finalSettlementAmount),
-          "时间与金额",
-        );
-        if (reason) appendProjectHistoryChange(historyEvent, "金额不一致说明", "—", reason, "时间与金额");
-        project.finalProjectAmount = finalProjectAmount;
-        project.finalSettlementAmount = finalSettlementAmount;
-        project.finalReceivableAmount = finalSettlementAmount;
-        project.amountConfirmationReason = reason;
-        project.amountConfirmationAttachments = pendingAmountConfirmationFiles.map((file) => ({
-          id: `AMT-${project.id}-${Date.now()}-${file.name}`,
-          name: file.name,
-          size: file.size,
-          kind: amountConfirmationFileKind(file),
-          addedBy: currentUser.name,
-          addedAt: operationTime,
-        }));
-        project.amountConfirmedBy = currentUser.name;
-        project.amountConfirmedAt = operationTime;
-        normalizeProjectLifecycle(project, historyEvent, operationTime);
-        commitProjectHistoryEvent(historyEvent);
+        const attachments = differs ? pendingAmountConfirmationFiles.map((file, index) => ({
+          id: `AMT-${project.id}-${Date.now()}-${index}`,
+          name: file.name, size: file.size, kind: amountConfirmationFileKind(file),
+          addedBy: currentUser.name, addedAt: operationTime,
+        })) : [];
+        if (differs) {
+          return submitBusinessApproval({
+            templateKey: "project-settlement", title: `项目结账金额确认 · ${project.name}`,
+            targetKind: "project", targetId: project.id, targetObject: `${project.id} · ${project.name}`, reason,
+            formData: {
+              projectId: project.id,
+              originalProjectAmount: wanMoneyInput(reference.projectAmount),
+              originalSettlementAmount: wanMoneyInput(reference.settlementAmount),
+              ...(project.stage === "已中止" ? { terminationSettlementReference: wanMoneyInput(project.terminationSettlementAmount) } : {}),
+              finalSettlementAmount: wanMoneyInput(amount), reason,
+              ...(attachments.length ? { attachments: attachments.map((file) => file.name).join("、") } : {}),
+            },
+            extra: { amountConfirmation: { amount, reference: { ...reference }, stage: project.stage,
+              reason, attachments, submittedBy: currentUser.name, submittedAt: operationTime } },
+          });
+        }
+        confirmProjectSettlementAmount(project, { amount, reason: "", attachments: [], submittedBy: currentUser.name, submittedAt: operationTime });
         closeOverlay();
         renderPage();
         toast("金额已确认，已生成待回款待办");
+      }
+      function confirmProjectSettlementAmount(project, submission, approval = null) {
+        const operationTime = approval?.decidedAt || submission.submittedAt;
+        const historyEvent = createProjectHistoryEvent(project, "确认项目金额", { time: operationTime });
+        historyEvent.operator = submission.submittedBy;
+        appendProjectHistoryChange(historyEvent, "最终结账金额（含税，万元）", "待确认", formatProjectAmount(submission.amount), "时间与金额");
+        if (submission.reason) appendProjectHistoryChange(historyEvent, "金额不一致说明", "—", submission.reason, "时间与金额");
+        if (approval) appendProjectHistorySummary(historyEvent, `审批：${approval.code}；处理人：${approval.decidedBy}；通过时间：${approval.decidedAt}`, "时间与金额");
+        project.finalSettlementAmount = submission.amount;
+        project.finalReceivableAmount = submission.amount;
+        project.amountConfirmationReason = submission.reason;
+        project.amountConfirmationAttachments = submission.attachments;
+        project.amountConfirmedBy = submission.submittedBy;
+        project.amountConfirmedAt = operationTime;
+        if (approval) project.amountConfirmationApprovalCode = approval.code;
+        normalizeProjectLifecycle(project, historyEvent, operationTime);
+        commitProjectHistoryEvent(historyEvent);
       }
       function openProjectDeliveryModal() {
         const project = projectById(selectedProjectId);

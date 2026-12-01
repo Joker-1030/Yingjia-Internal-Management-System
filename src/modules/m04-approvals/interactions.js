@@ -231,6 +231,16 @@
             ],
           },
           {
+            key: "project-settlement",
+            label: "项目结账金额差异确认",
+            approver: "刘庆俊",
+            fields: [
+              { key: "projectId", label: "项目", type: "select", required: true,
+                options: projects.filter((item) => canConfirmProjectAmount(item) && !pendingProjectAmountApproval(item))
+                  .map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
+            ],
+          },
+          {
             key: "project-terminate",
             label: "中止已开始项目",
             approver: "刘庆俊",
@@ -254,16 +264,6 @@
               { key: "reason", label: "交接原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
             ],
           },
-          {
-            key: "sales-target-adjustment",
-            label: "销售指标调整",
-            approver: "按企微模板",
-            fields: [
-              { key: "adjustmentScope", label: "调整范围", type: "select", required: true, options: ["区域年度", "区域季度", "区域月度", "PM个人季度", "PM个人月度", "区域总监个人季度", "区域总监个人月度"].map((value) => ({ value, label: value })) },
-              { key: "targetEmployee", label: "调整对象", type: "select", required: true, options: people.filter((item) => ["PM", "区域总监"].includes(item.role)).map((item) => ({ value: item.name, label: `${item.name} · ${item.role}` })) },
-              { key: "reason", label: "调整原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
-            ],
-          },
         ];
       }
 
@@ -278,6 +278,14 @@
             plannedEffectiveDate: formData.plannedEffectiveDate, reason,
             impactSnapshot: cityHandoverImpact(ids),
           });
+        }
+        if (templateKey === "project-settlement") {
+          const project = projectById(targetId);
+          const submission = extra.amountConfirmation;
+          if (!project || !canConfirmProjectAmount(project) || pendingProjectAmountApproval(project) ||
+              !submission || !Number.isFinite(submission.amount) || submission.amount < 0 || !submission.reason?.trim() ||
+              round2(submission.reference?.settlementAmount) !== round2(project.settlementAmount) ||
+              round2(submission.amount) === round2(project.settlementAmount)) return toast("项目或金额已变化，请重新确认");
         }
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
@@ -315,6 +323,34 @@
         renderNav();
         renderPage();
         toast("已提交企业微信审批，业务状态将在审批通过后生效");
+        return true;
+      }
+
+      function syncWecomProjectAmountResult({ code, status, operator, time, comment = "" }) {
+        const approval = approvals.find((item) => item.code === code && item.templateKey === "project-settlement");
+        if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
+        if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status;
+        approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
+        Object.assign(approval, { status, currentAssignees: [], decidedBy: operator,
+          decidedAt: time, updatedAt: time, decisionComment: comment });
+        if (operator) approval.handledBy = [...new Set([...(approval.handledBy || []), operator])];
+        return status === "approved" ? applyApprovedProjectAmount(approval) : true;
+      }
+      function applyApprovedProjectAmount(approval) {
+        if (approval.effectiveAt) return true;
+        const project = projectById(approval.targetId);
+        const submission = approval.amountConfirmation;
+        if (!project || isProjectDeleted(project) || !submission ||
+            !projectAmountConfirmationRequired(project) || project.stage !== submission.stage ||
+            !Number.isFinite(submission.amount) || submission.amount < 0 ||
+            round2(project.settlementAmount) !== round2(submission.reference.settlementAmount) ||
+            round2(project.amount) !== round2(submission.reference.projectAmount)) {
+          recordApprovalBusinessFailure(approval, "项目阶段或原金额已变化，无法确认结账金额", "审批已通过，金额回写失败");
+          return false;
+        }
+        confirmProjectSettlementAmount(project, submission, approval);
+        approval.effectiveAt = approval.decidedAt;
+        approval.status = "approved";
         return true;
       }
 
@@ -395,6 +431,11 @@
           citySelect.onchange = refreshCityRecipients;
         };
         const refreshTemplateState = () => {
+          const isSettlement = $("#approvalCreateType").value === "project-settlement";
+          const titleInput = $("#approvalCreateTitle");
+          titleInput.closest(".form-group").classList.toggle("hidden", isSettlement);
+          titleInput.required = !isSettlement;
+          $("#approvalCreateForm button[type=submit]").textContent = isSettlement ? "填写结账金额" : "提交审批";
           const isCity = $("#approvalCreateType").value === "city-handover";
           const noCities = isCity && !templateByKey("city-handover").fields.find((field) => field.key === "cityIds").options.length;
           $("#approvalCreateForm button[type=submit]").disabled = noCities;
@@ -413,7 +454,13 @@
           const template = templateByKey(templateKey);
           const formData = Object.fromEntries([...document.querySelectorAll("#approvalCreateFields [data-approval-field]")].map((field) => [field.dataset.approvalField, field.multiple ? [...field.selectedOptions].map((option) => option.value) : field.value.trim()]));
           const missingField = template.fields.find((field) => field.required && (!formData[field.key] || (Array.isArray(formData[field.key]) && !formData[field.key].length)));
-          if (!title || missingField) return toast(`请填写${missingField ? missingField.label : "审批标题"}`);
+          if ((!title && templateKey !== "project-settlement") || missingField) return toast(`请填写${missingField ? missingField.label : "审批标题"}`);
+          if (templateKey === "project-settlement") {
+            const project = projectById(formData.projectId);
+            if (!project || !canConfirmProjectAmount(project)) return toast("请选择可确认金额的项目");
+            selectedProjectId = project.id;
+            return openProjectAmountConfirmationModal();
+          }
           const reason = formData.reason || title;
           const targetProject = formData.projectId ? projects.find((item) => item.id === formData.projectId) : null;
           const targetCustomer = formData.customerId ? customers.find((item) => String(item.id) === String(formData.customerId)) : null;
@@ -500,6 +547,11 @@
             : "")) + invalidHandlerImpact + handlerReplacementAudit + businessFailure + businessFailureHistory + businessRetryHistory;
         const approvalFieldLabels = {
           projectId: "关联项目",
+          originalProjectAmount: "立项项目金额（含税，万元）",
+          originalSettlementAmount: "原结账金额（含税，万元）",
+          terminationSettlementReference: "中止应结算金额（含税，万元）",
+          finalSettlementAmount: "最终结账金额（含税，万元）",
+          attachments: "金额确认附件",
           customerId: "客户公司",
           expenseType: "费用类型",
           amount: "金额（元）",
@@ -522,6 +574,9 @@
         const approvalFormDataHtml = a.formData && Object.keys(a.formData).length
           ? `<div class="section-title">申请内容</div><div class="detail-grid">${Object.entries(a.formData).map(([key, value]) => {
               let displayValue = value || "—";
+              if (["originalProjectAmount", "originalSettlementAmount", "terminationSettlementReference", "finalSettlementAmount"].includes(key)) {
+                displayValue = formatWanMoney(parseWanMoney(String(value)));
+              }
               if (key === "projectId") {
                 const project = projects.find((item) => item.id === value);
                 displayValue = project ? `${project.id} · ${project.name}` : displayValue;
@@ -868,10 +923,14 @@
         };
         const previousBusinessError = approval.businessError;
         const retryStartedAt = recordCreatedAt();
-        approval.status = "pending";
-        approval.currentAssignees = [currentUser.name];
         approval.businessError = "";
-        handleApproval(approval.id, true);
+        if (approval.templateKey === "project-settlement") {
+          applyApprovedProjectAmount(approval);
+        } else {
+          approval.status = "pending";
+          approval.currentAssignees = [currentUser.name];
+          handleApproval(approval.id, true);
+        }
         Object.assign(approval, decisionSnapshot, { currentAssignees: [] });
         approval.businessRetryHistory = [
           ...(approval.businessRetryHistory || []),
@@ -894,6 +953,10 @@
         const a = approvals.find((x) => x.id === id);
         if (!a || !canActOnApproval(a))
           return toast("当前账号不是该流程的处理人");
+        if (a.templateKey === "project-settlement") return syncWecomProjectAmountResult({
+          code: a.code, status: pass ? "approved" : "rejected", operator: currentUser.name,
+          time: recordCreatedAt(), comment: a.decisionComment || "",
+        });
         const targetTask = a.targetTaskId
           ? tasks.find((task) => task.id === a.targetTaskId)
           : null;

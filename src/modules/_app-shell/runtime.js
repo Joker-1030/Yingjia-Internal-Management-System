@@ -297,6 +297,7 @@
         if (page === "city-management")
           return isPmCityManagementUser() && hasPermission(page);
         if (page === "regions" && isPmCityManagementUser() && !currentRoleTemplateNames().includes("区域总监")) return false;
+        if (page === "project-payments") return Boolean(currentUser?.fullAccess || currentRoleTemplateNames().includes("财务")) && hasPermission("projects") && hasOperationPermission("projects.payment-record");
         if (page === "project-detail") return hasPermission("projects");
         if (page === "project-create") return hasPermission("projects") && hasOperationPermission("projects.create");
         if (page === "project-edit") return hasPermission("projects") && hasOperationPermission("projects.edit");
@@ -1507,6 +1508,7 @@
         "teacher-work": "授课复盘",
         "teacher-recommendations": "我的推荐",
         projects: "项目管理",
+        "project-payments": "项目回款登记",
         "project-detail": "项目详情",
         "project-create": "创建项目",
         "project-edit": "编辑项目",
@@ -1526,6 +1528,7 @@
         }
         employeeUsageGuard();
         normalizeTaskStates();
+        applyDueCancellationRenewals();
         teacherEnsureRecapTasks();
         if(currentPage !== "opportunity-create") pendingTeacherRecommendationId="";
         const canOpenPage = canAccessPage(currentPage);
@@ -1568,6 +1571,7 @@
           "teacher-work": renderTeacherWork,
           "teacher-recommendations": () => renderTeacherRecommendations(true),
           projects: renderProjects,
+          "project-payments": renderProjectPayments,
           "project-detail": renderProjectDetail,
           "project-create": renderProjectCreate,
           "project-edit": renderProjectEdit,

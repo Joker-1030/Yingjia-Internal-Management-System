@@ -8,7 +8,7 @@
           code: "WECOM-20261119-001",
           type: "项目费用申请",
           templateKey: "project-expense",
-          formData: { projectId: "XM2026000007", expenseType: "差旅费", amount: "3200", reason: "项目执行期间差旅及交通费用。" },
+          formData: { projectId: "XM2026000007", expenseItems: [{ category: "差旅费", amount: 2600, invoiceFiles: [{ name: "高铁票.pdf" }] }, { category: "交通费", amount: 600, invoiceFiles: [{ name: "打车发票.zip" }] }], totalAmount: "3200", reason: "项目执行期间差旅及交通费用。" },
           title: "项目费用申请 · 华东能源项目",
           applicant: "秦勇",
           date: "2026-11-19 09:18",

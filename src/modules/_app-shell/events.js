@@ -169,6 +169,8 @@
                   return openApprovalDetail(Number(button.dataset.id));
                 if (button.dataset.action === "approval-create")
                   return openApprovalCreate();
+                if (button.dataset.projectExpense)
+                  return openProjectExpenseApproval(button.dataset.projectExpense);
                 return genericAction(
                   button.dataset.action,
                   button.dataset.id,

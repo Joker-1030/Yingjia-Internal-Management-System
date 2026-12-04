@@ -2444,6 +2444,24 @@
       .form-grid .full {
         grid-column: 1 / -1;
       }
+      .expense-items {
+        display: grid;
+        gap: var(--space-3);
+        margin-bottom: var(--space-3);
+      }
+      .expense-item-row {
+        display: grid;
+        grid-template-columns: minmax(150px, 1fr) 140px auto minmax(120px, 1.5fr) auto;
+        gap: var(--space-2);
+        align-items: center;
+      }
+      .expense-file-picker {
+        white-space: nowrap;
+      }
+      .expense-file-names {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
       .field-error {
         color: var(--red);
         font-size: var(--font-size-caption);
@@ -4312,6 +4330,27 @@
       .project-detail-body .empty {
         min-height: 180px;
       }
+      .project-payment-table {
+        margin-top: var(--space-4);
+      }
+      .project-payment-table table {
+        min-width: 720px;
+      }
+      .project-payment-summary {
+        margin: var(--space-4) 0;
+      }
+      .input-suffix {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .input-suffix .input {
+        flex: 1;
+      }
+      .input-suffix > span {
+        color: var(--color-text-secondary);
+        white-space: nowrap;
+      }
       .project-material-groups {
         display: grid;
         gap: var(--space-3);
@@ -4648,6 +4687,34 @@
       }
       #projectForm .instructor-selected-list:empty {
         display: none;
+      }
+      #projectForm .independent-course-list {
+        display: grid;
+        gap: var(--space-3);
+      }
+      #projectForm .independent-course-row {
+        display: grid;
+        grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.5fr) auto;
+        gap: var(--space-3);
+        align-items: start;
+        padding: var(--space-3);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-control);
+        background: var(--color-surface-secondary);
+      }
+      #projectForm .independent-course-fields,
+      #projectForm .independent-course-teacher { min-width: 0; }
+      #projectForm .independent-course-schedule {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2);
+        margin-top: var(--space-2);
+      }
+      #projectForm .independent-course-schedule .form-group { margin: 0; }
+      #projectForm .independent-course-remove { margin-top: var(--space-2); }
+      @media (max-width: 760px) {
+        #projectForm .independent-course-row { grid-template-columns: 1fr; }
+        #projectForm .independent-course-remove { justify-self: start; margin-top: 0; }
       }
       #projectForm .instructor-selected-item {
         display: inline-flex;
@@ -6134,4 +6201,55 @@
 @media (max-height: 560px) {
   .sales-target-quarter-modal .modal-body { display: block; overflow: auto; }
   .sales-target-quarter-scroll { max-height: 35vh; }
+}
+
+/* M04 project expense form: keep the project context readable and support multiple invoices per category. */
+.modal:has(#projectExpenseItems) {
+  width: min(960px, 94vw);
+}
+.approval-project-field .input {
+  min-width: 0;
+}
+.expense-item-row {
+  grid-template-columns: minmax(170px, 1.15fr) minmax(150px, 0.8fr) auto minmax(180px, 1.5fr) auto;
+}
+.expense-amount-field {
+  position: relative;
+  min-width: 0;
+}
+.expense-amount-field .input {
+  padding-right: 38px;
+}
+.expense-amount-unit {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.expense-file-names {
+  white-space: pre-line;
+  max-height: 72px;
+  overflow-y: auto;
+  line-height: var(--line-height-secondary);
+}
+@media (max-width: 760px) {
+  .modal:has(#projectExpenseItems) {
+    width: min(94vw, 680px);
+  }
+  .expense-item-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .expense-file-picker,
+  .expense-file-names,
+  .expense-item-row [data-remove-expense] {
+    grid-column: span 1;
+  }
+  .expense-file-names {
+    min-height: var(--control-height-default);
+    display: flex;
+    align-items: center;
+  }
 }

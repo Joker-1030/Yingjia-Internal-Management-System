@@ -35,6 +35,7 @@
         };
       }
       let projectListTab = "mine";
+      let projectPaymentTab = "pending";
       let directorProjectListUser = "";
       let directorProjectListFilterStates =
         createDirectorProjectListFilterStates();
@@ -668,7 +669,7 @@
           return todos;
         }
         if (stage === "已完成")
-          return ["待回款"];
+          return projectPaymentComplete(project) ? [] : ["待回款"];
         return [];
       }
       function projectAmountConfirmationReference(project) {
@@ -680,6 +681,24 @@
       }
       function projectFinalSettlementAmount(project) {
         return project?.finalSettlementAmount ?? project?.finalReceivableAmount ?? null;
+      }
+      function projectPaymentRecords(project) {
+        return Array.isArray(project?.paymentRecords) ? project.paymentRecords : [];
+      }
+      function projectPaymentTargetAmount(project) {
+        return projectFinalSettlementAmount(project) ?? projectListSettlementAmount(project);
+      }
+      function projectPaymentReceivedAmount(project) {
+        return projectPaymentRecords(project).reduce((sum, record) => sum + Number(record.amount || 0), 0);
+      }
+      function projectPaymentRemainingAmount(project) {
+        const target = Number(projectPaymentTargetAmount(project));
+        if (!Number.isFinite(target)) return null;
+        return Math.max(0, target - projectPaymentReceivedAmount(project));
+      }
+      function projectPaymentComplete(project) {
+        const target = Number(projectPaymentTargetAmount(project));
+        return Number.isFinite(target) && target >= 0 && projectPaymentReceivedAmount(project) >= target;
       }
       function projectAmountConfirmationComplete(project) {
         const amount = projectFinalSettlementAmount(project);
@@ -705,13 +724,15 @@
             todos: project.terminationInvolvesSettlement
               ? projectAmountConfirmationRequired(project)
                 ? ["金额确认"]
-                : ["待回款"]
+                : projectPaymentComplete(project)
+                  ? []
+                  : ["待回款"]
               : [],
           };
         if (project.stage === "已完成")
           return {
             stage: "已完成",
-            todos: ["待回款"],
+            todos: projectPaymentComplete(project) ? [] : ["待回款"],
           };
         let stage;
         if (project.startTime > DEMO_NOW) {
@@ -1025,6 +1046,63 @@
         const owner = employees.find(employee => employee.name === projectCurrentOwner(project));
         return Boolean(actor?.status === "在职" && actor.accountStatus === "启用" && owner && owner.status === "在职" && owner.accountStatus === "启用" && employeeHasRole(owner, "PM"));
       }
+      function canRegisterProjectPayment(project) {
+        return Boolean(
+          project &&
+          !isProjectDeleted(project) &&
+          projectPaymentTargetAmount(project) != null &&
+          !projectPaymentComplete(project) &&
+          project.todos?.includes("待回款") &&
+          ["已完成", "已中止"].includes(project.stage) &&
+          (project.stage !== "已中止" || project.terminationInvolvesSettlement) &&
+          projectIsVisibleToCurrentUser(project) &&
+          hasOperationPermission("projects.payment-record"),
+        );
+      }
+      function projectPaymentRegistrationProjects(tab = projectPaymentTab) {
+        if (!currentUser || (!currentUser.fullAccess && !currentRoleTemplateNames().includes("财务"))) return [];
+        normalizeAllProjectLifecycles();
+        return projects
+          .filter((project) => {
+            if (!projectIsVisibleToCurrentUser(project) || isProjectDeleted(project)) return false;
+            if (!projectAmountConfirmationComplete(project)) return false;
+            if (projectPaymentTargetAmount(project) == null) return false;
+            if (!(project.stage === "已完成" || (project.stage === "已中止" && project.terminationInvolvesSettlement))) return false;
+            return tab === "pending" ? canRegisterProjectPayment(project) : projectPaymentComplete(project);
+          })
+          .sort((left, right) =>
+            String(right.endTime || right.createdAt || "").localeCompare(String(left.endTime || left.createdAt || "")) ||
+            String(right.id).localeCompare(String(left.id)),
+          );
+      }
+      function projectPaymentListCustomer(project) {
+        return projectCustomerFacts(project)?.name || "—";
+      }
+      function projectPaymentListRow(project, tab) {
+        const target = projectPaymentTargetAmount(project);
+        const received = projectPaymentReceivedAmount(project);
+        const remaining = projectPaymentRemainingAmount(project);
+        const action = tab === "pending"
+          ? `<button class="link" type="button" data-project-payment="${escapeHtml(project.id)}">登记回款</button>`
+          : `<span class="panel-sub">已登记完成</span>`;
+        return `<tr data-project-payment-row><td>${escapeHtml(project.id)}</td><td>${escapeHtml(project.name)}</td><td>${escapeHtml(projectPaymentListCustomer(project))}</td><td>${escapeHtml(projectCurrentOwner(project))}</td><td>${escapeHtml(project.stage)}</td><td>${formatProjectAmount(target)}</td><td>${formatProjectAmount(received)}</td><td>${formatProjectAmount(remaining)}</td><td>${action}</td></tr>`;
+      }
+      function renderProjectPayments() {
+        if (!canAccessPage("project-payments")) return forbiddenPage("项目回款登记", "仅财务和系统管理员可访问项目回款登记。");
+        const pendingProjects = projectPaymentRegistrationProjects("pending");
+        const completedProjects = projectPaymentRegistrationProjects("completed");
+        const projectsForTab = projectPaymentTab === "pending" ? pendingProjects : completedProjects;
+        const rows = projectsForTab.length
+          ? projectsForTab.map((project) => projectPaymentListRow(project, projectPaymentTab)).join("")
+          : `<tr><td colspan="9"><div class="empty">${projectPaymentTab === "pending" ? "暂无待登记项目" : "暂无已登记完成项目"}</div></td></tr>`;
+        const quickAction = `<button class="btn btn-primary" id="projectPaymentQuickRegister" type="button">快捷登记</button>`;
+        return `<div class="project-page project-payment-page">${pageHead("项目回款登记", "登记和查看项目回款。", quickAction)}<section class="panel project-payment-panel"><div class="tabs" role="tablist" aria-label="项目回款状态"><button class="tab ${projectPaymentTab === "pending" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "pending"}" data-project-payment-tab="pending">待登记（${pendingProjects.length}）</button><button class="tab ${projectPaymentTab === "completed" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "completed"}" data-project-payment-tab="completed">已登记完成（${completedProjects.length}）</button></div><div class="table-wrap project-table-wrap"><table class="project-table project-payment-table"><thead><tr><th>项目编号</th><th>项目名称</th><th>客户公司</th><th>项目负责人</th><th>项目阶段</th><th>待回款总额（万元）</th><th>累计已回款（万元）</th><th>剩余待回款（万元）</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section></div>`;
+      }
+      function canRequestProjectExpense(project) {
+        return Boolean(project && !isProjectDeleted(project) && projectAmountConfirmationComplete(project) &&
+          ["已交付", "已完成", "已中止"].includes(project.stage) && projectIsVisibleToCurrentUser(project) &&
+          projectOperableByCurrentUser(project));
+      }
       function canConfirmProjectAmount(project) {
         return Boolean(
           project &&
@@ -1226,7 +1304,7 @@
           `<td>${project.days}</td><td>${formatProjectAmount(project.amount)}</td><td>${formatProjectAmount(projectListConfirmedSettlementAmount(project))}</td>` +
           `<td>${projectStageTag(project.stage)}</td>` +
           `<td>${projectTodoTags(project.todos)}</td>` +
-          `<td><button class="link" type="button" data-project-open="${projectId}">详情</button>${canDeleteProject(project) ? ` <button class="link danger-link" type="button" data-project-delete="${projectId}">删除</button>` : ""}</td></tr>`
+          `<td><button class="link" type="button" data-project-open="${projectId}">详情</button>${canRegisterProjectPayment(project) ? ` <button class="link" type="button" data-project-payment="${projectId}">登记回款</button>` : ""}${canDeleteProject(project) ? ` <button class="link danger-link" type="button" data-project-delete="${projectId}">删除</button>` : ""}</td></tr>`
         );
       }
       function renderProjects() {
@@ -1410,6 +1488,9 @@
           ...(project.resourceType === "采购包课程" && project.directionIntro
             ? [["课程", project.directionIntro]]
             : []),
+          ...(project.resourceType === "独立项目" && project.type === "培训项目"
+            ? [["课程与主讲老师", (project.courses || []).map(course => `${course.name || "未命名课程"}（${(course.teacherNames || []).join("、") || "未选择"}${course.startTime && course.endTime ? `；${course.startTime} ~ ${course.endTime}` : ""}）`).join("；") || "—"]]
+            : []),
           ...(project.companyId
             ? [["平台公司", `${project.companyName}（${project.companyId}）`]]
             : []),
@@ -1428,7 +1509,7 @@
           ...(project.snapshot?.managementFeeRate != null
             ? [["管理费比例", formatConfigPercent(project.snapshot.managementFeeRate)]]
             : []),
-          ...(project.resourceType !== "框架服务" ? [[
+          ...(["采购包课程", "平台师资合作"].includes(project.resourceType) ? [[
             "项目单价（含税，元/天）",
             project.type === "培训项目"
               ? formatProjectMoney(project.unitPrice)
@@ -1463,7 +1544,7 @@
             : []),
           [
             "结账金额（含税，万元）",
-            formatProjectAmount(project.settlementAmount),
+            formatProjectAmount(projectListConfirmedSettlementAmount(project)),
             projectSettlementFormulaText(project.cooperation),
           ],
           ...(project.stage === "已中止"
@@ -1486,12 +1567,19 @@
               ]
             : []),
         ];
+        const paymentRecords = projectPaymentRecords(project);
+        const paymentTarget = projectPaymentTargetAmount(project);
+        const paymentReceived = projectPaymentReceivedAmount(project);
+        const paymentRemaining = projectPaymentRemainingAmount(project);
+        const paymentSection = ["已完成", "已中止"].includes(project.stage) && projectAmountConfirmationComplete(project) && paymentTarget != null
+          ? `<div class="project-detail-section"><div class="section-title">回款登记</div><div class="detail-grid"><div class="detail-item"><label>待回款总额（含税，万元）</label><div>${formatProjectAmount(paymentTarget)}</div></div><div class="detail-item"><label>累计已回款（含税，万元）</label><div>${formatProjectAmount(paymentReceived)}</div></div><div class="detail-item"><label>剩余待回款（含税，万元）</label><div>${formatProjectAmount(paymentRemaining)}</div></div><div class="detail-item"><label>回款状态</label><div>${paymentRemaining <= 0 ? "已完成" : "待回款"}</div></div></div>${paymentRecords.length ? `<div class="table-wrap project-payment-table"><table><thead><tr><th>登记时间</th><th>登记人</th><th>回款金额（万元）</th><th>凭证文件</th><th>备注</th></tr></thead><tbody>${paymentRecords.map(record => `<tr><td>${escapeHtml(record.recordedAt || "—")}</td><td>${escapeHtml(record.recordedBy || "—")}</td><td>${formatProjectAmount(record.amount)}</td><td>${(record.vouchers || []).map(file => escapeHtml(file.name)).join("、") || "—"}</td><td>${escapeHtml(record.note || "—")}</td></tr>`).join("")}</tbody></table></div>` : '<div class="panel-sub">暂无回款登记</div>'}</div>`
+          : "";
         return `<div class="project-detail-section"><div class="section-title">项目基本信息</div><div class="detail-grid">${items
           .map(
             ([label, value, formula]) =>
               `<div class="detail-item"><label${label === "所属商机编号" ? ' class="project-opportunity-label"' : formula ? ' class="project-money-label"' : ""}>${escapeHtml(label)}${formula ? `<span class="project-money-formula">${escapeHtml(formula)}</span>` : ""}</label><div>${escapeHtml(value)}</div></div>`,
           )
-          .join("")}</div></div>`;
+          .join("")}</div></div>${paymentSection}`;
       }
       function projectStaffTab(project) {
         if (project.type === "AI软件项目") return "";
@@ -1766,6 +1854,12 @@
           canConfirmProjectAmount(project)
             ? `<button class="btn btn-primary" data-project-amount-confirm>${pendingProjectAmountApproval(project) ? "查看金额审批" : "确认项目金额"}</button>`
             : "",
+          canRequestProjectExpense(project)
+            ? `<button class="btn" data-project-expense="${escapeHtml(project.id)}">发起项目报销</button>`
+            : "",
+          canRegisterProjectPayment(project)
+            ? `<button class="btn btn-primary" data-project-payment="${escapeHtml(project.id)}">登记回款</button>`
+            : "",
           canCancelProject(project)
             ? `<button class="btn" data-project-cancel-open>取消项目</button>`
             : "",
@@ -1946,10 +2040,11 @@
         "平台师资合作": ["师资合作"],
         "AI区域框架": ["直接服务", "走账合作"],
         "框架服务": ["直接服务"],
+        "独立项目": ["直接服务", "走账合作"],
       };
       function projectResourceTypes(type) {
-        if (type === "培训项目") return ["采购包课程", "平台师资合作", "框架服务"];
-        if (type === "AI软件项目") return ["AI区域框架", "框架服务"];
+        if (type === "培训项目") return ["采购包课程", "平台师资合作", "框架服务", "独立项目"];
+        if (type === "AI软件项目") return ["AI区域框架", "框架服务", "独立项目"];
         return [];
       }
       function projectAvailableResourceTypes(type, project = null) {
@@ -2043,7 +2138,7 @@
         return Math.round(value * 100) / 100;
       }
       function projectAmountFormulaText(type, resourceType = "") {
-        if (resourceType === "框架服务") return "由项目负责人填写，不按天数计算";
+        if (["框架服务", "独立项目"].includes(resourceType)) return "由项目负责人填写，不按天数计算";
         if (type === "培训项目")
           return "项目金额（万元） = 项目单价（元/天） × 项目确认天数 ÷ 10000";
         if (type === "AI软件项目") return "由项目负责人填写，不按天数计算";
@@ -2124,13 +2219,27 @@
         if (project) return `<div class="form-group"><label class="form-label" for="pfOpportunity">所属商机编号</label><input class="input" id="pfOpportunity" value="${escapeHtml(project.opportunityId || "—")}" readonly></div>`;
         return projectFormFieldHtml("pfOpportunity", "所属商机", '<select class="input" id="pfOpportunity" aria-required="true" disabled><option value="">请先选择客户公司</option></select>', true);
       }
+      function independentProjectCoursePickerHtml(index, course = {}, totalCourses = 1) {
+        const tokens = Array.isArray(course.teacherAssignments?.lecturers) ? course.teacherAssignments.lecturers : [];
+        const showCourseSchedule = totalCourses > 1;
+        const courseStart = course.startTime ? course.startTime.replace(" ", "T") : "";
+        const courseEnd = course.endTime ? course.endTime.replace(" ", "T") : "";
+        const scheduleHtml = showCourseSchedule
+          ? `<div class="independent-course-schedule"><label class="form-group"><span class="form-label">开始时间</span><input class="input" type="datetime-local" data-independent-course-start value="${escapeHtml(courseStart)}"></label><label class="form-group"><span class="form-label">结束时间</span><input class="input" type="datetime-local" data-independent-course-end value="${escapeHtml(courseEnd)}"></label></div>`
+          : "";
+        return `<div class="independent-course-row" data-independent-course-row data-course-index="${index}"><div class="independent-course-fields"><input class="input" data-independent-course-name value="${escapeHtml(course.name || "")}" placeholder="填写课程名称">${scheduleHtml}<div class="field-error" data-independent-course-error></div></div><div class="independent-course-teacher"><div class="instructor-picker" id="pfCourseTeacher_${index}" data-instructor-picker data-instructor-label="主讲老师"><button class="multi-select-trigger" type="button" data-instructor-trigger aria-haspopup="dialog"><span>选择主讲老师</span><span aria-hidden="true">＋</span></button><div hidden data-instructor-values>${tokens.map(token => `<input type="checkbox" data-instructor value="${escapeHtml(token)}" checked>`).join("")}</div><div class="instructor-selected-list" data-instructor-selected aria-live="polite">${tokens.map(token => `<span class="instructor-selected-item"><span>${escapeHtml(projectTeacherTokenName(token))}</span><button type="button" class="instructor-selected-remove" data-instructor-remove="${escapeHtml(token)}" aria-label="移除${escapeHtml(projectTeacherTokenName(token))}">×</button></span>`).join("")}</div></div></div><button type="button" class="link independent-course-remove" data-remove-independent-course="${index}">删除</button></div>`;
+      }
+      function independentProjectCoursesHtml(project) {
+        const courses = Array.isArray(project?.courses) && project.courses.length ? project.courses : [{}];
+        return `<div id="pfIndependentCourses" class="independent-course-list">${courses.map((course, index) => independentProjectCoursePickerHtml(index, course, courses.length)).join("")}</div><button type="button" class="btn" id="addIndependentCourse">新增课程</button><div class="field-error" id="err-pfIndependentCourses"></div>`;
+      }
       function projectFormHtml(project) {
         const editing = Boolean(project);
         const type = project?.type || "";
         const daysHelpText =
-          type === "培训项目" && project?.resourceType !== "框架服务"
+          type === "培训项目" && ["采购包课程", "平台师资合作"].includes(project?.resourceType)
             ? "项目费用按此天数计算"
-            : type === "AI软件项目" || project?.resourceType === "框架服务"
+            : type === "AI软件项目" || ["框架服务", "独立项目"].includes(project?.resourceType)
               ? "仅用于记录项目周期，不参与项目金额计算"
               : "";
         const calculatedDays = project ? projectCalculatedDays(project) : "";
@@ -2214,11 +2323,12 @@
               null
             : null;
         const isTraining = type === "培训项目";
-        const amountField = isTraining && resourceType !== "框架服务"
+        const calculatedTrainingAmount = isTraining && ["采购包课程", "平台师资合作"].includes(resourceType);
+        const amountField = calculatedTrainingAmount
           ? `<input class="input" id="pfAmount" value="${project ? wanMoneyInput(project.amount) : ""}" disabled>`
           : `<input class="input" id="pfAmount" type="number" min="0.000001" step="0.000001" value="${project ? wanMoneyInput(project.amount) : ""}">`;
         const personnelHtml =
-          `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfLecturers", "主讲师", project?.lecturers || [], project)}<div class="field-error" id="err-pfLecturers"></div></div>` +
+          (resourceType === "独立项目" ? "" : `<div class="form-group full" id="pfProjectLecturerField"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfLecturers", "主讲师", project?.lecturers || [], project)}<div class="field-error" id="err-pfLecturers"></div></div>`) +
           `<div class="form-group full"><label class="form-label">辅训老师</label>${instructorSelectHtml("pfAssistants", "辅训老师", project?.assistantLecturers || [], project)}</div>` +
           `<div class="form-group full"><label class="form-label">项目助教</label>${instructorSelectHtml("pfHelpers", "项目助教", project?.teachingAssistants || [], project)}</div>`;
         return (
@@ -2321,6 +2431,9 @@
             "pfSettlementFormula",
           ) +
           `</div>` +
+          `<div id="pfIndependentCourseSection" ${isTraining && resourceType === "独立项目" ? "" : 'style="display:none"'}>` +
+          `<div class="section-title">课程与主讲老师</div>${independentProjectCoursesHtml(project)}` +
+          `</div>` +
           `<div id="pfPersonnelSection" ${isTraining ? "" : 'style="display:none"'}>` +
           `<div class="section-title">项目人员</div>${personnelHtml}` +
           `</div>` +
@@ -2342,7 +2455,7 @@
             : `<div class="form-group"><label class="form-label">结束时间</label><div class="input">${project.endTime}</div></div>`;
         const personnelHtml = isTraining
           ? `<div class="section-title">项目人员</div>` +
-            `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfStageLecturers", "主讲师", project.lecturers, project)}<div class="field-error" id="err-pfStageLecturers"></div></div>` +
+            (project.resourceType === "独立项目" ? "" : `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfStageLecturers", "主讲师", project.lecturers, project)}<div class="field-error" id="err-pfStageLecturers"></div></div>`) +
             `<div class="form-group full"><label class="form-label">辅训老师</label>${instructorSelectHtml("pfStageAssistants", "辅训老师", project.assistantLecturers, project)}</div>` +
             `<div class="form-group full"><label class="form-label">项目助教</label>${instructorSelectHtml("pfStageHelpers", "项目助教", project.teachingAssistants, project)}</div>` +
             projectFormFieldHtml(
@@ -2373,7 +2486,7 @@
               projectFormFieldHtml(
                 "pfDays",
                 "项目确认天数",
-                `<input class="input" id="pfDays" type="number" step="0.5" min="0.5" value="${project.days}" data-user-edited="${confirmationDaysEdited}"><div class="list-sub" id="pfDaysHelp">${isTraining && project.resourceType !== "框架服务" ? "项目费用按此天数计算" : "仅用于记录项目周期，不参与项目金额计算"}</div>`,
+                `<input class="input" id="pfDays" type="number" step="0.5" min="0.5" value="${project.days}" data-user-edited="${confirmationDaysEdited}"><div class="list-sub" id="pfDaysHelp">${isTraining && ["采购包课程", "平台师资合作"].includes(project.resourceType) ? "项目费用按此天数计算" : "仅用于记录项目周期，不参与项目金额计算"}</div>`,
               ) +
               projectFormFieldHtml(
                 "pfAmount",

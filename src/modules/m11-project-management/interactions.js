@@ -1,4 +1,5 @@
       let pendingAmountConfirmationFiles = [];
+      let pendingPaymentVoucherFiles = [];
       function amountConfirmationFileKind(file) {
         const name = String(file?.name || "").toLowerCase();
         if (/\.(jpg|jpeg|png|gif|webp)$/.test(name)) return "image";
@@ -20,7 +21,30 @@
         const submit = $("#projectAmountConfirmationForm button[type=submit]");
         if (submit) submit.textContent = differs ? "提交审批" : "确认金额";
       }
+      function openProjectExpenseApproval(projectId) {
+        const project = projectById(projectId);
+        if (!project || !canRequestProjectExpense(project)) return toast("项目尚未确认最终金额，暂不能发起报销");
+        currentPage = "approvals";
+        approvalView = "mine";
+        renderNav();
+        renderPage();
+        openApprovalCreate({ initialTemplateKey: "project-expense", initialProjectId: projectId });
+      }
       function bindProjectEvents() {
+        document.querySelectorAll("[data-project-expense]").forEach((button) => {
+          button.onclick = () => openProjectExpenseApproval(button.dataset.projectExpense);
+        });
+        document.querySelectorAll("[data-project-payment]").forEach((button) => {
+          button.onclick = () => openProjectPaymentModal(button.dataset.projectPayment);
+        });
+        document.querySelectorAll("[data-project-payment-tab]").forEach((button) => {
+          button.onclick = () => {
+            projectPaymentTab = button.dataset.projectPaymentTab === "completed" ? "completed" : "pending";
+            renderPage();
+          };
+        });
+        const quickPaymentRegister = $("#projectPaymentQuickRegister");
+        if (quickPaymentRegister) quickPaymentRegister.onclick = openProjectPaymentQuickRegister;
         document.querySelectorAll("[data-project-open]").forEach((button) => {
           button.onclick = () => {
             clearProjectMaterialResults();
@@ -859,9 +883,57 @@
       }
       function selectedTeacherIds(containerId) { return [...new Set([...document.querySelectorAll(`#${containerId} input[data-instructor]:checked`)].map((input) => input.value))]; }
       function selectedInstructorNames(containerId) { return selectedTeacherIds(containerId).map(projectTeacherTokenName); }
+      function projectFormIndependentCourses() {
+        return [...document.querySelectorAll("#pfIndependentCourses [data-independent-course-row]")].map((row) => {
+          const teacherIds = [...row.querySelectorAll("[data-instructor]" )].filter((input) => input.checked).map((input) => input.value);
+          const startValue = row.querySelector("[data-independent-course-start]")?.value || "";
+          const endValue = row.querySelector("[data-independent-course-end]")?.value || "";
+          return {
+            name: row.querySelector("[data-independent-course-name]")?.value.trim() || "",
+            startTime: startValue.replace("T", " "),
+            endTime: endValue.replace("T", " "),
+            teacherAssignments: { lecturers: [...new Set(teacherIds)] },
+            teacherNames: teacherIds.map(projectTeacherTokenName),
+          };
+        });
+      }
       function projectFormTeacherAssignments(stage = false) {
         const prefix = stage ? "pfStage" : "pf";
-        return { lecturers: selectedTeacherIds(prefix + "Lecturers"), assistantLecturers: selectedTeacherIds(prefix + "Assistants"), teachingAssistants: selectedTeacherIds(prefix + "Helpers") };
+        const base = { lecturers: selectedTeacherIds(prefix + "Lecturers"), assistantLecturers: selectedTeacherIds(prefix + "Assistants"), teachingAssistants: selectedTeacherIds(prefix + "Helpers") };
+        if (!stage && $("#pfType")?.value === "培训项目" && $("#pfResource")?.value === "独立项目") {
+          base.lecturers = [...new Set(projectFormIndependentCourses().flatMap((course) => course.teacherAssignments.lecturers))];
+        }
+        return base;
+      }
+      function projectIndependentCoursesChanged(project, courses) {
+        const before = (project?.courses || []).map((course) => ({ name: course.name || "", startTime: course.startTime || "", endTime: course.endTime || "", lecturers: course.teacherAssignments?.lecturers || [] }));
+        const after = (courses || []).map((course) => ({ name: course.name || "", startTime: course.startTime || "", endTime: course.endTime || "", lecturers: course.teacherAssignments?.lecturers || [] }));
+        return JSON.stringify(before) !== JSON.stringify(after);
+      }
+      function renderIndependentCourseRows(courses) {
+        const host = $("#pfIndependentCourses");
+        if (!host) return;
+        const visibleCourses = courses?.length ? courses : [{}];
+        host.innerHTML = visibleCourses.map((course, index) => independentProjectCoursePickerHtml(index, course, visibleCourses.length)).join("");
+        bindInstructorSelects($("#projectForm"));
+        bindIndependentCourseControls();
+      }
+      function bindIndependentCourseControls() {
+        const form = $("#projectForm");
+        const add = $("#addIndependentCourse");
+        if (add) add.onclick = () => {
+          const courses = projectFormIndependentCourses();
+          courses.push({ name: "", startTime: "", endTime: "", teacherAssignments: { lecturers: [] }, teacherNames: [] });
+          renderIndependentCourseRows(courses);
+        };
+        form?.querySelectorAll("[data-remove-independent-course]").forEach((button) => {
+          button.onclick = () => {
+            const courses = projectFormIndependentCourses();
+            if (courses.length <= 1) return;
+            courses.splice(Number(button.dataset.removeIndependentCourse), 1);
+            renderIndependentCourseRows(courses);
+          };
+        });
       }
       function projectTeacherAssignmentsChanged(project, assignments) {
         return ["lecturers", "assistantLecturers", "teachingAssistants"].some((role) => JSON.stringify(assignments[role] || []) !== JSON.stringify(projectSelectedTokens(project, role, project[role])));
@@ -879,6 +951,32 @@
           if (error) errors.push(`${projectTeacherTokenName(id)}：${error}`);
         }
         return errors.join("；");
+      }
+      function independentCourseTeacherValidation(courses, projectStart, projectEnd, excludeId = "") {
+        const errors = [];
+        const assigned = new Map();
+        (courses || []).forEach((course, index) => {
+          const courseStart = course.startTime || projectStart;
+          const courseEnd = course.endTime || projectEnd;
+          (course.teacherAssignments?.lecturers || []).forEach((id) => {
+            const previous = assigned.get(id);
+            if (previous != null) {
+              errors.push(`${projectTeacherTokenName(id)}：不能同时绑定多门课程`);
+            } else {
+              assigned.set(id, index + 1);
+            }
+            const error = teacherEligibility(id, "", courseStart, courseEnd, "lecturers", excludeId, "独立项目");
+            if (error) errors.push(`第${index + 1}门课程${projectTeacherTokenName(id)}：${error}`);
+          });
+        });
+        return errors.join("；");
+      }
+      function independentCourseScheduleConflicts(courses, projectStart, projectEnd, excludeId = "") {
+        return (courses || []).flatMap((course) => {
+          const courseStart = course.startTime || projectStart;
+          const courseEnd = course.endTime || projectEnd;
+          return projectScheduleConflicts({ teacherAssignments: { lecturers: course.teacherAssignments?.lecturers || [] } }, courseStart, courseEnd, excludeId);
+        });
       }
       function projectTeacherSelectionContext() {
         const project = currentPage === "project-edit" ? projectById(selectedProjectId) : null;
@@ -1082,10 +1180,11 @@
         resourceSelect.disabled = !deal;
         resourceSelect.dataset.previousResource = resource;
         const cooperations = PROJECT_RESOURCE_COOPERATION[resource] || [];
-        const cooperation = resource === "平台师资合作" ? "师资合作" : cooperations.includes(cooperationSelect.value) ? cooperationSelect.value : "";
+        const fixedCooperation = resource === "平台师资合作" ? "师资合作" : "";
+        const cooperation = fixedCooperation || (cooperations.includes(cooperationSelect.value) ? cooperationSelect.value : resource === "独立项目" ? "直接服务" : "");
         cooperationSelect.innerHTML = '<option value="">请选择合作形式</option>' + cooperations.map(item => `<option value="${item}">${item}</option>`).join("");
         cooperationSelect.value = cooperation;
-        cooperationSelect.disabled = !resource;
+        cooperationSelect.disabled = !resource || Boolean(fixedCooperation);
         if (resource !== "采购包课程" || (oldResource && oldResource !== resource)) {
           $("#pfPackage").value = "";
           $("#pfDirection").innerHTML = '<option value="">请选择课程</option>';
@@ -1169,7 +1268,7 @@
             unitPrice = company.cooperationPay;
           }
         }
-        if (type === "培训项目" && resourceType !== "框架服务") {
+        if (type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType)) {
           $("#pfUnitPrice").value =
             unitPrice != null ? formatProjectMoney(unitPrice) : "—";
           $("#pfAmount").value = unitPrice != null && days ? wanMoneyInput(round2(unitPrice * days)) : "";
@@ -1197,7 +1296,7 @@
         if (!amountInput || !settlementInput) return;
         const days = Number($("#pfDays")?.value);
         let amount = Number(project.amount);
-        if (project.type === "培训项目" && project.resourceType !== "框架服务") {
+        if (project.type === "培训项目" && ["采购包课程", "平台师资合作"].includes(project.resourceType)) {
           amount =
             Number.isFinite(days) && days > 0 && project.snapshot?.unitPrice != null
               ? round2(project.snapshot.unitPrice * days)
@@ -1236,11 +1335,21 @@
         refreshProjectCompanyOptions();
         const type = $("#pfType").value;
         const resourceType = $("#pfResource").value;
-        const cooperation = $("#pfCooperation").value;
+        const cooperationSelect = $("#pfCooperation");
+        if (cooperationSelect && resourceType === "平台师资合作") {
+          cooperationSelect.value = "师资合作";
+          cooperationSelect.disabled = true;
+        } else if (cooperationSelect && resourceType === "独立项目") {
+          cooperationSelect.disabled = false;
+        }
+        const cooperation = cooperationSelect?.value || "";
         const showPersonnel = type === "培训项目";
-        const showPackage = showPersonnel && resourceType === "采购包课程";
+        const showIndependentCourses = type === "培训项目" && resourceType === "独立项目";
+        const projectLecturerField = $("#pfProjectLecturerField");
+        if (projectLecturerField) projectLecturerField.style.display = resourceType === "独立项目" ? "none" : "";
+        const showPackage = type === "培训项目" && resourceType === "采购包课程";
         const showCompany = ["师资合作", "走账合作"].includes(cooperation);
-        const showUnitPrice = type === "培训项目" && resourceType !== "框架服务";
+        const showUnitPrice = type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType);
         $("#pfAmount").disabled = showUnitPrice;
         $("#pfAmount").type = showUnitPrice ? "text" : "number";
         if (!showUnitPrice) { $("#pfAmount").min = "0.000001"; $("#pfAmount").step = "0.000001"; }
@@ -1250,6 +1359,8 @@
         const daysHelp = $("#pfDaysHelp");
         if (personnelSection)
           personnelSection.style.display = showPersonnel ? "" : "none";
+        const independentCourseSection = $("#pfIndependentCourseSection");
+        if (independentCourseSection) independentCourseSection.style.display = showIndependentCourses ? "" : "none";
         if (daysHelp) {
           daysHelp.textContent = type
             ? showUnitPrice
@@ -1394,9 +1505,12 @@
         if (!project || projectEditMode(project) !== mode) return;
         clearProjectFormErrors();
         const isTraining = project.type === "培训项目";
+        const isIndependentTraining = isTraining && project.resourceType === "独立项目";
         const name = $("#pfStageName").value.trim();
         const lecturers = isTraining
-          ? selectedInstructorNames("pfStageLecturers")
+          ? isIndependentTraining
+            ? project.lecturers
+            : selectedInstructorNames("pfStageLecturers")
           : [];
         const assistants = isTraining
           ? selectedInstructorNames("pfStageAssistants")
@@ -1430,7 +1544,7 @@
             errors.pfStageEnd = "项目开始时间不得晚于项目结束时间";
         }
 
-        if (isTraining && !lecturers.length)
+        if (isTraining && !isIndependentTraining && !lecturers.length)
           errors.pfStageLecturers = "培训项目至少需要选择一名主讲师";
 
         const staffChanged =
@@ -1460,7 +1574,7 @@
               errors.pfDays =
                 "项目确认天数最小为0.5天，且必须为0.5天的整数倍";
           }
-          if (isTraining && project.resourceType !== "框架服务" && project.snapshot?.unitPrice != null) {
+          if (isTraining && ["采购包课程", "平台师资合作"].includes(project.resourceType) && project.snapshot?.unitPrice != null) {
             amount = round2(project.snapshot.unitPrice * days);
             const feeRate =
               project.cooperation === "走账合作"
@@ -1477,7 +1591,13 @@
           const error = projectFrameworkValidation({ ...project, endTime, amount }, project.id);
           if (error) errors.pfStageEnd = error;
         }
-        const stageTeacherAssignments = projectFormTeacherAssignments(true);
+        const stageTeacherAssignments = isIndependentTraining
+          ? {
+              lecturers: project.teacherAssignments?.lecturers || [],
+              assistantLecturers: selectedTeacherIds("pfStageAssistants"),
+              teachingAssistants: selectedTeacherIds("pfStageHelpers"),
+            }
+          : projectFormTeacherAssignments(true);
         const teacherIdsChanged = projectTeacherAssignmentsChanged(project, stageTeacherAssignments);
         const shouldCheckConflicts = isTraining && (staffChanged || endChanged || teacherIdsChanged);
         if (shouldCheckConflicts) { const teacherError = projectTeacherValidation(stageTeacherAssignments, "", project.startTime, endTime, project.id, project.resourceType); if (teacherError) errors.pfConflicts = teacherError; }
@@ -1647,8 +1767,13 @@
         const directionIntro = $("#pfDirection").value;
         const companyId = projectFormCompanyId();
         const amount = parseWanMoney($("#pfAmount").value.trim());
+        const independentCourses = type === "培训项目" && resourceType === "独立项目" ? projectFormIndependentCourses() : [];
         const lecturers =
-          type === "培训项目" ? selectedInstructorNames("pfLecturers") : [];
+          type === "培训项目"
+            ? resourceType === "独立项目"
+              ? [...new Set(independentCourses.flatMap((course) => course.teacherAssignments.lecturers))].map(projectTeacherTokenName)
+              : selectedInstructorNames("pfLecturers")
+            : [];
         const assistants =
           type === "培训项目" ? selectedInstructorNames("pfAssistants") : [];
         const helpers =
@@ -1756,10 +1881,22 @@
             errors.pfDays =
               "项目确认天数最小为0.5天，且必须为0.5天的整数倍";
         }
-        if ((type === "AI软件项目" || resourceType === "框架服务") && (!Number.isFinite(amount) || amount <= 0))
+        if ((type === "AI软件项目" || resourceType === "框架服务" || resourceType === "独立项目") && (!Number.isFinite(amount) || amount <= 0))
           errors.pfAmount = "请填写大于 0 且最多6位小数的项目金额（含税，万元）";
-        if (type === "培训项目" && !lecturers.length)
+        if (type === "培训项目" && resourceType !== "独立项目" && !lecturers.length)
           errors.pfLecturers = "培训项目至少需要选择一名主讲师";
+        const independentCourseScheduleRequired = type === "培训项目" && resourceType === "独立项目" && independentCourses.length > 1;
+        if (type === "培训项目" && resourceType === "独立项目") {
+          if (!independentCourses.length) errors.pfIndependentCourses = "至少新增一门课程";
+          independentCourses.forEach((course, index) => {
+            if (!course.name) course.error = "请填写课程名称";
+            else if (course.teacherAssignments.lecturers.length !== 1) course.error = "每门课程请选择一名主讲老师";
+            else if (independentCourseScheduleRequired && (!course.startTime || !course.endTime)) course.error = `第${index + 1}门课程请填写开始时间和结束时间`;
+            else if (independentCourseScheduleRequired && course.startTime > course.endTime) course.error = `第${index + 1}门课程开始时间不得晚于结束时间`;
+          });
+          const courseErrors = independentCourses.map((course) => course.error).filter(Boolean);
+          if (courseErrors.length) errors.pfIndependentCourses = courseErrors.join("；");
+        }
 
         const teacherAssignments = type === "培训项目" ? projectFormTeacherAssignments() : {};
         if (type === "培训项目" && resourceType === "采购包课程" && !projectPackages.find(pkg=>pkg.id===effPackageId)?.directions.some(course=>course.directionId===selectedCourseId)) errors.pfDirection = "请选择有效采购包课程";
@@ -1776,8 +1913,16 @@
           !staffSetsEqual(project.teachingAssistants, helpers) ||
           startTime !== project.startTime ||
           endTime !== project.endTime ||
-          projectTeacherAssignmentsChanged(project, teacherAssignments);
-        if (scheduleChanged && type === "培训项目") { const teacherError = projectTeacherValidation(teacherAssignments, "", startTime, endTime, project?.id, resourceType); if (teacherError) errors.pfConflicts = teacherError; }
+          projectTeacherAssignmentsChanged(project, teacherAssignments) || projectIndependentCoursesChanged(project, independentCourses);
+        if (scheduleChanged && type === "培训项目") {
+          const teacherError = resourceType === "独立项目"
+            ? [
+                independentCourseTeacherValidation(independentCourses, startTime, endTime, project?.id),
+                projectTeacherValidation({ assistantLecturers: assistants, teachingAssistants: helpers }, "", startTime, endTime, project?.id, resourceType),
+              ].filter(Boolean).join("；")
+            : projectTeacherValidation(teacherAssignments, "", startTime, endTime, project?.id, resourceType);
+          if (teacherError) errors.pfConflicts = teacherError;
+        }
         if (resourceType === "框架服务") {
           const framework = projectFrameworks.find(item => item.id === frameworkId);
           const error = projectFrameworkValidation({ resourceType, frameworkId, customerId, startTime, endTime, amount }, project?.id);
@@ -1785,12 +1930,17 @@
           else if (!projectFrameworkCanView(framework)) errors.pfFramework = "所选框架不属于当前客户公司";
         }
         const conflicts = scheduleChanged
-          ? projectScheduleConflicts(
-              conflictPersonnel,
-              startTime,
-              endTime,
-              project?.id,
-            )
+          ? resourceType === "独立项目"
+            ? [
+                ...projectScheduleConflicts({ teacherAssignments: { assistantLecturers: assistants, teachingAssistants: helpers } }, startTime, endTime, project?.id),
+                ...independentCourseScheduleConflicts(independentCourses, startTime, endTime, project?.id),
+              ]
+            : projectScheduleConflicts(
+                conflictPersonnel,
+                startTime,
+                endTime,
+                project?.id,
+              )
           : [];
 
         if (Object.keys(errors).length || conflicts.length) {
@@ -1848,7 +1998,7 @@
           };
         }
 
-        if (type === "培训项目" && resourceType !== "框架服务" && unitPrice == null) {
+        if (type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType) && unitPrice == null) {
           showProjectFormError(
             "pfResource",
             "当前项目类型、资源类型与合作形式不匹配，请重新选择",
@@ -1858,7 +2008,7 @@
         const days = Number(daysValue);
         const calculatedDays = naturalDayCount(startTime, endTime);
         const projectAmount =
-          type === "培训项目" && resourceType !== "框架服务" ? round2(unitPrice * days) : round2(amount);
+          type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType) ? round2(unitPrice * days) : round2(amount);
         const feeRate =
           cooperation === "走账合作"
             ? preserveExistingSnapshot && project.snapshot?.managementFeeRate != null
@@ -1883,6 +2033,7 @@
           frameworkSnapshot: frameworkId ? { ...projectFrameworks.find(item => item.id === frameworkId), customerName: customers.find(item => item.id === customerId)?.name || "" } : null,
           packageId: effPackageId,
           directionIntro: effDirectionIntro,
+          courses: type === "培训项目" && resourceType === "独立项目" ? independentCourses : [],
           teacherAssignments,
           companyId: effCompanyId,
           companyName: effCompanyId ? company?.name || "" : "",
@@ -2425,6 +2576,139 @@
         commitProjectHistoryEvent(historyEvent);
         renderPage();
       }
+      function paymentVoucherFilesHtml() {
+        if (!pendingPaymentVoucherFiles.length) return '<span class="panel-sub">未选择凭证文件</span>';
+        return pendingPaymentVoucherFiles.map((file) => `<span class="tag">${escapeHtml(file.name)}</span>`).join(" ");
+      }
+      function paymentRecordId(project) {
+        const ids = projectPaymentRecords(project).map(record => String(record.id || "")).filter(Boolean);
+        const max = ids.map(id => Number(id.replace(/\D/g, ""))).filter(Number.isFinite).reduce((value, item) => Math.max(value, item), 0);
+        return `RC${DEMO_TODAY.slice(0, 4)}${String(max + 1).padStart(6, "0")}`;
+      }
+      function openProjectPaymentModal(projectId = selectedProjectId) {
+        const project = projectById(projectId);
+        if (!project || !canRegisterProjectPayment(project)) return;
+        selectedProjectId = project.id;
+        pendingPaymentVoucherFiles = [];
+        const target = projectPaymentTargetAmount(project);
+        const received = projectPaymentReceivedAmount(project);
+        const remaining = projectPaymentRemainingAmount(project);
+        const records = projectPaymentRecords(project);
+        openModal(
+          `<div class="modal-head"><div class="modal-title">登记项目回款</div><button class="icon-btn close" data-close>×</button></div>` +
+          `<form id="projectPaymentForm" class="project-config-form" novalidate><div class="modal-body">` +
+          `<div class="form-group"><div class="form-label">${escapeHtml(project.name)}</div><div class="list-sub">${escapeHtml(project.id)} · ${escapeHtml(projectCurrentOwner(project))}</div></div>` +
+          `<div class="detail-grid project-payment-summary"><div class="detail-item"><label>待回款总额（含税，万元）</label><div>${formatProjectAmount(target)}</div></div><div class="detail-item"><label>累计已回款（含税，万元）</label><div>${formatProjectAmount(received)}</div></div><div class="detail-item"><label>本次可登记上限（含税，万元）</label><div>${formatProjectAmount(remaining)}</div></div></div>` +
+          `<div class="form-group"><label class="form-label" for="projectPaymentAmount"><span class="required-marker">*</span>本次回款金额（含税，万元）</label><div class="input-suffix"><input class="input" id="projectPaymentAmount" type="number" min="0.000001" step="0.000001" placeholder="请输入本次到账金额"><span>万元</span></div><div class="field-error" id="err-projectPaymentAmount"></div></div>` +
+          `<div class="form-group"><label class="form-label" for="projectPaymentVoucher"><span class="required-marker">*</span>回款凭证文件</label><input class="input" id="projectPaymentVoucher" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx"><div class="list-sub" id="projectPaymentVoucherFiles">未选择凭证文件</div><div class="field-error" id="err-projectPaymentVoucher"></div></div>` +
+          `<div class="form-group"><label class="form-label" for="projectPaymentNote">备注（选填）</label><textarea class="input" id="projectPaymentNote" rows="3" placeholder="可补充本次回款说明"></textarea></div>` +
+          (records.length ? `<div class="form-group"><div class="form-label">历史登记</div><div class="table-wrap project-payment-table"><table><thead><tr><th>登记时间</th><th>金额（万元）</th><th>凭证</th><th>备注</th></tr></thead><tbody>${records.map(record => `<tr><td>${escapeHtml(record.recordedAt || "—")}</td><td>${formatProjectAmount(record.amount)}</td><td>${(record.vouchers || []).map(file => escapeHtml(file.name)).join("、") || "—"}</td><td>${escapeHtml(record.note || "—")}</td></tr>`).join("")}</tbody></table></div></div>` : "") +
+          `</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">保存回款登记</button></div></form>`,
+        );
+        $("#projectPaymentVoucher")?.addEventListener("change", (event) => {
+          pendingPaymentVoucherFiles = [...(event.target.files || [])];
+          const host = $("#projectPaymentVoucherFiles");
+          if (host) host.innerHTML = paymentVoucherFilesHtml();
+        });
+        $("#projectPaymentForm").onsubmit = (event) => {
+          event.preventDefault();
+          submitProjectPayment(project.id);
+        };
+      }
+      function submitProjectPayment(projectId) {
+        const project = projectById(projectId);
+        if (!project || !canRegisterProjectPayment(project)) return toast("当前项目不可登记回款");
+        const amount = parseWanMoney($("#projectPaymentAmount")?.value?.trim() || "");
+        const remaining = projectPaymentRemainingAmount(project);
+        let valid = true;
+        if (!Number.isFinite(amount) || amount <= 0 || amount > remaining) {
+          $("#err-projectPaymentAmount").textContent = `请输入大于0且不超过剩余待回款${formatProjectAmount(remaining)}万元的金额`;
+          valid = false;
+        }
+        const voucherError = validateAttachmentFiles(pendingPaymentVoucherFiles, true);
+        if (voucherError) {
+          $("#err-projectPaymentVoucher").textContent = voucherError;
+          valid = false;
+        }
+        if (!valid) return;
+        const operationTime = projectNow();
+        const record = {
+          id: paymentRecordId(project),
+          amount,
+          note: $("#projectPaymentNote")?.value?.trim() || "",
+          vouchers: pendingPaymentVoucherFiles.map((file, index) => ({
+            id: `RCF-${project.id}-${Date.now()}-${index}`,
+            name: file.name,
+            size: file.size,
+            kind: amountConfirmationFileKind(file),
+          })),
+          recordedBy: currentUser.name,
+          recordedAt: operationTime,
+        };
+        project.paymentRecords = [...projectPaymentRecords(project), record];
+        const before = projectPaymentReceivedAmount(project) - amount;
+        const after = projectPaymentReceivedAmount(project);
+        const historyEvent = createProjectHistoryEvent(project, "登记项目回款", { time: operationTime });
+        appendProjectHistoryChange(historyEvent, "累计已回款（含税，万元）", formatProjectAmount(before), formatProjectAmount(after), "时间与金额");
+        appendProjectHistorySummary(historyEvent, `本次登记 ${formatProjectAmount(amount)} 万元；凭证 ${record.vouchers.map(file => file.name).join("、")}${record.note ? `；备注 ${record.note}` : ""}`, "时间与金额");
+        normalizeProjectLifecycle(project, historyEvent, operationTime);
+        commitProjectHistoryEvent(historyEvent);
+        const paymentCompleted = projectPaymentComplete(project);
+        if (currentPage === "project-payments" && paymentCompleted) projectPaymentTab = "completed";
+        closeOverlay();
+        renderPage();
+        toast(paymentCompleted ? "回款已登记，待回款已完成" : "回款已登记");
+      }
+      function projectPaymentQuickOptionsHtml(keyword = "") {
+        const normalized = keyword.trim().toLowerCase();
+        const projectsForSearch = projectPaymentRegistrationProjects("pending").filter((project) => {
+          if (!normalized) return true;
+          const customer = projectPaymentListCustomer(project);
+          return `${project.id}${project.name}${customer}${projectCurrentOwner(project)}`.toLowerCase().includes(normalized);
+        });
+        if (!projectsForSearch.length) return '<div class="association-option-empty">没有匹配的待登记项目</div>';
+        return projectsForSearch.map((project) => `<button class="association-option" type="button" role="option" data-project-payment-quick="${escapeHtml(project.id)}"><strong>${escapeHtml(project.id)} · ${escapeHtml(project.name)}</strong><span>${escapeHtml(projectPaymentListCustomer(project))} · 剩余 ${formatProjectAmount(projectPaymentRemainingAmount(project))} 万元</span></button>`).join("");
+      }
+      function openProjectPaymentQuickRegister() {
+        if (!canAccessPage("project-payments")) return;
+        openModal(`<div class="modal-head"><div class="modal-title">快捷登记回款</div><button class="icon-btn close" data-close>×</button></div><div class="modal-body"><div class="form-group association-combobox project-payment-quick-picker"><label class="form-label" for="projectPaymentQuickSearch">选择项目</label><input class="input" id="projectPaymentQuickSearch" type="search" role="combobox" aria-expanded="false" aria-controls="projectPaymentQuickOptions" autocomplete="off" placeholder="搜索项目编号、名称或客户公司"><div class="association-options" id="projectPaymentQuickOptions" role="listbox" hidden></div></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" id="projectPaymentQuickContinue" type="button" disabled>继续登记</button></div>`);
+        const search = $("#projectPaymentQuickSearch");
+        const options = $("#projectPaymentQuickOptions");
+        const continueButton = $("#projectPaymentQuickContinue");
+        let selectedProjectId = "";
+        const hideOptions = () => {
+          if (!options) return;
+          options.hidden = true;
+          search?.setAttribute("aria-expanded", "false");
+        };
+        const showOptions = (keyword = "") => {
+          if (!options) return;
+          options.innerHTML = projectPaymentQuickOptionsHtml(keyword);
+          options.hidden = false;
+          search?.setAttribute("aria-expanded", "true");
+          options.querySelectorAll("[data-project-payment-quick]").forEach((button) => {
+            button.onclick = () => {
+              const project = projectById(button.dataset.projectPaymentQuick);
+              if (!project) return;
+              selectedProjectId = project.id;
+              search.value = `${project.id} · ${project.name}`;
+              continueButton.disabled = false;
+              hideOptions();
+            };
+          });
+        };
+        search?.addEventListener("focus", () => showOptions(search.value));
+        search?.addEventListener("input", (event) => {
+          selectedProjectId = "";
+          if (continueButton) continueButton.disabled = true;
+          showOptions(event.target.value);
+        });
+        continueButton?.addEventListener("click", () => {
+          if (!selectedProjectId) return;
+          closeOverlay();
+          openProjectPaymentModal(selectedProjectId);
+        });
+      }
       function openProjectAmountConfirmationModal() {
         const project = projectById(selectedProjectId);
         if (!project) return;
@@ -2789,6 +3073,7 @@
         const form = $("#projectForm");
         if (!form) return;
         bindInstructorSelects(form);
+        bindIndependentCourseControls();
         const editing = currentPage === "project-edit";
         const editingProject = editing ? projectById(selectedProjectId) : null;
         if (editingProject) normalizeProjectLifecycle(editingProject);
@@ -2826,12 +3111,14 @@
           resourceSelect.onchange = () => {
             if (!editing) { refreshProjectFormDynamics(); return; }
             const resourceType = resourceSelect.value;
+            const fixedCooperation = resourceType === "平台师资合作" ? "师资合作" : "";
             $("#pfCooperation").innerHTML =
               '<option value="">请选择合作形式</option>' +
               (PROJECT_RESOURCE_COOPERATION[resourceType] || [])
                 .map((item) => `<option value="${item}">${item}</option>`)
                 .join("");
-            $("#pfCooperation").value = "";
+            $("#pfCooperation").value = fixedCooperation || (resourceType === "独立项目" ? "直接服务" : "");
+            $("#pfCooperation").disabled = !resourceType || Boolean(fixedCooperation);
             refreshProjectFormDynamics();
           };
         }

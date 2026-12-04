@@ -2461,6 +2461,24 @@
       .form-grid .full {
         grid-column: 1 / -1;
       }
+      .expense-items {
+        display: grid;
+        gap: var(--space-3);
+        margin-bottom: var(--space-3);
+      }
+      .expense-item-row {
+        display: grid;
+        grid-template-columns: minmax(150px, 1fr) 140px auto minmax(120px, 1.5fr) auto;
+        gap: var(--space-2);
+        align-items: center;
+      }
+      .expense-file-picker {
+        white-space: nowrap;
+      }
+      .expense-file-names {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
       .field-error {
         color: var(--red);
         font-size: var(--font-size-caption);
@@ -4329,6 +4347,27 @@
       .project-detail-body .empty {
         min-height: 180px;
       }
+      .project-payment-table {
+        margin-top: var(--space-4);
+      }
+      .project-payment-table table {
+        min-width: 720px;
+      }
+      .project-payment-summary {
+        margin: var(--space-4) 0;
+      }
+      .input-suffix {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .input-suffix .input {
+        flex: 1;
+      }
+      .input-suffix > span {
+        color: var(--color-text-secondary);
+        white-space: nowrap;
+      }
       .project-material-groups {
         display: grid;
         gap: var(--space-3);
@@ -4665,6 +4704,34 @@
       }
       #projectForm .instructor-selected-list:empty {
         display: none;
+      }
+      #projectForm .independent-course-list {
+        display: grid;
+        gap: var(--space-3);
+      }
+      #projectForm .independent-course-row {
+        display: grid;
+        grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.5fr) auto;
+        gap: var(--space-3);
+        align-items: start;
+        padding: var(--space-3);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-control);
+        background: var(--color-surface-secondary);
+      }
+      #projectForm .independent-course-fields,
+      #projectForm .independent-course-teacher { min-width: 0; }
+      #projectForm .independent-course-schedule {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-2);
+        margin-top: var(--space-2);
+      }
+      #projectForm .independent-course-schedule .form-group { margin: 0; }
+      #projectForm .independent-course-remove { margin-top: var(--space-2); }
+      @media (max-width: 760px) {
+        #projectForm .independent-course-row { grid-template-columns: 1fr; }
+        #projectForm .independent-course-remove { justify-self: start; margin-top: 0; }
       }
       #projectForm .instructor-selected-item {
         display: inline-flex;
@@ -6152,6 +6219,57 @@
   .sales-target-quarter-modal .modal-body { display: block; overflow: auto; }
   .sales-target-quarter-scroll { max-height: 35vh; }
 }
+
+/* M04 project expense form: keep the project context readable and support multiple invoices per category. */
+.modal:has(#projectExpenseItems) {
+  width: min(960px, 94vw);
+}
+.approval-project-field .input {
+  min-width: 0;
+}
+.expense-item-row {
+  grid-template-columns: minmax(170px, 1.15fr) minmax(150px, 0.8fr) auto minmax(180px, 1.5fr) auto;
+}
+.expense-amount-field {
+  position: relative;
+  min-width: 0;
+}
+.expense-amount-field .input {
+  padding-right: 38px;
+}
+.expense-amount-unit {
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.expense-file-names {
+  white-space: pre-line;
+  max-height: 72px;
+  overflow-y: auto;
+  line-height: var(--line-height-secondary);
+}
+@media (max-width: 760px) {
+  .modal:has(#projectExpenseItems) {
+    width: min(94vw, 680px);
+  }
+  .expense-item-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .expense-file-picker,
+  .expense-file-names,
+  .expense-item-row [data-remove-expense] {
+    grid-column: span 1;
+  }
+  .expense-file-names {
+    min-height: var(--control-height-default);
+    display: flex;
+    align-items: center;
+  }
+}
     </style>
   </head>
   <body>
@@ -6533,7 +6651,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         {"id":211,"type":"常规维系","title":"郑伟常规维系","personId":111,"person":"郑伟","company":"华信通信集团烟台分公司","pm":"刘经理","region":"山东区域","due":"2026-11-06","status":"pending","level":"二级","source":"system","createdAt":"2026-10-30 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000017"},
         {"id":212,"type":"常规维系","title":"吴敏常规维系","personId":112,"person":"吴敏","company":"齐鲁数科集团济南分公司","pm":"刘经理","region":"山东区域","due":"2026-11-07","status":"pending","level":"二级","source":"system","createdAt":"2026-10-30 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000018"},
         {"id":213,"type":"常规维系","title":"冯军常规维系","personId":113,"person":"冯军","company":"齐鲁数科集团济南分公司","pm":"刘经理","region":"山东区域","due":"2026-11-08","status":"pending","level":"二级","source":"system","createdAt":"2026-10-30 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000019"},
-        {"id":214,"type":"常规维系","title":"高媛常规维系","personId":114,"person":"高媛","company":"华信通信集团泰安分公司","pm":"陈经理","region":"山东区域","due":"2026-11-09","status":"pending","level":"二级","source":"system","createdAt":"2026-10-30 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000020"},
+        {"id":214,"type":"常规维系","title":"高媛常规维系","personId":114,"person":"高媛","company":"华信通信集团泰安分公司","pm":"陈经理","region":"山东区域","due":"2026-10-30","status":"cancelled","level":"二级","source":"system","createdAt":"2026-10-15 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000020","closedAt":"2026-11-02 10:00","cancellationSource":"manual","closeReason":"客户本期调整沟通安排，取消本期维系。","statusBeforeCancellation":"overdue","everOverdue":true,"firstOverdueAt":"2026-10-31"},
+        {"id":2771,"type":"常规维系","title":"高媛常规维系","personId":114,"person":"高媛","company":"华信通信集团泰安分公司","pm":"陈经理","region":"山东区域","due":"2026-11-26","status":"pending","level":"二级","source":"system","createdAt":"2026-11-11 10:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000090","historicalCancellationTaskId":214},
         {"id":215,"type":"常规维系","title":"韩磊常规维系","personId":115,"person":"韩磊","company":"华信通信集团泰安分公司","pm":"陈经理","region":"山东区域","due":"2026-11-02","status":"overdue","level":"二级","source":"system","createdAt":"2026-10-30 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000021"},
         {"id":216,"type":"常规维系","title":"曹雪常规维系","personId":116,"person":"曹雪","company":"华信通信集团市中分公司","pm":"刘经理","region":"山东区域","due":"2026-11-06","status":"pending","level":"三级","source":"system","createdAt":"2026-10-30 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000022"},
         {"id":217,"type":"常规维系","title":"谢东常规维系","personId":117,"person":"谢东","company":"国网产业协同集团福山分公司","pm":"刘经理","region":"山东区域","due":"2026-11-07","status":"pending","level":"三级","source":"system","createdAt":"2026-10-30 09:00","executorRole":"PM","requirement":"完成客户沟通并记录反馈与下一步行动。","parentTaskCode":"MT00000001","executionCode":"MT00000001-000023"},
@@ -6620,7 +6739,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           code: "WECOM-20261119-001",
           type: "项目费用申请",
           templateKey: "project-expense",
-          formData: { projectId: "XM2026000007", expenseType: "差旅费", amount: "3200", reason: "项目执行期间差旅及交通费用。" },
+          formData: { projectId: "XM2026000007", expenseItems: [{ category: "差旅费", amount: 2600, invoiceFiles: [{ name: "高铁票.pdf" }] }, { category: "交通费", amount: 600, invoiceFiles: [{ name: "打车发票.zip" }] }], totalAmount: "3200", reason: "项目执行期间差旅及交通费用。" },
           title: "项目费用申请 · 华东能源项目",
           applicant: "秦勇",
           date: "2026-11-19 09:18",
@@ -7286,6 +7405,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           title: "项目管理",
           items: [
             { id: "projects", icon: "▤", label: "项目列表" },
+            { id: "project-payments", icon: "¥", label: "项目回款登记" },
             { id: "frameworks", icon: "▥", label: "框架管理" },
             { id: "packages", icon: "▥", label: "采购包管理" },
             { id: "platform-companies", icon: "▧", label: "平台公司管理" },
@@ -8051,7 +8171,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         {"id":"XM2026000007","name":"华东能源控股江苏有限公司AI知识助手建设","type":"AI软件项目","customerId":34,"customerSnapshot":{"customerCode":"34","name":"华东能源控股江苏有限公司","level":"省公司","province":"江苏","city":"","district":""},"opportunityId":"","createdBy":"能源PM乙","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"能源PM乙","startTime":"2026-11-12 09:00","endTime":"2026-11-14 17:00","days":3,"resourceType":"AI区域框架","cooperation":"直接服务","packageId":"","directionIntro":"","companyId":"","companyName":"","unitPrice":null,"amount":180000,"settlementAmount":180000,"snapshot":{"untaxedPrice":null,"taxedPrice":null,"taxRate":null,"cooperationPay":null,"managementFeeRate":null,"unitPrice":null},"stage":"已立项","todos":[],"lecturers":[],"assistantLecturers":[],"teachingAssistants":[],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"能源PM乙","teacherAssignments":{"lecturers":[],"assistantLecturers":[],"teachingAssistants":[]},"deliveryConfirmed":false},
         {"id":"XM2026000008","name":"华东能源控股广东有限公司管理与AI应用培训","type":"培训项目","customerId":35,"customerSnapshot":{"customerCode":"35","name":"华东能源控股广东有限公司","level":"省公司","province":"广东","city":"","district":""},"opportunityId":"","createdBy":"能源总监","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"能源总监","startTime":"2026-11-02 09:00","endTime":"2026-11-04 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"","companyName":"","unitPrice":1590,"amount":4770,"settlementAmount":4770,"snapshot":{"untaxedPrice":1500,"taxedPrice":1590,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":1590},"stage":"进行中","todos":[],"lecturers":["张伟"],"assistantLecturers":[],"teachingAssistants":[],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"能源总监","teacherAssignments":{"lecturers":["T009"],"assistantLecturers":[],"teachingAssistants":[]}},
         {"id":"XM2026000009","name":"华东能源控股浙江有限公司管理与AI应用培训","type":"培训项目","customerId":8,"customerSnapshot":{"customerCode":"8","name":"华东能源控股浙江有限公司","level":"省公司","province":"浙江","city":"","district":""},"opportunityId":"","createdBy":"钱峰","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"钱峰","startTime":"2026-10-16 09:00","endTime":"2026-10-18 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"","companyName":"","unitPrice":1590,"amount":4770,"settlementAmount":4770,"snapshot":{"untaxedPrice":1500,"taxedPrice":1590,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":1590},"stage":"已交付","todos":["资料待上传","待评价","金额确认"],"lecturers":["王讲师"],"assistantLecturers":[],"teachingAssistants":["李助教"],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"钱峰","teacherAssignments":{"lecturers":["T001"],"assistantLecturers":[],"teachingAssistants":["T006"]}},
-        {"id":"XM2026000010","name":"华东能源控股温州分公司AI知识助手建设","type":"AI软件项目","customerId":21,"customerSnapshot":{"customerCode":"21","name":"华东能源控股温州分公司","level":"市公司","province":"浙江","city":"温州","district":""},"opportunityId":"","createdBy":"叶经理","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"叶经理","startTime":"2026-10-16 09:00","endTime":"2026-10-18 17:00","days":3,"resourceType":"AI区域框架","cooperation":"直接服务","packageId":"","directionIntro":"","companyId":"","companyName":"","unitPrice":null,"amount":180000,"settlementAmount":180000,"snapshot":{"untaxedPrice":null,"taxedPrice":null,"taxRate":null,"cooperationPay":null,"managementFeeRate":null,"unitPrice":null},"finalReceivableAmount":175000,"amountConfirmedBy":"叶经理","amountConfirmedAt":"2026-11-03 10:00:00","stage":"已完成","todos":["待回款"],"lecturers":[],"assistantLecturers":[],"teachingAssistants":[],"materials":[{"id":"AI-MAT-9-0","category":"项目验收报告","name":"项目验收报告.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-1","category":"操作手册","name":"操作手册.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-2","category":"交付版本或成果说明","name":"交付版本或成果说明.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-3","category":"部署或开通证明","name":"部署或开通证明.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-4","category":"项目实施总结","name":"项目实施总结.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"}],"satisfaction":{"projectScore":92,"staffScores":{},"updatedAt":"2026-11-01 11:00:00"},"completionPrerequisitesCompletedAt":"2026-11-01 11:00:00","responsibilityHistory":[],"changeHistory":[],"currentOwner":"叶经理","teacherAssignments":{"lecturers":[],"assistantLecturers":[],"teachingAssistants":[]},"deliveryConfirmed":true},
+        {"id":"XM2026000010","name":"华东能源控股温州分公司AI知识助手建设","type":"AI软件项目","customerId":21,"customerSnapshot":{"customerCode":"21","name":"华东能源控股温州分公司","level":"市公司","province":"浙江","city":"温州","district":""},"opportunityId":"","createdBy":"叶经理","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"叶经理","startTime":"2026-10-16 09:00","endTime":"2026-10-18 17:00","days":3,"resourceType":"AI区域框架","cooperation":"直接服务","packageId":"","directionIntro":"","companyId":"","companyName":"","unitPrice":null,"amount":180000,"settlementAmount":180000,"snapshot":{"untaxedPrice":null,"taxedPrice":null,"taxRate":null,"cooperationPay":null,"managementFeeRate":null,"unitPrice":null},"finalReceivableAmount":175000,"paymentRecords":[{"id":"RC2026000001","amount":45000,"vouchers":[{"id":"RCF-XM2026000010-1","name":"温州回款回单-第一期.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-11-05 10:30:00","note":"客户首期回款"},{"id":"RC2026000002","amount":30000,"vouchers":[{"id":"RCF-XM2026000010-2","name":"温州回款回单-第二期.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-11-08 15:20:00"}],"amountConfirmedBy":"叶经理","amountConfirmedAt":"2026-11-03 10:00:00","stage":"已完成","todos":["待回款"],"lecturers":[],"assistantLecturers":[],"teachingAssistants":[],"materials":[{"id":"AI-MAT-9-0","category":"项目验收报告","name":"项目验收报告.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-1","category":"操作手册","name":"操作手册.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-2","category":"交付版本或成果说明","name":"交付版本或成果说明.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-3","category":"部署或开通证明","name":"部署或开通证明.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"},{"id":"AI-MAT-9-4","category":"项目实施总结","name":"项目实施总结.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00:00"}],"satisfaction":{"projectScore":92,"staffScores":{},"updatedAt":"2026-11-01 11:00:00"},"completionPrerequisitesCompletedAt":"2026-11-01 11:00:00","responsibilityHistory":[],"changeHistory":[],"currentOwner":"叶经理","teacherAssignments":{"lecturers":[],"assistantLecturers":[],"teachingAssistants":[]},"deliveryConfirmed":true},
         {"id":"XM2026000011","name":"华北云网集团青岛分公司管理与AI应用培训","type":"培训项目","customerId":29,"customerSnapshot":{"customerCode":"29","name":"华北云网集团青岛分公司","level":"市公司","province":"山东","city":"青岛","district":""},"opportunityId":"","createdBy":"陈经理","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"陈经理","startTime":"2026-10-16 09:00","endTime":"2026-10-18 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"","companyName":"","unitPrice":1590,"amount":4770,"settlementAmount":4770,"snapshot":{"untaxedPrice":1500,"taxedPrice":1590,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":1590},"stage":"已取消","todos":[],"lecturers":["王讲师"],"assistantLecturers":[],"teachingAssistants":["李助教"],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"陈经理","teacherAssignments":{"lecturers":["T001"],"assistantLecturers":[],"teachingAssistants":["T006"]},"cancelledAt":"2026-11-01 10:00:00","cancelledOwner":"陈经理","cancelReason":"客户取消本期培训计划"},
         {"id":"XM2026000012","name":"华北云网集团崂山分公司管理与AI应用培训","type":"培训项目","customerId":30,"customerSnapshot":{"customerCode":"30","name":"华北云网集团崂山分公司","level":"区县公司","province":"山东","city":"青岛","district":"崂山区"},"opportunityId":"","createdBy":"刘经理","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"刘经理","startTime":"2026-10-15 09:00","endTime":"2026-10-17 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"","companyName":"","unitPrice":1590,"amount":4770,"settlementAmount":4770,"snapshot":{"untaxedPrice":1500,"taxedPrice":1590,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":1590},"stage":"已中止","todos":[],"lecturers":["张伟"],"assistantLecturers":[],"teachingAssistants":["李助教"],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"刘经理","teacherAssignments":{"lecturers":["T009"],"assistantLecturers":[],"teachingAssistants":["T006"]},"terminatedAt":"2026-11-01 10:00:00","terminatedOwner":"刘经理","terminateReason":"客户调整组织安排，中止本期交付"},
         {"id":"XM2026000013","name":"齐鲁数科集团青岛分公司管理与AI应用培训","type":"培训项目","customerId":31,"customerSnapshot":{"customerCode":"31","name":"齐鲁数科集团青岛分公司","level":"市公司","province":"山东","city":"青岛","district":""},"opportunityId":"","createdBy":"刘经理","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"刘经理","startTime":"2026-11-18 09:00","endTime":"2026-11-20 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"","companyName":"","unitPrice":1590,"amount":4770,"settlementAmount":4770,"snapshot":{"untaxedPrice":1500,"taxedPrice":1590,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":1590},"stage":"已立项","todos":[],"lecturers":["王讲师"],"assistantLecturers":[],"teachingAssistants":["李助教"],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"刘经理","teacherAssignments":{"lecturers":["T001"],"assistantLecturers":[],"teachingAssistants":["T006"]}},
@@ -8063,7 +8183,13 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         {"id":"XM2026000019","name":"平台公司AI应用师资合作","type":"培训项目","customerId":"PT000001","customerSnapshot":{"customerCode":"PT000001","name":"济南教育科技有限公司"},"opportunityId":"","createdBy":"生态专员甲","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"生态专员甲","ownerSnapshotId":"YJ031","currentOwnerId":"YJ031","currentOwner":"生态专员甲","startTime":"2026-11-11 09:00","endTime":"2026-11-12 17:00","days":2,"resourceType":"平台师资合作","cooperation":"师资合作","packageId":"","directionIntro":"","companyId":"PT000001","companyName":"济南教育科技有限公司","unitPrice":1500,"amount":3000,"settlementAmount":3000,"snapshot":{"untaxedPrice":null,"taxedPrice":null,"taxRate":null,"cooperationPay":1500,"managementFeeRate":null,"unitPrice":1500},"stage":"已立项","todos":[],"lecturers":["李讲师"],"assistantLecturers":[],"teachingAssistants":[],"teacherAssignments":{"lecturers":["T004"],"assistantLecturers":[],"teachingAssistants":[]},"responsibilityHistory":[],"changeHistory":[],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null},
         {"id":"XM2026000020","name":"平台公司管理沟通师资合作","type":"培训项目","customerId":"PT000001","customerSnapshot":{"customerCode":"PT000001","name":"济南教育科技有限公司"},"opportunityId":"","createdBy":"生态专员甲","createdAt":"2026-10-07 09:00:00","ownerSnapshot":"生态专员甲","ownerSnapshotId":"YJ031","currentOwnerId":"YJ031","currentOwner":"生态专员甲","startTime":"2026-11-14 09:00","endTime":"2026-11-15 17:00","days":2,"resourceType":"平台师资合作","cooperation":"师资合作","packageId":"","directionIntro":"","companyId":"PT000001","companyName":"济南教育科技有限公司","unitPrice":1500,"amount":3000,"settlementAmount":3000,"snapshot":{"untaxedPrice":null,"taxedPrice":null,"taxRate":null,"cooperationPay":1500,"managementFeeRate":null,"unitPrice":1500},"stage":"已立项","todos":[],"lecturers":["张伟"],"assistantLecturers":[],"teachingAssistants":[],"teacherAssignments":{"lecturers":["T009"],"assistantLecturers":[],"teachingAssistants":[]},"responsibilityHistory":[],"changeHistory":[],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null},
         {"id":"XM2026000060","name":"济南公司内部讲师历史培训","type":"培训项目","customerId":2,"customerSnapshot":{"customerCode":"2","name":"华北云网集团济南分公司","level":"市公司","province":"山东","city":"济南","district":""},"opportunityId":"","createdBy":"陈经理","createdAt":"2026-11-01 09:00","ownerSnapshot":"陈经理","startTime":"2026-11-04 09:00","endTime":"2026-11-05 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"","companyName":"","unitPrice":1590,"amount":4770,"settlementAmount":4770,"snapshot":{"untaxedPrice":1500,"taxedPrice":1590,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":1590},"stage":"已交付","todos":["金额确认"],"lecturers":["张伟"],"assistantLecturers":[],"teachingAssistants":["李助教"],"materials":[],"satisfaction":{"projectScore":null,"staffScores":{}},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"陈经理","teacherAssignments":{"lecturers":["T009"],"assistantLecturers":[],"teachingAssistants":["T006"]},"deliveredAt":"2026-11-05 17:00"},
-        {"id":"XM2026000061","name":"济南公司走账合作培训金额确认","type":"培训项目","customerId":2,"customerSnapshot":{"customerCode":"2","name":"华北云网集团济南分公司","level":"市公司","province":"山东","city":"济南","district":""},"opportunityId":"","createdBy":"陈经理","createdAt":"2026-11-02 09:00","ownerSnapshot":"陈经理","startTime":"2026-11-06 09:00","endTime":"2026-11-07 17:00","days":2,"resourceType":"采购包课程","cooperation":"走账合作","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"PT000001","companyName":"济南教育科技有限公司","unitPrice":50000,"amount":100000,"settlementAmount":90000,"snapshot":{"untaxedPrice":47000,"taxedPrice":50000,"taxRate":6,"cooperationPay":null,"managementFeeRate":10,"unitPrice":50000},"stage":"已交付","todos":["金额确认"],"lecturers":["张伟"],"assistantLecturers":[],"teachingAssistants":[],"materials":[{"id":"MAT-XM2026000061-0","category":"授课视频","name":"授课视频.mp4","size":1024,"kind":"video","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"},{"id":"MAT-XM2026000061-1","category":"项目照片","name":"项目照片.jpg","size":1024,"kind":"image","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"},{"id":"MAT-XM2026000061-2","category":"项目验收报告","name":"项目验收报告.pdf","size":1024,"kind":"document","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"},{"id":"MAT-XM2026000061-3","category":"教材或讲义","name":"教材或讲义.pdf","size":1024,"kind":"document","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"}],"satisfaction":{"projectScore":92,"staffScores":{"张伟":92},"updatedAt":"2026-11-08 11:00:00","attachmentIds":["SAT-XM2026000061-1"]},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"陈经理","teacherAssignments":{"lecturers":["T009"],"assistantLecturers":[],"teachingAssistants":[]},"satisfactionAttachments":[{"id":"SAT-XM2026000061-1","name":"项目满意度评价表.pdf","size":1024,"kind":"document","addedBy":"陈经理","addedAt":"2026-11-08 11:00:00"}]}
+        {"id":"XM2026000061","name":"济南公司走账合作培训金额确认","type":"培训项目","customerId":2,"customerSnapshot":{"customerCode":"2","name":"华北云网集团济南分公司","level":"市公司","province":"山东","city":"济南","district":""},"opportunityId":"","createdBy":"陈经理","createdAt":"2026-11-02 09:00","ownerSnapshot":"陈经理","startTime":"2026-11-06 09:00","endTime":"2026-11-07 17:00","days":2,"resourceType":"采购包课程","cooperation":"走账合作","packageId":"CGB2026000002","directionIntro":"面向业务骨干的 AI 应用课程","companyId":"PT000001","companyName":"济南教育科技有限公司","unitPrice":50000,"amount":100000,"settlementAmount":90000,"snapshot":{"untaxedPrice":47000,"taxedPrice":50000,"taxRate":6,"cooperationPay":null,"managementFeeRate":10,"unitPrice":50000},"stage":"已交付","todos":["金额确认"],"lecturers":["张伟"],"assistantLecturers":[],"teachingAssistants":[],"materials":[{"id":"MAT-XM2026000061-0","category":"授课视频","name":"授课视频.mp4","size":1024,"kind":"video","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"},{"id":"MAT-XM2026000061-1","category":"项目照片","name":"项目照片.jpg","size":1024,"kind":"image","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"},{"id":"MAT-XM2026000061-2","category":"项目验收报告","name":"项目验收报告.pdf","size":1024,"kind":"document","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"},{"id":"MAT-XM2026000061-3","category":"教材或讲义","name":"教材或讲义.pdf","size":1024,"kind":"document","addedBy":"陈经理","addedAt":"2026-11-08 10:00:00"}],"satisfaction":{"projectScore":92,"staffScores":{"张伟":92},"updatedAt":"2026-11-08 11:00:00","attachmentIds":["SAT-XM2026000061-1"]},"completionPrerequisitesCompletedAt":null,"responsibilityHistory":[],"changeHistory":[],"currentOwner":"陈经理","teacherAssignments":{"lecturers":["T009"],"assistantLecturers":[],"teachingAssistants":[]},"satisfactionAttachments":[{"id":"SAT-XM2026000061-1","name":"项目满意度评价表.pdf","size":1024,"kind":"document","addedBy":"陈经理","addedAt":"2026-11-08 11:00:00"}]},
+        {"id":"XM2026000062","name":"华北云网集团济南分公司客户运营培训","type":"培训项目","customerId":2,"customerSnapshot":{"customerCode":"2","name":"华北云网集团济南分公司","level":"市公司","province":"山东","city":"济南","district":""},"opportunityId":"SJ2026110042","createdBy":"陈经理","createdAt":"2026-10-18 09:00","ownerSnapshot":"陈经理","startTime":"2026-10-28 09:00","endTime":"2026-10-30 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"客户运营与管理能力提升","companyId":"","companyName":"","unitPrice":56000,"amount":56000,"settlementAmount":56000,"finalSettlementAmount":56000,"finalReceivableAmount":56000,"amountConfirmedBy":"陈经理","amountConfirmedAt":"2026-11-03 10:00","snapshot":{"untaxedPrice":52830.19,"taxedPrice":56000,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":56000},"stage":"已完成","todos":["待回款"],"lecturers":["张伟"],"assistantLecturers":[],"teachingAssistants":[],"materials":[],"satisfaction":{"projectScore":92,"staffScores":{"张伟":91},"updatedAt":"2026-11-02 16:00"},"responsibilityHistory":[],"changeHistory":[],"currentOwner":"陈经理","teacherAssignments":{"lecturers":["T009"],"assistantLecturers":[],"teachingAssistants":[]},"deliveryConfirmed":true,"paymentRecords":[]},
+        {"id":"XM2026000063","name":"华东能源控股温州分公司智能运营平台建设二期","type":"AI软件项目","customerId":21,"customerSnapshot":{"customerCode":"21","name":"华东能源控股温州分公司","level":"市公司","province":"浙江","city":"温州","district":""},"opportunityId":"SJ2026110043","createdBy":"叶经理","createdAt":"2026-09-22 09:00","ownerSnapshot":"叶经理","startTime":"2026-10-06 09:00","endTime":"2026-10-28 17:00","days":23,"resourceType":"AI区域框架","cooperation":"直接服务","packageId":"","directionIntro":"智能运营平台二期开发与部署","companyId":"","companyName":"","unitPrice":128000,"amount":128000,"settlementAmount":128000,"finalSettlementAmount":128000,"finalReceivableAmount":128000,"amountConfirmedBy":"叶经理","amountConfirmedAt":"2026-11-03 14:00","snapshot":{"untaxedPrice":120754.72,"taxedPrice":128000,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":128000},"stage":"已完成","todos":["待回款"],"lecturers":[],"assistantLecturers":[],"teachingAssistants":[],"materials":[{"id":"MAT-XM2026000063-1","category":"项目验收报告","name":"二期项目验收报告.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-11-01 10:00"}],"satisfaction":{"projectScore":95,"staffScores":{},"updatedAt":"2026-11-01 11:00"},"responsibilityHistory":[],"changeHistory":[],"currentOwner":"叶经理","teacherAssignments":{"lecturers":[],"assistantLecturers":[],"teachingAssistants":[]},"deliveryConfirmed":true,"paymentRecords":[{"id":"RC2026000003","amount":50000,"vouchers":[{"id":"RCF-XM2026000063-1","name":"温州二期回款回单-第一期.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-11-06 09:40","note":"项目首期回款"},{"id":"RC2026000004","amount":30000,"vouchers":[{"id":"RCF-XM2026000063-2","name":"温州二期回款回单-第二期.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-11-12 16:20","note":"阶段性回款"}]},
+        {"id":"XM2026000064","name":"华北云网集团南京分公司管理能力提升培训","type":"培训项目","customerId":7,"customerSnapshot":{"customerCode":"7","name":"华北云网集团南京分公司","level":"市公司","province":"江苏","city":"南京","district":""},"opportunityId":"SJ2026110044","createdBy":"能源PM乙","createdAt":"2026-10-12 09:00","ownerSnapshot":"能源PM乙","startTime":"2026-10-22 09:00","endTime":"2026-10-24 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"管理能力提升培训","companyId":"","companyName":"","unitPrice":36000,"amount":36000,"settlementAmount":36000,"finalSettlementAmount":36000,"finalReceivableAmount":36000,"amountConfirmedBy":"能源PM乙","amountConfirmedAt":"2026-10-30 09:00","snapshot":{"untaxedPrice":33962.26,"taxedPrice":36000,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":36000},"stage":"已完成","todos":[],"lecturers":["王讲师"],"assistantLecturers":[],"teachingAssistants":[],"materials":[],"satisfaction":{"projectScore":90,"staffScores":{"王讲师":90},"updatedAt":"2026-10-28 15:00"},"responsibilityHistory":[],"changeHistory":[],"currentOwner":"能源PM乙","teacherAssignments":{"lecturers":["T001"],"assistantLecturers":[],"teachingAssistants":[]},"deliveryConfirmed":true,"paymentRecords":[{"id":"RC2026000005","amount":36000,"vouchers":[{"id":"RCF-XM2026000064-1","name":"南京培训回款回单.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-11-04 11:10","note":"一次性结清"}]},
+        {"id":"XM2026000065","name":"国网产业协同集团青岛分公司AI项目中止结算","type":"AI软件项目","customerId":26,"customerSnapshot":{"customerCode":"26","name":"国网产业协同集团山东省公司","level":"省公司","province":"山东","city":"","district":""},"opportunityId":"SJ2026110045","createdBy":"刘经理","createdAt":"2026-09-18 09:00","ownerSnapshot":"刘经理","startTime":"2026-10-01 09:00","endTime":"2026-10-20 17:00","days":20,"resourceType":"AI区域框架","cooperation":"直接服务","packageId":"","directionIntro":"AI项目阶段性交付","companyId":"","companyName":"","unitPrice":180000,"amount":180000,"settlementAmount":180000,"terminationInvolvesSettlement":true,"terminationSettlementAmount":72000,"finalSettlementAmount":72000,"finalReceivableAmount":72000,"amountConfirmedBy":"刘经理","amountConfirmedAt":"2026-11-02 13:30","snapshot":{"untaxedPrice":169811.32,"taxedPrice":180000,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":180000},"stage":"已中止","todos":["待回款"],"lecturers":[],"assistantLecturers":[],"teachingAssistants":[],"materials":[],"satisfaction":{"projectScore":88,"staffScores":{},"updatedAt":"2026-10-22 10:00"},"responsibilityHistory":[],"changeHistory":[],"currentOwner":"刘经理","teacherAssignments":{"lecturers":[],"assistantLecturers":[],"teachingAssistants":[]},"paymentRecords":[{"id":"RC2026000006","amount":42000,"vouchers":[{"id":"RCF-XM2026000065-1","name":"青岛中止结算回款回单.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-11-08 14:35","note":"按中止结算协议回款"}]},
+        {"id":"XM2026000066","name":"齐鲁数科集团浙江有限公司数据应用培训","type":"培训项目","customerId":15,"customerSnapshot":{"customerCode":"15","name":"齐鲁数科集团浙江有限公司","level":"省公司","province":"浙江","city":"","district":""},"opportunityId":"SJ2026110046","createdBy":"赵磊","createdAt":"2026-09-29 09:00","ownerSnapshot":"赵磊","startTime":"2026-10-15 09:00","endTime":"2026-10-17 17:00","days":3,"resourceType":"采购包课程","cooperation":"直接服务","packageId":"CGB2026000002","directionIntro":"数据应用与业务协同培训","companyId":"","companyName":"","unitPrice":98000,"amount":98000,"settlementAmount":98000,"finalSettlementAmount":98000,"finalReceivableAmount":98000,"amountConfirmedBy":"赵磊","amountConfirmedAt":"2026-10-27 15:00","snapshot":{"untaxedPrice":92452.83,"taxedPrice":98000,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":98000},"stage":"已完成","todos":[],"lecturers":["王讲师"],"assistantLecturers":[],"teachingAssistants":["李助教"],"materials":[],"satisfaction":{"projectScore":94,"staffScores":{"王讲师":93},"updatedAt":"2026-10-24 10:00"},"responsibilityHistory":[],"changeHistory":[],"currentOwner":"赵磊","teacherAssignments":{"lecturers":["T001"],"assistantLecturers":[],"teachingAssistants":["T006"]},"deliveryConfirmed":true,"paymentRecords":[{"id":"RC2026000007","amount":60000,"vouchers":[{"id":"RCF-XM2026000066-1","name":"浙江培训回款回单-第一笔.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-10-30 10:05"},{"id":"RC2026000008","amount":38000,"vouchers":[{"id":"RCF-XM2026000066-2","name":"浙江培训回款回单-第二笔.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-11-07 09:25","note":"尾款结清"}]},
+        {"id":"XM2026000067","name":"华东能源控股广东有限公司AI应用优化项目","type":"AI软件项目","customerId":22,"customerSnapshot":{"customerCode":"22","name":"华东能源控股广东有限公司","level":"省公司","province":"广东","city":"","district":""},"opportunityId":"SJ2026110047","createdBy":"叶经理","createdAt":"2026-09-12 09:00","ownerSnapshot":"叶经理","startTime":"2026-09-20 09:00","endTime":"2026-10-12 17:00","days":23,"resourceType":"AI区域框架","cooperation":"直接服务","packageId":"","directionIntro":"AI应用优化与运维支持","companyId":"","companyName":"","unitPrice":145000,"amount":145000,"settlementAmount":145000,"finalSettlementAmount":145000,"finalReceivableAmount":145000,"amountConfirmedBy":"叶经理","amountConfirmedAt":"2026-10-20 16:00","snapshot":{"untaxedPrice":136792.45,"taxedPrice":145000,"taxRate":6,"cooperationPay":null,"managementFeeRate":null,"unitPrice":145000},"stage":"已完成","todos":[],"lecturers":[],"assistantLecturers":[],"teachingAssistants":[],"materials":[{"id":"MAT-XM2026000067-1","category":"项目验收报告","name":"广东AI项目验收报告.pdf","size":1024,"kind":"document","addedBy":"叶经理","addedAt":"2026-10-18 10:00"}],"satisfaction":{"projectScore":96,"staffScores":{},"updatedAt":"2026-10-18 11:00"},"responsibilityHistory":[],"changeHistory":[],"currentOwner":"叶经理","teacherAssignments":{"lecturers":[],"assistantLecturers":[],"teachingAssistants":[]},"deliveryConfirmed":true,"paymentRecords":[{"id":"RC2026000009","amount":145000,"vouchers":[{"id":"RCF-XM2026000067-1","name":"广东AI项目全额回款回单.pdf","size":1024,"kind":"document"}],"recordedBy":"周琳","recordedAt":"2026-10-25 13:15","note":"一次性全额回款"}]},
       ];
       // M11项目人员直接引用M13老师稳定ID及姓名快照。
       const TEACHER_SCOPE_NAMES = {
@@ -8615,6 +8741,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (page === "city-management")
           return isPmCityManagementUser() && hasPermission(page);
         if (page === "regions" && isPmCityManagementUser() && !currentRoleTemplateNames().includes("区域总监")) return false;
+        if (page === "project-payments") return Boolean(currentUser?.fullAccess || currentRoleTemplateNames().includes("财务")) && hasPermission("projects") && hasOperationPermission("projects.payment-record");
         if (page === "project-detail") return hasPermission("projects");
         if (page === "project-create") return hasPermission("projects") && hasOperationPermission("projects.create");
         if (page === "project-edit") return hasPermission("projects") && hasOperationPermission("projects.edit");
@@ -9825,6 +9952,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         "teacher-work": "授课复盘",
         "teacher-recommendations": "我的推荐",
         projects: "项目管理",
+        "project-payments": "项目回款登记",
         "project-detail": "项目详情",
         "project-create": "创建项目",
         "project-edit": "编辑项目",
@@ -9844,6 +9972,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         }
         employeeUsageGuard();
         normalizeTaskStates();
+        applyDueCancellationRenewals();
         teacherEnsureRecapTasks();
         if(currentPage !== "opportunity-create") pendingTeacherRecommendationId="";
         const canOpenPage = canAccessPage(currentPage);
@@ -9886,6 +10015,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           "teacher-work": renderTeacherWork,
           "teacher-recommendations": () => renderTeacherRecommendations(true),
           projects: renderProjects,
+          "project-payments": renderProjectPayments,
           "project-detail": renderProjectDetail,
           "project-create": renderProjectCreate,
           "project-edit": renderProjectEdit,
@@ -13542,6 +13672,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         };
       }
       let projectListTab = "mine";
+      let projectPaymentTab = "pending";
       let directorProjectListUser = "";
       let directorProjectListFilterStates =
         createDirectorProjectListFilterStates();
@@ -14175,7 +14306,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           return todos;
         }
         if (stage === "已完成")
-          return ["待回款"];
+          return projectPaymentComplete(project) ? [] : ["待回款"];
         return [];
       }
       function projectAmountConfirmationReference(project) {
@@ -14187,6 +14318,24 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       }
       function projectFinalSettlementAmount(project) {
         return project?.finalSettlementAmount ?? project?.finalReceivableAmount ?? null;
+      }
+      function projectPaymentRecords(project) {
+        return Array.isArray(project?.paymentRecords) ? project.paymentRecords : [];
+      }
+      function projectPaymentTargetAmount(project) {
+        return projectFinalSettlementAmount(project) ?? projectListSettlementAmount(project);
+      }
+      function projectPaymentReceivedAmount(project) {
+        return projectPaymentRecords(project).reduce((sum, record) => sum + Number(record.amount || 0), 0);
+      }
+      function projectPaymentRemainingAmount(project) {
+        const target = Number(projectPaymentTargetAmount(project));
+        if (!Number.isFinite(target)) return null;
+        return Math.max(0, target - projectPaymentReceivedAmount(project));
+      }
+      function projectPaymentComplete(project) {
+        const target = Number(projectPaymentTargetAmount(project));
+        return Number.isFinite(target) && target >= 0 && projectPaymentReceivedAmount(project) >= target;
       }
       function projectAmountConfirmationComplete(project) {
         const amount = projectFinalSettlementAmount(project);
@@ -14212,13 +14361,15 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             todos: project.terminationInvolvesSettlement
               ? projectAmountConfirmationRequired(project)
                 ? ["金额确认"]
-                : ["待回款"]
+                : projectPaymentComplete(project)
+                  ? []
+                  : ["待回款"]
               : [],
           };
         if (project.stage === "已完成")
           return {
             stage: "已完成",
-            todos: ["待回款"],
+            todos: projectPaymentComplete(project) ? [] : ["待回款"],
           };
         let stage;
         if (project.startTime > DEMO_NOW) {
@@ -14532,6 +14683,63 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const owner = employees.find(employee => employee.name === projectCurrentOwner(project));
         return Boolean(actor?.status === "在职" && actor.accountStatus === "启用" && owner && owner.status === "在职" && owner.accountStatus === "启用" && employeeHasRole(owner, "PM"));
       }
+      function canRegisterProjectPayment(project) {
+        return Boolean(
+          project &&
+          !isProjectDeleted(project) &&
+          projectPaymentTargetAmount(project) != null &&
+          !projectPaymentComplete(project) &&
+          project.todos?.includes("待回款") &&
+          ["已完成", "已中止"].includes(project.stage) &&
+          (project.stage !== "已中止" || project.terminationInvolvesSettlement) &&
+          projectIsVisibleToCurrentUser(project) &&
+          hasOperationPermission("projects.payment-record"),
+        );
+      }
+      function projectPaymentRegistrationProjects(tab = projectPaymentTab) {
+        if (!currentUser || (!currentUser.fullAccess && !currentRoleTemplateNames().includes("财务"))) return [];
+        normalizeAllProjectLifecycles();
+        return projects
+          .filter((project) => {
+            if (!projectIsVisibleToCurrentUser(project) || isProjectDeleted(project)) return false;
+            if (!projectAmountConfirmationComplete(project)) return false;
+            if (projectPaymentTargetAmount(project) == null) return false;
+            if (!(project.stage === "已完成" || (project.stage === "已中止" && project.terminationInvolvesSettlement))) return false;
+            return tab === "pending" ? canRegisterProjectPayment(project) : projectPaymentComplete(project);
+          })
+          .sort((left, right) =>
+            String(right.endTime || right.createdAt || "").localeCompare(String(left.endTime || left.createdAt || "")) ||
+            String(right.id).localeCompare(String(left.id)),
+          );
+      }
+      function projectPaymentListCustomer(project) {
+        return projectCustomerFacts(project)?.name || "—";
+      }
+      function projectPaymentListRow(project, tab) {
+        const target = projectPaymentTargetAmount(project);
+        const received = projectPaymentReceivedAmount(project);
+        const remaining = projectPaymentRemainingAmount(project);
+        const action = tab === "pending"
+          ? `<button class="link" type="button" data-project-payment="${escapeHtml(project.id)}">登记回款</button>`
+          : `<span class="panel-sub">已登记完成</span>`;
+        return `<tr data-project-payment-row><td>${escapeHtml(project.id)}</td><td>${escapeHtml(project.name)}</td><td>${escapeHtml(projectPaymentListCustomer(project))}</td><td>${escapeHtml(projectCurrentOwner(project))}</td><td>${escapeHtml(project.stage)}</td><td>${formatProjectAmount(target)}</td><td>${formatProjectAmount(received)}</td><td>${formatProjectAmount(remaining)}</td><td>${action}</td></tr>`;
+      }
+      function renderProjectPayments() {
+        if (!canAccessPage("project-payments")) return forbiddenPage("项目回款登记", "仅财务和系统管理员可访问项目回款登记。");
+        const pendingProjects = projectPaymentRegistrationProjects("pending");
+        const completedProjects = projectPaymentRegistrationProjects("completed");
+        const projectsForTab = projectPaymentTab === "pending" ? pendingProjects : completedProjects;
+        const rows = projectsForTab.length
+          ? projectsForTab.map((project) => projectPaymentListRow(project, projectPaymentTab)).join("")
+          : `<tr><td colspan="9"><div class="empty">${projectPaymentTab === "pending" ? "暂无待登记项目" : "暂无已登记完成项目"}</div></td></tr>`;
+        const quickAction = `<button class="btn btn-primary" id="projectPaymentQuickRegister" type="button">快捷登记</button>`;
+        return `<div class="project-page project-payment-page">${pageHead("项目回款登记", "登记和查看项目回款。", quickAction)}<section class="panel project-payment-panel"><div class="tabs" role="tablist" aria-label="项目回款状态"><button class="tab ${projectPaymentTab === "pending" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "pending"}" data-project-payment-tab="pending">待登记（${pendingProjects.length}）</button><button class="tab ${projectPaymentTab === "completed" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "completed"}" data-project-payment-tab="completed">已登记完成（${completedProjects.length}）</button></div><div class="table-wrap project-table-wrap"><table class="project-table project-payment-table"><thead><tr><th>项目编号</th><th>项目名称</th><th>客户公司</th><th>项目负责人</th><th>项目阶段</th><th>待回款总额（万元）</th><th>累计已回款（万元）</th><th>剩余待回款（万元）</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section></div>`;
+      }
+      function canRequestProjectExpense(project) {
+        return Boolean(project && !isProjectDeleted(project) && projectAmountConfirmationComplete(project) &&
+          ["已交付", "已完成", "已中止"].includes(project.stage) && projectIsVisibleToCurrentUser(project) &&
+          projectOperableByCurrentUser(project));
+      }
       function canConfirmProjectAmount(project) {
         return Boolean(
           project &&
@@ -14733,7 +14941,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           `<td>${project.days}</td><td>${formatProjectAmount(project.amount)}</td><td>${formatProjectAmount(projectListConfirmedSettlementAmount(project))}</td>` +
           `<td>${projectStageTag(project.stage)}</td>` +
           `<td>${projectTodoTags(project.todos)}</td>` +
-          `<td><button class="link" type="button" data-project-open="${projectId}">详情</button>${canDeleteProject(project) ? ` <button class="link danger-link" type="button" data-project-delete="${projectId}">删除</button>` : ""}</td></tr>`
+          `<td><button class="link" type="button" data-project-open="${projectId}">详情</button>${canRegisterProjectPayment(project) ? ` <button class="link" type="button" data-project-payment="${projectId}">登记回款</button>` : ""}${canDeleteProject(project) ? ` <button class="link danger-link" type="button" data-project-delete="${projectId}">删除</button>` : ""}</td></tr>`
         );
       }
       function renderProjects() {
@@ -14917,6 +15125,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           ...(project.resourceType === "采购包课程" && project.directionIntro
             ? [["课程", project.directionIntro]]
             : []),
+          ...(project.resourceType === "独立项目" && project.type === "培训项目"
+            ? [["课程与主讲老师", (project.courses || []).map(course => `${course.name || "未命名课程"}（${(course.teacherNames || []).join("、") || "未选择"}${course.startTime && course.endTime ? `；${course.startTime} ~ ${course.endTime}` : ""}）`).join("；") || "—"]]
+            : []),
           ...(project.companyId
             ? [["平台公司", `${project.companyName}（${project.companyId}）`]]
             : []),
@@ -14935,7 +15146,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           ...(project.snapshot?.managementFeeRate != null
             ? [["管理费比例", formatConfigPercent(project.snapshot.managementFeeRate)]]
             : []),
-          ...(project.resourceType !== "框架服务" ? [[
+          ...(["采购包课程", "平台师资合作"].includes(project.resourceType) ? [[
             "项目单价（含税，元/天）",
             project.type === "培训项目"
               ? formatProjectMoney(project.unitPrice)
@@ -14970,7 +15181,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             : []),
           [
             "结账金额（含税，万元）",
-            formatProjectAmount(project.settlementAmount),
+            formatProjectAmount(projectListConfirmedSettlementAmount(project)),
             projectSettlementFormulaText(project.cooperation),
           ],
           ...(project.stage === "已中止"
@@ -14993,12 +15204,19 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               ]
             : []),
         ];
+        const paymentRecords = projectPaymentRecords(project);
+        const paymentTarget = projectPaymentTargetAmount(project);
+        const paymentReceived = projectPaymentReceivedAmount(project);
+        const paymentRemaining = projectPaymentRemainingAmount(project);
+        const paymentSection = ["已完成", "已中止"].includes(project.stage) && projectAmountConfirmationComplete(project) && paymentTarget != null
+          ? `<div class="project-detail-section"><div class="section-title">回款登记</div><div class="detail-grid"><div class="detail-item"><label>待回款总额（含税，万元）</label><div>${formatProjectAmount(paymentTarget)}</div></div><div class="detail-item"><label>累计已回款（含税，万元）</label><div>${formatProjectAmount(paymentReceived)}</div></div><div class="detail-item"><label>剩余待回款（含税，万元）</label><div>${formatProjectAmount(paymentRemaining)}</div></div><div class="detail-item"><label>回款状态</label><div>${paymentRemaining <= 0 ? "已完成" : "待回款"}</div></div></div>${paymentRecords.length ? `<div class="table-wrap project-payment-table"><table><thead><tr><th>登记时间</th><th>登记人</th><th>回款金额（万元）</th><th>凭证文件</th><th>备注</th></tr></thead><tbody>${paymentRecords.map(record => `<tr><td>${escapeHtml(record.recordedAt || "—")}</td><td>${escapeHtml(record.recordedBy || "—")}</td><td>${formatProjectAmount(record.amount)}</td><td>${(record.vouchers || []).map(file => escapeHtml(file.name)).join("、") || "—"}</td><td>${escapeHtml(record.note || "—")}</td></tr>`).join("")}</tbody></table></div>` : '<div class="panel-sub">暂无回款登记</div>'}</div>`
+          : "";
         return `<div class="project-detail-section"><div class="section-title">项目基本信息</div><div class="detail-grid">${items
           .map(
             ([label, value, formula]) =>
               `<div class="detail-item"><label${label === "所属商机编号" ? ' class="project-opportunity-label"' : formula ? ' class="project-money-label"' : ""}>${escapeHtml(label)}${formula ? `<span class="project-money-formula">${escapeHtml(formula)}</span>` : ""}</label><div>${escapeHtml(value)}</div></div>`,
           )
-          .join("")}</div></div>`;
+          .join("")}</div></div>${paymentSection}`;
       }
       function projectStaffTab(project) {
         if (project.type === "AI软件项目") return "";
@@ -15273,6 +15491,12 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           canConfirmProjectAmount(project)
             ? `<button class="btn btn-primary" data-project-amount-confirm>${pendingProjectAmountApproval(project) ? "查看金额审批" : "确认项目金额"}</button>`
             : "",
+          canRequestProjectExpense(project)
+            ? `<button class="btn" data-project-expense="${escapeHtml(project.id)}">发起项目报销</button>`
+            : "",
+          canRegisterProjectPayment(project)
+            ? `<button class="btn btn-primary" data-project-payment="${escapeHtml(project.id)}">登记回款</button>`
+            : "",
           canCancelProject(project)
             ? `<button class="btn" data-project-cancel-open>取消项目</button>`
             : "",
@@ -15453,10 +15677,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         "平台师资合作": ["师资合作"],
         "AI区域框架": ["直接服务", "走账合作"],
         "框架服务": ["直接服务"],
+        "独立项目": ["直接服务", "走账合作"],
       };
       function projectResourceTypes(type) {
-        if (type === "培训项目") return ["采购包课程", "平台师资合作", "框架服务"];
-        if (type === "AI软件项目") return ["AI区域框架", "框架服务"];
+        if (type === "培训项目") return ["采购包课程", "平台师资合作", "框架服务", "独立项目"];
+        if (type === "AI软件项目") return ["AI区域框架", "框架服务", "独立项目"];
         return [];
       }
       function projectAvailableResourceTypes(type, project = null) {
@@ -15550,7 +15775,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return Math.round(value * 100) / 100;
       }
       function projectAmountFormulaText(type, resourceType = "") {
-        if (resourceType === "框架服务") return "由项目负责人填写，不按天数计算";
+        if (["框架服务", "独立项目"].includes(resourceType)) return "由项目负责人填写，不按天数计算";
         if (type === "培训项目")
           return "项目金额（万元） = 项目单价（元/天） × 项目确认天数 ÷ 10000";
         if (type === "AI软件项目") return "由项目负责人填写，不按天数计算";
@@ -15631,13 +15856,27 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (project) return `<div class="form-group"><label class="form-label" for="pfOpportunity">所属商机编号</label><input class="input" id="pfOpportunity" value="${escapeHtml(project.opportunityId || "—")}" readonly></div>`;
         return projectFormFieldHtml("pfOpportunity", "所属商机", '<select class="input" id="pfOpportunity" aria-required="true" disabled><option value="">请先选择客户公司</option></select>', true);
       }
+      function independentProjectCoursePickerHtml(index, course = {}, totalCourses = 1) {
+        const tokens = Array.isArray(course.teacherAssignments?.lecturers) ? course.teacherAssignments.lecturers : [];
+        const showCourseSchedule = totalCourses > 1;
+        const courseStart = course.startTime ? course.startTime.replace(" ", "T") : "";
+        const courseEnd = course.endTime ? course.endTime.replace(" ", "T") : "";
+        const scheduleHtml = showCourseSchedule
+          ? `<div class="independent-course-schedule"><label class="form-group"><span class="form-label">开始时间</span><input class="input" type="datetime-local" data-independent-course-start value="${escapeHtml(courseStart)}"></label><label class="form-group"><span class="form-label">结束时间</span><input class="input" type="datetime-local" data-independent-course-end value="${escapeHtml(courseEnd)}"></label></div>`
+          : "";
+        return `<div class="independent-course-row" data-independent-course-row data-course-index="${index}"><div class="independent-course-fields"><input class="input" data-independent-course-name value="${escapeHtml(course.name || "")}" placeholder="填写课程名称">${scheduleHtml}<div class="field-error" data-independent-course-error></div></div><div class="independent-course-teacher"><div class="instructor-picker" id="pfCourseTeacher_${index}" data-instructor-picker data-instructor-label="主讲老师"><button class="multi-select-trigger" type="button" data-instructor-trigger aria-haspopup="dialog"><span>选择主讲老师</span><span aria-hidden="true">＋</span></button><div hidden data-instructor-values>${tokens.map(token => `<input type="checkbox" data-instructor value="${escapeHtml(token)}" checked>`).join("")}</div><div class="instructor-selected-list" data-instructor-selected aria-live="polite">${tokens.map(token => `<span class="instructor-selected-item"><span>${escapeHtml(projectTeacherTokenName(token))}</span><button type="button" class="instructor-selected-remove" data-instructor-remove="${escapeHtml(token)}" aria-label="移除${escapeHtml(projectTeacherTokenName(token))}">×</button></span>`).join("")}</div></div></div><button type="button" class="link independent-course-remove" data-remove-independent-course="${index}">删除</button></div>`;
+      }
+      function independentProjectCoursesHtml(project) {
+        const courses = Array.isArray(project?.courses) && project.courses.length ? project.courses : [{}];
+        return `<div id="pfIndependentCourses" class="independent-course-list">${courses.map((course, index) => independentProjectCoursePickerHtml(index, course, courses.length)).join("")}</div><button type="button" class="btn" id="addIndependentCourse">新增课程</button><div class="field-error" id="err-pfIndependentCourses"></div>`;
+      }
       function projectFormHtml(project) {
         const editing = Boolean(project);
         const type = project?.type || "";
         const daysHelpText =
-          type === "培训项目" && project?.resourceType !== "框架服务"
+          type === "培训项目" && ["采购包课程", "平台师资合作"].includes(project?.resourceType)
             ? "项目费用按此天数计算"
-            : type === "AI软件项目" || project?.resourceType === "框架服务"
+            : type === "AI软件项目" || ["框架服务", "独立项目"].includes(project?.resourceType)
               ? "仅用于记录项目周期，不参与项目金额计算"
               : "";
         const calculatedDays = project ? projectCalculatedDays(project) : "";
@@ -15721,11 +15960,12 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               null
             : null;
         const isTraining = type === "培训项目";
-        const amountField = isTraining && resourceType !== "框架服务"
+        const calculatedTrainingAmount = isTraining && ["采购包课程", "平台师资合作"].includes(resourceType);
+        const amountField = calculatedTrainingAmount
           ? `<input class="input" id="pfAmount" value="${project ? wanMoneyInput(project.amount) : ""}" disabled>`
           : `<input class="input" id="pfAmount" type="number" min="0.000001" step="0.000001" value="${project ? wanMoneyInput(project.amount) : ""}">`;
         const personnelHtml =
-          `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfLecturers", "主讲师", project?.lecturers || [], project)}<div class="field-error" id="err-pfLecturers"></div></div>` +
+          (resourceType === "独立项目" ? "" : `<div class="form-group full" id="pfProjectLecturerField"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfLecturers", "主讲师", project?.lecturers || [], project)}<div class="field-error" id="err-pfLecturers"></div></div>`) +
           `<div class="form-group full"><label class="form-label">辅训老师</label>${instructorSelectHtml("pfAssistants", "辅训老师", project?.assistantLecturers || [], project)}</div>` +
           `<div class="form-group full"><label class="form-label">项目助教</label>${instructorSelectHtml("pfHelpers", "项目助教", project?.teachingAssistants || [], project)}</div>`;
         return (
@@ -15828,6 +16068,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             "pfSettlementFormula",
           ) +
           `</div>` +
+          `<div id="pfIndependentCourseSection" ${isTraining && resourceType === "独立项目" ? "" : 'style="display:none"'}>` +
+          `<div class="section-title">课程与主讲老师</div>${independentProjectCoursesHtml(project)}` +
+          `</div>` +
           `<div id="pfPersonnelSection" ${isTraining ? "" : 'style="display:none"'}>` +
           `<div class="section-title">项目人员</div>${personnelHtml}` +
           `</div>` +
@@ -15849,7 +16092,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             : `<div class="form-group"><label class="form-label">结束时间</label><div class="input">${project.endTime}</div></div>`;
         const personnelHtml = isTraining
           ? `<div class="section-title">项目人员</div>` +
-            `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfStageLecturers", "主讲师", project.lecturers, project)}<div class="field-error" id="err-pfStageLecturers"></div></div>` +
+            (project.resourceType === "独立项目" ? "" : `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>主讲师</label>${instructorSelectHtml("pfStageLecturers", "主讲师", project.lecturers, project)}<div class="field-error" id="err-pfStageLecturers"></div></div>`) +
             `<div class="form-group full"><label class="form-label">辅训老师</label>${instructorSelectHtml("pfStageAssistants", "辅训老师", project.assistantLecturers, project)}</div>` +
             `<div class="form-group full"><label class="form-label">项目助教</label>${instructorSelectHtml("pfStageHelpers", "项目助教", project.teachingAssistants, project)}</div>` +
             projectFormFieldHtml(
@@ -15880,7 +16123,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               projectFormFieldHtml(
                 "pfDays",
                 "项目确认天数",
-                `<input class="input" id="pfDays" type="number" step="0.5" min="0.5" value="${project.days}" data-user-edited="${confirmationDaysEdited}"><div class="list-sub" id="pfDaysHelp">${isTraining && project.resourceType !== "框架服务" ? "项目费用按此天数计算" : "仅用于记录项目周期，不参与项目金额计算"}</div>`,
+                `<input class="input" id="pfDays" type="number" step="0.5" min="0.5" value="${project.days}" data-user-edited="${confirmationDaysEdited}"><div class="list-sub" id="pfDaysHelp">${isTraining && ["采购包课程", "平台师资合作"].includes(project.resourceType) ? "项目费用按此天数计算" : "仅用于记录项目周期，不参与项目金额计算"}</div>`,
               ) +
               projectFormFieldHtml(
                 "pfAmount",
@@ -19523,11 +19766,14 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               ? `<div class="timeline-item"><div class="timeline-title">${escapeHtml(t.createdAt || DEMO_TODAY)} · 继承暂停已生效</div><div class="timeline-content">来源执行项于 ${escapeHtml(t.pausedAt || "—")} 确认暂停；计划 ${escapeHtml(t.resumeDate || "—")} 恢复</div></div>`
               : `<div class="timeline-item"><div class="timeline-title">${t.pausedAt || "2026-08-10 10:00"} · 暂停已确认</div><div class="timeline-content">计划 ${t.resumeDate} 恢复</div></div>`
             : "";
+        const historicalCancellation = t.historicalCancellationTaskId
+          ? tasks.find((item) => item.id === t.historicalCancellationTaskId)
+          : null;
         const changeActionLabel = taskCanPause(t)
           ? "延期/取消/暂停"
           : "延期/取消";
         openDrawer(
-          `<div class="drawer-head"><div class="modal-title">任务详情</div><button class="icon-btn close" data-close>×</button></div><div class="drawer-body"><div class="detail-hero"><div class="avatar">任</div><div><div class="detail-name">${t.title}</div><div class="detail-sub">${taskStatusName(t.status, t)}</div></div></div><div class="detail-grid"><div class="detail-item"><label>任务编号</label><div>${t.parentTaskCode}</div></div><div class="detail-item"><label>任务执行记录编号</label><div>${t.executionCode}</div></div>${handoverRelationFields}<div class="detail-item"><label>执行目标</label><div>${t.person}</div></div><div class="detail-item"><label>执行人</label><div>${t.pm} · ${t.executorRole || (t.company?.includes("有限公司") ? "区域总监" : "PM")}</div></div><div class="detail-item"><label>客户范围</label><div>${t.company}</div></div><div class="detail-item"><label>任务类型</label><div>${t.type}</div></div><div class="detail-item"><label>${isEventTask ? "开始时间" : "生成时间"}</label><div>${isEventTask ? escapeHtml(t.createdAt || "—") : (t.createdAt || "2026-08-01 09:00")}</div></div><div class="detail-item"><label>更新时间</label><div>${t.updatedAt || t.createdAt || "-"}</div></div><div class="detail-item"><label>原截止时间</label><div>${t.originalDue || t.due} 23:59:59</div></div><div class="detail-item"><label>${isEventTask ? "结束时间" : "当前截止时间"}</label><div>${t.due} 23:59:59</div></div><div class="detail-item full"><label>执行要求</label><div>${taskRequirementText(t)}</div></div><div class="detail-item full"><label>逾期补完成</label><div>${completionPolicy.allowed ? completionPolicy.cutoff ? `允许补完成至 ${completionPolicy.cutoff} 23:59:59` : "允许（无截止日期）" : "不允许"}</div></div>${t.resumeDate ? `<div class="detail-item"><label>暂停至</label><div>${t.resumeDate}</div></div>` : ""}${t.closeReason ? `<div class="detail-item"><label>${autoClosed ? "关闭原因" : "取消原因"}</label><div>${escapeHtml(t.closeReason)}</div></div>` : ""}${employeeStopClosure}</div>${completionAudit}<div class="section-title">流程记录</div><div class="timeline"><div class="timeline-item"><div class="timeline-title">${isEventTask ? escapeHtml(t.createdAt || "—") : (t.createdAt || "2026-08-01 09:00")} · 任务已生成</div><div class="timeline-content">执行人：${t.pm}</div></div>${t.everOverdue ? `<div class="timeline-item"><div class="timeline-title">${t.firstOverdueAt || addDays(t.due, 1)} · 首次转为当前逾期</div><div class="timeline-content">原截止日期：${t.originalDue || t.due}</div></div>` : ""}${pauseTimeline}${resumeTimeline}${t.status === "done" ? `<div class="timeline-item"><div class="timeline-title">${record?.createdAt || t.completedAt || DEMO_TODAY} · 任务已完成</div><div class="timeline-content">${completionTypeName(t.completionType)}；维系记录已保存</div></div>` : ""}${t.status === "cancelled" ? `<div class="timeline-item"><div class="timeline-title">${escapeHtml(t.closedAt || DEMO_TODAY)} · ${autoClosed ? "任务已关闭" : "任务已取消"}</div><div class="timeline-content">${escapeHtml(t.closeReason || (autoClosed ? "系统自动关闭" : "系统取消"))}${t.employeeStopRecordId ? `；关联员工停用 ${escapeHtml(t.employeeStopRecordId)}` : ""}</div></div>` : ""}</div></div><div class="drawer-foot"><button class="btn" data-close>关闭</button>${canChange ? `<button class="btn" data-action="change-task" data-id="${t.id}">${changeActionLabel}</button>` : ""}${canExecute ? `<button class="btn btn-primary" data-complete="${t.id}">${currentUser.fullAccess ? "管理员代办完成" : "提交维系结果"}</button>` : ""}</div>`,
+          `<div class="drawer-head"><div class="modal-title">任务详情</div><button class="icon-btn close" data-close>×</button></div><div class="drawer-body"><div class="detail-hero"><div class="avatar">任</div><div><div class="detail-name">${t.title}</div><div class="detail-sub">${taskStatusName(t.status, t)}</div></div></div><div class="detail-grid"><div class="detail-item"><label>任务编号</label><div>${t.parentTaskCode}</div></div><div class="detail-item"><label>任务执行记录编号</label><div>${t.executionCode}</div></div>${handoverRelationFields}<div class="detail-item"><label>执行目标</label><div>${t.person}</div></div><div class="detail-item"><label>执行人</label><div>${t.pm} · ${t.executorRole || (t.company?.includes("有限公司") ? "区域总监" : "PM")}</div></div><div class="detail-item"><label>客户范围</label><div>${t.company}</div></div><div class="detail-item"><label>任务类型</label><div>${t.type}</div></div><div class="detail-item"><label>${isEventTask ? "开始时间" : "生成时间"}</label><div>${isEventTask ? escapeHtml(t.createdAt || "—") : (t.createdAt || "2026-08-01 09:00")}</div></div><div class="detail-item"><label>更新时间</label><div>${t.updatedAt || t.createdAt || "-"}</div></div><div class="detail-item"><label>原截止时间</label><div>${t.originalDue || t.due} 23:59:59</div></div><div class="detail-item"><label>${isEventTask ? "结束时间" : "当前截止时间"}</label><div>${t.due} 23:59:59</div></div><div class="detail-item full"><label>执行要求</label><div>${taskRequirementText(t)}</div></div><div class="detail-item full"><label>逾期补完成</label><div>${completionPolicy.allowed ? completionPolicy.cutoff ? `允许补完成至 ${completionPolicy.cutoff} 23:59:59` : "允许（无截止日期）" : "不允许"}</div></div>${t.resumeDate ? `<div class="detail-item"><label>暂停至</label><div>${t.resumeDate}</div></div>` : ""}${t.closeReason ? `<div class="detail-item"><label>${autoClosed ? "关闭原因" : "取消原因"}</label><div>${escapeHtml(t.closeReason)}</div></div>` : ""}${employeeStopClosure}</div>${completionAudit}<div class="section-title">流程记录</div><div class="timeline"><div class="timeline-item"><div class="timeline-title">${isEventTask ? escapeHtml(t.createdAt || "—") : (t.createdAt || "2026-08-01 09:00")} · ${historicalCancellation ? "历史取消补建" : "任务已生成"}</div><div class="timeline-content">执行人：${t.pm}${historicalCancellation ? `；原任务执行编号：${escapeHtml(historicalCancellation.executionCode)}` : ""}</div></div>${t.everOverdue ? `<div class="timeline-item"><div class="timeline-title">${t.firstOverdueAt || addDays(t.due, 1)} · 首次转为当前逾期</div><div class="timeline-content">原截止日期：${t.originalDue || t.due}</div></div>` : ""}${pauseTimeline}${resumeTimeline}${t.status === "done" ? `<div class="timeline-item"><div class="timeline-title">${record?.createdAt || t.completedAt || DEMO_TODAY} · 任务已完成</div><div class="timeline-content">${completionTypeName(t.completionType)}；维系记录已保存</div></div>` : ""}${t.status === "cancelled" ? `<div class="timeline-item"><div class="timeline-title">${escapeHtml(t.closedAt || DEMO_TODAY)} · ${autoClosed ? "任务已关闭" : "任务已取消"}</div><div class="timeline-content">${escapeHtml(t.closeReason || (autoClosed ? "系统自动关闭" : "系统取消"))}${t.employeeStopRecordId ? `；关联员工停用 ${escapeHtml(t.employeeStopRecordId)}` : ""}</div></div>` : ""}</div></div><div class="drawer-foot"><button class="btn" data-close>关闭</button>${canChange ? `<button class="btn" data-action="change-task" data-id="${t.id}">${changeActionLabel}</button>` : ""}${canExecute ? `<button class="btn btn-primary" data-complete="${t.id}">${currentUser.fullAccess ? "管理员代办完成" : "提交维系结果"}</button>` : ""}</div>`,
         );
       }
 
@@ -19539,12 +19785,14 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           taskCanPause(t) ? "<option>暂停维系至某日</option>" : ""
         }`;
         openModal(
-          `<div class="modal-head"><div class="modal-title">任务变更</div><button class="icon-btn close" data-close>×</button></div><form id="taskChangeForm"><div class="modal-body"><div class="role-note">${t.title}${t.type === "专项维系" ? "<br>专项执行项统一以专项结束日为截止日，不支持单独延期。" : ""}</div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更类型</label><select class="input" id="changeType">${changeOptions}</select></div><div class="form-group" id="changeDateGroup"><label class="form-label" id="changeDateLabel"><span class="required-marker" aria-hidden="true">*</span>新截止日期</label><input class="input" id="changeDate" type="date" value="${addDays(DEMO_TODAY, 1)}" min="${addDays(DEMO_TODAY, 1)}" required><div class="list-sub" id="changeDateHint"></div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更原因</label><textarea class="input" id="changeReason" minlength="5" maxlength="500" required placeholder="请填写 5-500 字"></textarea></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
+          `<div class="modal-head"><div class="modal-title">任务变更</div><button class="icon-btn close" data-close>×</button></div><form id="taskChangeForm"><div class="modal-body"><div class="role-note">${t.title}${t.type === "专项维系" ? "<br>专项执行项统一以专项结束日为截止日，不支持单独延期。" : ""}</div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更类型</label><select class="input" id="changeType">${changeOptions}</select>${t.type === "常规维系" ? '<div id="regularCancellationHint" class="list-sub" hidden>取消生效后，系统将于次日生成下一期常规维系任务。</div>' : ""}</div><div class="form-group" id="changeDateGroup"><label class="form-label" id="changeDateLabel"><span class="required-marker" aria-hidden="true">*</span>新截止日期</label><input class="input" id="changeDate" type="date" value="${addDays(DEMO_TODAY, 1)}" min="${addDays(DEMO_TODAY, 1)}" required><div class="list-sub" id="changeDateHint"></div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更原因</label><textarea class="input" id="changeReason" minlength="5" maxlength="500" required placeholder="请填写 5-500 字"></textarea></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
         );
         const refreshChangeFields = () => {
           const changeType = $("#changeType").value;
           const isCancel = changeType === "取消";
           const isDelay = changeType === "延期";
+          const cancellationHint = $("#regularCancellationHint");
+          if (cancellationHint) cancellationHint.hidden = !isCancel;
           $("#changeDateGroup").style.display = isCancel ? "none" : "block";
           $("#changeDate").required = !isCancel;
           $("#changeDateLabel").textContent = isDelay
@@ -20743,6 +20991,71 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return employee ? wecomBindings.find((binding) => binding.employeeCode === employee.code) : null;
       }
 
+      const projectExpenseCategories = ["差旅费", "住宿费", "交通费", "茶歇/物料", "红包", "其他"];
+      function projectExpenseEligible(project) {
+        return Boolean(project && !isProjectDeleted(project) &&
+          projectAmountConfirmationComplete(project) &&
+          ["已交付", "已完成", "已中止"].includes(project.stage) &&
+          projectIsVisibleToCurrentUser(project) && projectOperableByCurrentUser(project));
+      }
+      function projectExpenseItemHtml(index = 0) {
+        return `<div class="expense-item-row" data-expense-row><select class="input" data-expense-category required><option value="">请选择费用类别</option>${projectExpenseCategories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("")}</select><div class="expense-amount-field"><input class="input" data-expense-amount type="number" min="0.01" step="0.01" placeholder="填写金额" required><span class="expense-amount-unit">元</span></div><label class="btn expense-file-picker"><input data-expense-files type="file" multiple hidden>上传发票</label><span class="list-sub expense-file-names" data-expense-file-names>未上传</span>${index ? '<button class="link danger-link" type="button" data-remove-expense>删除</button>' : ""}</div>`;
+      }
+      function expenseFileSnapshot(file) {
+        return { name: file.name, size: file.size, type: file.type };
+      }
+      function expenseFileKey(file) {
+        return `${file.name}::${file.size}::${file.lastModified || 0}`;
+      }
+      function expenseFilesForRow(row) {
+        return Array.isArray(row._expenseFiles) ? row._expenseFiles : [];
+      }
+      function renderExpenseFileNames(row) {
+        const namesNode = row.querySelector("[data-expense-file-names]");
+        const files = expenseFilesForRow(row);
+        if (namesNode) namesNode.textContent = files.length ? files.map((file) => file.name).join("\n") : "未上传";
+      }
+      function expenseItemsHtml() {
+        return `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>费用明细</label><div class="expense-items" id="projectExpenseItems">${projectExpenseItemHtml()}</div><button class="btn" type="button" id="addProjectExpenseItem">增加费用类别</button><div class="list-sub" id="projectExpenseTotal">费用合计：0.00 元</div></div>`;
+      }
+      function bindProjectExpenseItems() {
+        const host = document.querySelector("#projectExpenseItems");
+        const add = document.querySelector("#addProjectExpenseItem");
+        if (!host || !add) return;
+        const refresh = () => {
+          const total = [...host.querySelectorAll("[data-expense-amount]")].reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+          const totalNode = document.querySelector("#projectExpenseTotal");
+          if (totalNode) totalNode.textContent = `费用合计：${total.toFixed(2)} 元`;
+        };
+        add.onclick = () => { host.insertAdjacentHTML("beforeend", projectExpenseItemHtml(host.querySelectorAll("[data-expense-row]").length)); bindProjectExpenseItems(); };
+        host.querySelectorAll("[data-remove-expense]").forEach((button) => button.onclick = () => { button.closest("[data-expense-row]")?.remove(); refresh(); });
+        host.querySelectorAll("[data-expense-amount]").forEach((input) => input.oninput = refresh);
+        host.querySelectorAll("[data-expense-files]").forEach((input) => input.onchange = () => {
+          const row = input.closest("[data-expense-row]");
+          if (!row) return;
+          const existing = expenseFilesForRow(row);
+          const merged = [...existing];
+          [...input.files].forEach((file) => {
+            if (!merged.some((item) => expenseFileKey(item) === expenseFileKey(file))) merged.push(file);
+          });
+          row._expenseFiles = merged;
+          if (typeof DataTransfer !== "undefined") {
+            const transfer = new DataTransfer();
+            merged.forEach((file) => transfer.items.add(file));
+            input.files = transfer.files;
+          }
+          renderExpenseFileNames(row);
+        });
+        refresh();
+      }
+      function collectProjectExpenseItems() {
+        return [...document.querySelectorAll("#projectExpenseItems [data-expense-row]")].map((row) => ({
+          category: row.querySelector("[data-expense-category]")?.value || "",
+          amount: Number(row.querySelector("[data-expense-amount]")?.value || 0),
+          invoiceFiles: expenseFilesForRow(row).map(expenseFileSnapshot),
+        }));
+      }
+
       function getApprovalTemplates() {
         const activeContacts = contacts.filter((item) => contactIsActive(item));
         const activeTasks = tasks.filter((item) => !["done", "cancelled"].includes(item.status));
@@ -20752,6 +21065,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           : [];
         const pms = employees.filter((item) => item.role === "PM" && item.status === "在职");
         const people = employees.filter((item) => item.status === "在职" && item.role !== "系统管理员");
+        const expenseEligibleProjects = projects.filter((item) => projectExpenseEligible(item));
         return [
           {
             key: "project-expense",
@@ -20759,10 +21073,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             approver: "刘庆俊",
             ccUsers: ["陈少安"],
             fields: [
-              { key: "projectId", label: "关联项目", type: "select", required: true, options: projects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
-              { key: "expenseType", label: "费用类型", type: "select", required: true, options: ["差旅费", "住宿费", "交通费", "茶歇/物料", "其他"].map((value) => ({ value, label: value })) },
-              { key: "amount", label: "申请金额（元）", type: "number", required: true, min: "0", step: "0.01" },
-              { key: "reason", label: "费用说明", type: "textarea", required: true, minLength: 5, maxLength: 500 },
+              { key: "projectId", label: "关联项目", type: "select", required: true, options: expenseEligibleProjects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
+              { key: "expenseItems", label: "费用明细", type: "expense-items", required: true },
+              { key: "reason", label: "费用说明", type: "textarea", required: false, maxLength: 500 },
             ],
           },
           {
@@ -20823,7 +21136,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             label: "维系任务取消",
             approver: "刘庆俊",
             fields: [
-              { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
+              { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.filter(canSubmitMaintenanceCancellation).map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
               { key: "reason", label: "取消原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
             ],
           },
@@ -20864,7 +21177,30 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         ];
       }
 
+      function canSubmitMaintenanceCancellation(task) {
+        return taskCanRequestChange(task) && !approvals.some((approval) =>
+          (approval.templateKey === "maintenance-cancel" || approval.changeType === "取消") &&
+          String(approval.targetId ?? approval.targetTaskId) === String(task.id) &&
+          ["pending", "paused_invalid_handler", "processing_failed"].includes(approval.status));
+      }
+
       function submitBusinessApproval({ templateKey, title, formData, reason, targetObject = "", targetKind = "", targetId = null, extra = {} }) {
+        if (templateKey === "maintenance-cancel") {
+          const task = tasks.find((item) => String(item.id) === String(formData.taskId));
+          reason = String(formData.reason || "").trim();
+          if (!task || (targetId != null && String(targetId) !== String(task.id)) || !canSubmitMaintenanceCancellation(task))
+            return toast("当前任务不可申请取消，或已有取消申请");
+          if (reason.length < 5 || reason.length > 500) return toast("取消原因须为 5-500 字");
+          const person = regularTaskContact(task);
+          if (task.type === "常规维系" && (!person || !contactIsActive(person))) return toast("关键人或任职已失效");
+          targetKind = "task";
+          targetId = task.id;
+          formData = { taskId: String(task.id), reason };
+          extra = { ...extra, cancellationTarget: {
+            owner: task.pm, company: task.company, personId: person?.id ?? task.personId,
+            employmentStart: person?.effectiveDate || person?.createdAt || "",
+          } };
+        }
         if (templateKey === "city-handover" && !extra.targetCityIds) {
           const values = Array.isArray(formData.cityIds) ? formData.cityIds : String(formData.cityIds || "").split(",");
           const ids = [...new Set(values.filter(Boolean).map(Number))];
@@ -20875,6 +21211,16 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             plannedEffectiveDate: formData.plannedEffectiveDate, reason,
             impactSnapshot: cityHandoverImpact(ids),
           });
+        }
+        if (templateKey === "project-expense") {
+          const project = projectById(formData?.projectId || targetId);
+          if (!project || !projectExpenseEligible(project) || !Array.isArray(formData?.expenseItems) || !formData.expenseItems.length || formData.expenseItems.some((item) => !item.category || !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0)) return toast("项目金额尚未确认，或费用明细不完整");
+          targetKind = "project";
+          targetId = project.id;
+          formData = {
+            ...formData,
+            finalSettlementAmount: wanMoneyInput(projectFinalSettlementAmount(project)),
+          };
         }
         if (templateKey === "project-settlement") {
           const project = projectById(targetId);
@@ -20920,6 +21266,58 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         renderNav();
         renderPage();
         toast("已提交企业微信审批，业务状态将在审批通过后生效");
+        return true;
+      }
+
+      function syncWecomMaintenanceCancellation({ code, status, operator, time, comment = "", effectiveTime = maintenanceBeijingTime() }) {
+        const approval = approvals.find((item) => item.code === code && item.templateKey === "maintenance-cancel");
+        if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
+        if (approval.effectiveAt) return status === "approved";
+        if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status;
+        approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
+        Object.assign(approval, { status, currentAssignees: [], decidedBy: operator,
+          decidedAt: time, updatedAt: time, decisionComment: comment });
+        if (operator) approval.handledBy = [...new Set([...(approval.handledBy || []), operator])];
+        return status === "approved" ? applyApprovedMaintenanceCancellation(approval, effectiveTime) : true;
+      }
+
+      function applyApprovedMaintenanceCancellation(approval, effectiveTime = maintenanceBeijingTime()) {
+        if (approval.effectiveAt) return true;
+        const task = tasks.find((item) => item.id === (approval.targetId ?? approval.targetTaskId));
+        const person = task && regularTaskContact(task);
+        const snapshot = approval.cancellationTarget;
+        const company = person && customers.find((item) => item.name === person.company);
+        const employmentStart = person?.effectiveDate || person?.createdAt || "";
+        const regular = task?.type === "常规维系";
+        if (!task || !["pending", "overdue"].includes(task.status) ||
+            (snapshot && (task.pm !== snapshot.owner || task.company !== snapshot.company ||
+              (person?.id ?? task.personId) !== snapshot.personId || employmentStart !== snapshot.employmentStart)) ||
+            (regular && (!company || !contactIsActive(person) || customerOwnerName(company) !== task.pm ||
+              !responsibilityReceiverIsValid(company, regionForCompany(company), task.pm)))) {
+          recordApprovalBusinessFailure(approval, "任务状态、任职或执行人已变化，取消未生效", "审批已通过，取消回写失败");
+          return false;
+        }
+        const effectiveDate = datePart(effectiveTime);
+        const wasOverdue = task.status === "overdue" || task.due < effectiveDate;
+        if (wasOverdue) {
+          task.everOverdue = true;
+          task.firstOverdueAt ||= addDays(task.due, 1);
+        }
+        Object.assign(task, {
+          statusBeforeCancellation: wasOverdue ? "overdue" : task.status,
+          status: "cancelled", closedAt: effectiveTime, updatedAt: effectiveTime,
+          closedBy: approval.decidedBy, closeReason: approval.reason,
+          cancellationSource: "manual", cancellationApprovalCode: approval.code,
+        });
+        if (regular) {
+          task.personId = person.id;
+          task.cancellationRenewal = {
+            companyId: String(company.id), employmentStart, startDate: addDays(effectiveDate, 1),
+            level: person.level, cycleDays: maintenanceConfig.cycles[person.level] || 30,
+          };
+        }
+        approval.effectiveAt = effectiveTime;
+        approval.status = "approved";
         return true;
       }
 
@@ -20984,7 +21382,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           .forEach((approval) => applyApprovedCityHandover(approval, businessDate));
       }
 
-      function openApprovalCreate() {
+      function openApprovalCreate({ initialTemplateKey = "", initialProjectId = "" } = {}) {
         if (!currentUser) return toast("请先登录后发起审批");
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
@@ -20998,8 +21396,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           const template = templateByKey(templateKey);
           return template.fields.map((field) => {
             const required = field.required ? '<span class="required-marker" aria-hidden="true">*</span>' : "";
+            if (field.type === "expense-items") return expenseItemsHtml();
             if (field.type === "select") {
-              return `<div class="form-group"><label class="form-label">${required}${escapeHtml(field.label)}</label><select class="input" data-approval-field="${field.key}"${field.multiple ? " multiple size=4" : ""}${field.required ? " required" : ""}>${field.multiple ? "" : `<option value=\"\">请选择${escapeHtml(field.label)}</option>`}${field.options.map((option) => `<option value="${escapeHtml(String(option.value))}">${escapeHtml(option.label)}</option>`).join("")}</select></div>`;
+              const fieldClass = field.key === "projectId" ? "form-group full approval-project-field" : "form-group";
+              return `<div class="${fieldClass}"><label class="form-label">${required}${escapeHtml(field.label)}</label><select class="input" data-approval-field="${field.key}"${field.multiple ? " multiple size=4" : ""}${field.required ? " required" : ""}>${field.multiple ? "" : `<option value=\"\">请选择${escapeHtml(field.label)}</option>`}${field.options.map((option) => `<option value="${escapeHtml(String(option.value))}">${escapeHtml(option.label)}</option>`).join("")}</select></div>`;
             }
             if (field.type === "textarea") {
               return `<div class="form-group full"><label class="form-label">${required}${escapeHtml(field.label)}</label><textarea class="input" data-approval-field="${field.key}"${field.required ? " required" : ""}${field.minLength ? ` minlength="${field.minLength}"` : ""}${field.maxLength ? ` maxlength="${field.maxLength}"` : ""} placeholder="填写${escapeHtml(field.label)}"></textarea></div>`;
@@ -21008,7 +21408,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           }).join("");
         };
         openModal(
-          `<div class="modal-head"><div class="modal-title">发起审批</div><button class="icon-btn close" data-close>×</button></div><form id="approvalCreateForm"><div class="modal-body"><div class="detail-grid"><div class="detail-item"><label>申请人</label><div>${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</div></div><div class="detail-item"><label>企业微信</label><div>${escapeHtml(wecom?.name || binding.wecomId)} · ${escapeHtml(wecom?.department || "—")}</div></div></div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批事项</label><select class="input" id="approvalCreateType" required>${approvalTemplates.map((template) => `<option value="${template.key}">${escapeHtml(template.label)}</option>`).join("")}</select></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批标题</label><input class="input" id="approvalCreateTitle" maxlength="100" placeholder="填写审批标题" required></div></div><div id="approvalCreateFields" class="form-grid">${renderTemplateFields(approvalTemplates[0].key)}</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
+          `<div class="modal-head"><div class="modal-title">发起审批</div><button class="icon-btn close" data-close>×</button></div><form id="approvalCreateForm"><div class="modal-body"><div class="detail-grid"><div class="detail-item"><label>申请人</label><div>${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</div></div><div class="detail-item"><label>企业微信</label><div>${escapeHtml(wecom?.name || binding.wecomId)} · ${escapeHtml(wecom?.department || "—")}</div></div></div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批事项</label><select class="input" id="approvalCreateType" required>${approvalTemplates.map((template) => `<option value="${template.key}"${template.key === initialTemplateKey ? " selected" : ""}>${escapeHtml(template.label)}</option>`).join("")}</select></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批标题</label><input class="input" id="approvalCreateTitle" maxlength="100" placeholder="填写审批标题" required></div></div><div id="approvalCreateFields" class="form-grid">${renderTemplateFields(approvalTemplates[0].key)}</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
         );
         const refreshCityRecipients = () => {
           const citySelect = document.querySelector('[data-approval-field="cityIds"]');
@@ -21042,15 +21442,32 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         $("#approvalCreateType").onchange = (event) => {
           $("#approvalCreateFields").innerHTML = renderTemplateFields(event.target.value);
           refreshTemplateState();
+          bindProjectExpenseItems();
         };
         refreshTemplateState();
+        if (initialTemplateKey === "project-expense" && initialProjectId) {
+          const projectSelect = document.querySelector('[data-approval-field="projectId"]');
+          if (projectSelect) projectSelect.value = String(initialProjectId);
+          const initialProject = projectById(initialProjectId);
+          const titleInput = document.querySelector("#approvalCreateTitle");
+          if (initialProject && titleInput) titleInput.value = `项目报销申请 · ${initialProject.name}`;
+        }
+        bindProjectExpenseItems();
         $("#approvalCreateForm").onsubmit = (event) => {
           event.preventDefault();
           const title = $("#approvalCreateTitle").value.trim();
           const templateKey = $("#approvalCreateType").value;
           const template = templateByKey(templateKey);
           const formData = Object.fromEntries([...document.querySelectorAll("#approvalCreateFields [data-approval-field]")].map((field) => [field.dataset.approvalField, field.multiple ? [...field.selectedOptions].map((option) => option.value) : field.value.trim()]));
-          const missingField = template.fields.find((field) => field.required && (!formData[field.key] || (Array.isArray(formData[field.key]) && !formData[field.key].length)));
+          if (templateKey === "project-expense") {
+            const project = projectById(formData.projectId);
+            const expenseItems = collectProjectExpenseItems();
+            if (!project || !projectExpenseEligible(project)) return toast("请选择已确认最终金额的项目");
+            if (!expenseItems.length || expenseItems.some((item) => !item.category || !Number.isFinite(item.amount) || item.amount <= 0)) return toast("请填写至少一条完整的费用明细");
+            formData.expenseItems = expenseItems;
+            formData.totalAmount = expenseItems.reduce((sum, item) => sum + item.amount, 0).toFixed(2);
+          }
+          const missingField = template.fields.find((field) => field.required && field.type !== "expense-items" && (!formData[field.key] || (Array.isArray(formData[field.key]) && !formData[field.key].length)));
           if ((!title && templateKey !== "project-settlement") || missingField) return toast(`请填写${missingField ? missingField.label : "审批标题"}`);
           if (templateKey === "project-settlement") {
             const project = projectById(formData.projectId);
@@ -21151,6 +21568,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           attachments: "金额确认附件",
           customerId: "客户公司",
           expenseType: "费用类型",
+          expenseItems: "费用明细",
+          totalAmount: "费用合计（元）",
           amount: "金额（元）",
           payee: "收款方",
           contactId: "关键人",
@@ -21166,7 +21585,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           targetEmployee: "调整对象",
           period: "目标周期",
           changeCount: "调整项数",
-          reason: "申请原因",
+          reason: a.templateKey === "project-expense" ? "费用说明" : "申请原因",
         };
         const approvalFormDataHtml = a.formData && Object.keys(a.formData).length
           ? `<div class="section-title">申请内容</div><div class="detail-grid">${Object.entries(a.formData).map(([key, value]) => {
@@ -21190,6 +21609,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
                 const task = tasks.find((item) => String(item.id) === String(value));
                 displayValue = task ? `${task.executionCode || `#${task.id}`} · ${task.title}` : displayValue;
               }
+              if (key === "expenseItems" && Array.isArray(value)) {
+                displayValue = value.map((item) => `${item.category} ${Number(item.amount).toFixed(2)} 元${item.invoiceFiles?.length ? `（${item.invoiceFiles.map((file) => file.name).join("、")}）` : ""}`).join("；");
+              }
               if (key === "cityIds") {
                 const ids = Array.isArray(value) ? value : String(value).split(",");
                 displayValue = ids.map((cityId) => cityOwners.find((item) => String(item.id) === String(cityId))?.city || cityId).join("、");
@@ -21198,7 +21620,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             }).join("")}</div>`
           : "";
         const approvalTimeline = approvalTimelineHtml(a);
-        const approvalReasonHtml = a.formData?.reason
+        const approvalReasonHtml = a.formData && Object.prototype.hasOwnProperty.call(a.formData, "reason")
           ? ""
           : `<div class="section-title">申请原因</div><p style="font-size:var(--font-size-body);line-height:var(--line-height-body)">${escapeHtml(a.reason || "—")}</p>`;
         openDrawer(
@@ -21523,6 +21945,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         approval.businessError = "";
         if (approval.templateKey === "project-settlement") {
           applyApprovedProjectAmount(approval);
+        } else if (approval.templateKey === "maintenance-cancel" || (approval.changeType === "取消" && approval.targetTaskId)) {
+          applyApprovedMaintenanceCancellation(approval);
         } else {
           approval.status = "pending";
           approval.currentAssignees = [currentUser.name];
@@ -21550,6 +21974,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const a = approvals.find((x) => x.id === id);
         if (!a || !canActOnApproval(a))
           return toast("当前账号不是该流程的处理人");
+        if (a.templateKey === "maintenance-cancel") return syncWecomMaintenanceCancellation({
+          code: a.code, status: pass ? "approved" : "rejected", operator: currentUser.name,
+          time: maintenanceBeijingTime(), comment: a.decisionComment || "",
+        });
         if (a.templateKey === "project-settlement") return syncWecomProjectAmountResult({
           code: a.code, status: pass ? "approved" : "rejected", operator: currentUser.name,
           time: recordCreatedAt(), comment: a.decisionComment || "",
@@ -21836,10 +22264,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               "审批已通过，但任务已不满足暂停条件，已进入业务处理失败",
             );
           }
-          if (a.changeType === "取消") {
-            t.status = "cancelled";
-            t.closeReason = a.reason;
-          }
+          if (a.changeType === "取消" && !applyApprovedMaintenanceCancellation(a)) return;
           if (a.changeType === "延期") {
             t.originalDue = t.originalDue || t.due;
             t.due = a.changeDate;
@@ -25018,6 +25443,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         toast("导入报告已下载");
       }
       let pendingAmountConfirmationFiles = [];
+      let pendingPaymentVoucherFiles = [];
       function amountConfirmationFileKind(file) {
         const name = String(file?.name || "").toLowerCase();
         if (/\.(jpg|jpeg|png|gif|webp)$/.test(name)) return "image";
@@ -25039,7 +25465,30 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const submit = $("#projectAmountConfirmationForm button[type=submit]");
         if (submit) submit.textContent = differs ? "提交审批" : "确认金额";
       }
+      function openProjectExpenseApproval(projectId) {
+        const project = projectById(projectId);
+        if (!project || !canRequestProjectExpense(project)) return toast("项目尚未确认最终金额，暂不能发起报销");
+        currentPage = "approvals";
+        approvalView = "mine";
+        renderNav();
+        renderPage();
+        openApprovalCreate({ initialTemplateKey: "project-expense", initialProjectId: projectId });
+      }
       function bindProjectEvents() {
+        document.querySelectorAll("[data-project-expense]").forEach((button) => {
+          button.onclick = () => openProjectExpenseApproval(button.dataset.projectExpense);
+        });
+        document.querySelectorAll("[data-project-payment]").forEach((button) => {
+          button.onclick = () => openProjectPaymentModal(button.dataset.projectPayment);
+        });
+        document.querySelectorAll("[data-project-payment-tab]").forEach((button) => {
+          button.onclick = () => {
+            projectPaymentTab = button.dataset.projectPaymentTab === "completed" ? "completed" : "pending";
+            renderPage();
+          };
+        });
+        const quickPaymentRegister = $("#projectPaymentQuickRegister");
+        if (quickPaymentRegister) quickPaymentRegister.onclick = openProjectPaymentQuickRegister;
         document.querySelectorAll("[data-project-open]").forEach((button) => {
           button.onclick = () => {
             clearProjectMaterialResults();
@@ -25878,9 +26327,57 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       }
       function selectedTeacherIds(containerId) { return [...new Set([...document.querySelectorAll(`#${containerId} input[data-instructor]:checked`)].map((input) => input.value))]; }
       function selectedInstructorNames(containerId) { return selectedTeacherIds(containerId).map(projectTeacherTokenName); }
+      function projectFormIndependentCourses() {
+        return [...document.querySelectorAll("#pfIndependentCourses [data-independent-course-row]")].map((row) => {
+          const teacherIds = [...row.querySelectorAll("[data-instructor]" )].filter((input) => input.checked).map((input) => input.value);
+          const startValue = row.querySelector("[data-independent-course-start]")?.value || "";
+          const endValue = row.querySelector("[data-independent-course-end]")?.value || "";
+          return {
+            name: row.querySelector("[data-independent-course-name]")?.value.trim() || "",
+            startTime: startValue.replace("T", " "),
+            endTime: endValue.replace("T", " "),
+            teacherAssignments: { lecturers: [...new Set(teacherIds)] },
+            teacherNames: teacherIds.map(projectTeacherTokenName),
+          };
+        });
+      }
       function projectFormTeacherAssignments(stage = false) {
         const prefix = stage ? "pfStage" : "pf";
-        return { lecturers: selectedTeacherIds(prefix + "Lecturers"), assistantLecturers: selectedTeacherIds(prefix + "Assistants"), teachingAssistants: selectedTeacherIds(prefix + "Helpers") };
+        const base = { lecturers: selectedTeacherIds(prefix + "Lecturers"), assistantLecturers: selectedTeacherIds(prefix + "Assistants"), teachingAssistants: selectedTeacherIds(prefix + "Helpers") };
+        if (!stage && $("#pfType")?.value === "培训项目" && $("#pfResource")?.value === "独立项目") {
+          base.lecturers = [...new Set(projectFormIndependentCourses().flatMap((course) => course.teacherAssignments.lecturers))];
+        }
+        return base;
+      }
+      function projectIndependentCoursesChanged(project, courses) {
+        const before = (project?.courses || []).map((course) => ({ name: course.name || "", startTime: course.startTime || "", endTime: course.endTime || "", lecturers: course.teacherAssignments?.lecturers || [] }));
+        const after = (courses || []).map((course) => ({ name: course.name || "", startTime: course.startTime || "", endTime: course.endTime || "", lecturers: course.teacherAssignments?.lecturers || [] }));
+        return JSON.stringify(before) !== JSON.stringify(after);
+      }
+      function renderIndependentCourseRows(courses) {
+        const host = $("#pfIndependentCourses");
+        if (!host) return;
+        const visibleCourses = courses?.length ? courses : [{}];
+        host.innerHTML = visibleCourses.map((course, index) => independentProjectCoursePickerHtml(index, course, visibleCourses.length)).join("");
+        bindInstructorSelects($("#projectForm"));
+        bindIndependentCourseControls();
+      }
+      function bindIndependentCourseControls() {
+        const form = $("#projectForm");
+        const add = $("#addIndependentCourse");
+        if (add) add.onclick = () => {
+          const courses = projectFormIndependentCourses();
+          courses.push({ name: "", startTime: "", endTime: "", teacherAssignments: { lecturers: [] }, teacherNames: [] });
+          renderIndependentCourseRows(courses);
+        };
+        form?.querySelectorAll("[data-remove-independent-course]").forEach((button) => {
+          button.onclick = () => {
+            const courses = projectFormIndependentCourses();
+            if (courses.length <= 1) return;
+            courses.splice(Number(button.dataset.removeIndependentCourse), 1);
+            renderIndependentCourseRows(courses);
+          };
+        });
       }
       function projectTeacherAssignmentsChanged(project, assignments) {
         return ["lecturers", "assistantLecturers", "teachingAssistants"].some((role) => JSON.stringify(assignments[role] || []) !== JSON.stringify(projectSelectedTokens(project, role, project[role])));
@@ -25898,6 +26395,32 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           if (error) errors.push(`${projectTeacherTokenName(id)}：${error}`);
         }
         return errors.join("；");
+      }
+      function independentCourseTeacherValidation(courses, projectStart, projectEnd, excludeId = "") {
+        const errors = [];
+        const assigned = new Map();
+        (courses || []).forEach((course, index) => {
+          const courseStart = course.startTime || projectStart;
+          const courseEnd = course.endTime || projectEnd;
+          (course.teacherAssignments?.lecturers || []).forEach((id) => {
+            const previous = assigned.get(id);
+            if (previous != null) {
+              errors.push(`${projectTeacherTokenName(id)}：不能同时绑定多门课程`);
+            } else {
+              assigned.set(id, index + 1);
+            }
+            const error = teacherEligibility(id, "", courseStart, courseEnd, "lecturers", excludeId, "独立项目");
+            if (error) errors.push(`第${index + 1}门课程${projectTeacherTokenName(id)}：${error}`);
+          });
+        });
+        return errors.join("；");
+      }
+      function independentCourseScheduleConflicts(courses, projectStart, projectEnd, excludeId = "") {
+        return (courses || []).flatMap((course) => {
+          const courseStart = course.startTime || projectStart;
+          const courseEnd = course.endTime || projectEnd;
+          return projectScheduleConflicts({ teacherAssignments: { lecturers: course.teacherAssignments?.lecturers || [] } }, courseStart, courseEnd, excludeId);
+        });
       }
       function projectTeacherSelectionContext() {
         const project = currentPage === "project-edit" ? projectById(selectedProjectId) : null;
@@ -26101,10 +26624,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         resourceSelect.disabled = !deal;
         resourceSelect.dataset.previousResource = resource;
         const cooperations = PROJECT_RESOURCE_COOPERATION[resource] || [];
-        const cooperation = resource === "平台师资合作" ? "师资合作" : cooperations.includes(cooperationSelect.value) ? cooperationSelect.value : "";
+        const fixedCooperation = resource === "平台师资合作" ? "师资合作" : "";
+        const cooperation = fixedCooperation || (cooperations.includes(cooperationSelect.value) ? cooperationSelect.value : resource === "独立项目" ? "直接服务" : "");
         cooperationSelect.innerHTML = '<option value="">请选择合作形式</option>' + cooperations.map(item => `<option value="${item}">${item}</option>`).join("");
         cooperationSelect.value = cooperation;
-        cooperationSelect.disabled = !resource;
+        cooperationSelect.disabled = !resource || Boolean(fixedCooperation);
         if (resource !== "采购包课程" || (oldResource && oldResource !== resource)) {
           $("#pfPackage").value = "";
           $("#pfDirection").innerHTML = '<option value="">请选择课程</option>';
@@ -26188,7 +26712,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             unitPrice = company.cooperationPay;
           }
         }
-        if (type === "培训项目" && resourceType !== "框架服务") {
+        if (type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType)) {
           $("#pfUnitPrice").value =
             unitPrice != null ? formatProjectMoney(unitPrice) : "—";
           $("#pfAmount").value = unitPrice != null && days ? wanMoneyInput(round2(unitPrice * days)) : "";
@@ -26216,7 +26740,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!amountInput || !settlementInput) return;
         const days = Number($("#pfDays")?.value);
         let amount = Number(project.amount);
-        if (project.type === "培训项目" && project.resourceType !== "框架服务") {
+        if (project.type === "培训项目" && ["采购包课程", "平台师资合作"].includes(project.resourceType)) {
           amount =
             Number.isFinite(days) && days > 0 && project.snapshot?.unitPrice != null
               ? round2(project.snapshot.unitPrice * days)
@@ -26255,11 +26779,21 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         refreshProjectCompanyOptions();
         const type = $("#pfType").value;
         const resourceType = $("#pfResource").value;
-        const cooperation = $("#pfCooperation").value;
+        const cooperationSelect = $("#pfCooperation");
+        if (cooperationSelect && resourceType === "平台师资合作") {
+          cooperationSelect.value = "师资合作";
+          cooperationSelect.disabled = true;
+        } else if (cooperationSelect && resourceType === "独立项目") {
+          cooperationSelect.disabled = false;
+        }
+        const cooperation = cooperationSelect?.value || "";
         const showPersonnel = type === "培训项目";
-        const showPackage = showPersonnel && resourceType === "采购包课程";
+        const showIndependentCourses = type === "培训项目" && resourceType === "独立项目";
+        const projectLecturerField = $("#pfProjectLecturerField");
+        if (projectLecturerField) projectLecturerField.style.display = resourceType === "独立项目" ? "none" : "";
+        const showPackage = type === "培训项目" && resourceType === "采购包课程";
         const showCompany = ["师资合作", "走账合作"].includes(cooperation);
-        const showUnitPrice = type === "培训项目" && resourceType !== "框架服务";
+        const showUnitPrice = type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType);
         $("#pfAmount").disabled = showUnitPrice;
         $("#pfAmount").type = showUnitPrice ? "text" : "number";
         if (!showUnitPrice) { $("#pfAmount").min = "0.000001"; $("#pfAmount").step = "0.000001"; }
@@ -26269,6 +26803,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const daysHelp = $("#pfDaysHelp");
         if (personnelSection)
           personnelSection.style.display = showPersonnel ? "" : "none";
+        const independentCourseSection = $("#pfIndependentCourseSection");
+        if (independentCourseSection) independentCourseSection.style.display = showIndependentCourses ? "" : "none";
         if (daysHelp) {
           daysHelp.textContent = type
             ? showUnitPrice
@@ -26413,9 +26949,12 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!project || projectEditMode(project) !== mode) return;
         clearProjectFormErrors();
         const isTraining = project.type === "培训项目";
+        const isIndependentTraining = isTraining && project.resourceType === "独立项目";
         const name = $("#pfStageName").value.trim();
         const lecturers = isTraining
-          ? selectedInstructorNames("pfStageLecturers")
+          ? isIndependentTraining
+            ? project.lecturers
+            : selectedInstructorNames("pfStageLecturers")
           : [];
         const assistants = isTraining
           ? selectedInstructorNames("pfStageAssistants")
@@ -26449,7 +26988,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             errors.pfStageEnd = "项目开始时间不得晚于项目结束时间";
         }
 
-        if (isTraining && !lecturers.length)
+        if (isTraining && !isIndependentTraining && !lecturers.length)
           errors.pfStageLecturers = "培训项目至少需要选择一名主讲师";
 
         const staffChanged =
@@ -26479,7 +27018,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               errors.pfDays =
                 "项目确认天数最小为0.5天，且必须为0.5天的整数倍";
           }
-          if (isTraining && project.resourceType !== "框架服务" && project.snapshot?.unitPrice != null) {
+          if (isTraining && ["采购包课程", "平台师资合作"].includes(project.resourceType) && project.snapshot?.unitPrice != null) {
             amount = round2(project.snapshot.unitPrice * days);
             const feeRate =
               project.cooperation === "走账合作"
@@ -26496,7 +27035,13 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           const error = projectFrameworkValidation({ ...project, endTime, amount }, project.id);
           if (error) errors.pfStageEnd = error;
         }
-        const stageTeacherAssignments = projectFormTeacherAssignments(true);
+        const stageTeacherAssignments = isIndependentTraining
+          ? {
+              lecturers: project.teacherAssignments?.lecturers || [],
+              assistantLecturers: selectedTeacherIds("pfStageAssistants"),
+              teachingAssistants: selectedTeacherIds("pfStageHelpers"),
+            }
+          : projectFormTeacherAssignments(true);
         const teacherIdsChanged = projectTeacherAssignmentsChanged(project, stageTeacherAssignments);
         const shouldCheckConflicts = isTraining && (staffChanged || endChanged || teacherIdsChanged);
         if (shouldCheckConflicts) { const teacherError = projectTeacherValidation(stageTeacherAssignments, "", project.startTime, endTime, project.id, project.resourceType); if (teacherError) errors.pfConflicts = teacherError; }
@@ -26666,8 +27211,13 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const directionIntro = $("#pfDirection").value;
         const companyId = projectFormCompanyId();
         const amount = parseWanMoney($("#pfAmount").value.trim());
+        const independentCourses = type === "培训项目" && resourceType === "独立项目" ? projectFormIndependentCourses() : [];
         const lecturers =
-          type === "培训项目" ? selectedInstructorNames("pfLecturers") : [];
+          type === "培训项目"
+            ? resourceType === "独立项目"
+              ? [...new Set(independentCourses.flatMap((course) => course.teacherAssignments.lecturers))].map(projectTeacherTokenName)
+              : selectedInstructorNames("pfLecturers")
+            : [];
         const assistants =
           type === "培训项目" ? selectedInstructorNames("pfAssistants") : [];
         const helpers =
@@ -26775,10 +27325,22 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             errors.pfDays =
               "项目确认天数最小为0.5天，且必须为0.5天的整数倍";
         }
-        if ((type === "AI软件项目" || resourceType === "框架服务") && (!Number.isFinite(amount) || amount <= 0))
+        if ((type === "AI软件项目" || resourceType === "框架服务" || resourceType === "独立项目") && (!Number.isFinite(amount) || amount <= 0))
           errors.pfAmount = "请填写大于 0 且最多6位小数的项目金额（含税，万元）";
-        if (type === "培训项目" && !lecturers.length)
+        if (type === "培训项目" && resourceType !== "独立项目" && !lecturers.length)
           errors.pfLecturers = "培训项目至少需要选择一名主讲师";
+        const independentCourseScheduleRequired = type === "培训项目" && resourceType === "独立项目" && independentCourses.length > 1;
+        if (type === "培训项目" && resourceType === "独立项目") {
+          if (!independentCourses.length) errors.pfIndependentCourses = "至少新增一门课程";
+          independentCourses.forEach((course, index) => {
+            if (!course.name) course.error = "请填写课程名称";
+            else if (course.teacherAssignments.lecturers.length !== 1) course.error = "每门课程请选择一名主讲老师";
+            else if (independentCourseScheduleRequired && (!course.startTime || !course.endTime)) course.error = `第${index + 1}门课程请填写开始时间和结束时间`;
+            else if (independentCourseScheduleRequired && course.startTime > course.endTime) course.error = `第${index + 1}门课程开始时间不得晚于结束时间`;
+          });
+          const courseErrors = independentCourses.map((course) => course.error).filter(Boolean);
+          if (courseErrors.length) errors.pfIndependentCourses = courseErrors.join("；");
+        }
 
         const teacherAssignments = type === "培训项目" ? projectFormTeacherAssignments() : {};
         if (type === "培训项目" && resourceType === "采购包课程" && !projectPackages.find(pkg=>pkg.id===effPackageId)?.directions.some(course=>course.directionId===selectedCourseId)) errors.pfDirection = "请选择有效采购包课程";
@@ -26795,8 +27357,16 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           !staffSetsEqual(project.teachingAssistants, helpers) ||
           startTime !== project.startTime ||
           endTime !== project.endTime ||
-          projectTeacherAssignmentsChanged(project, teacherAssignments);
-        if (scheduleChanged && type === "培训项目") { const teacherError = projectTeacherValidation(teacherAssignments, "", startTime, endTime, project?.id, resourceType); if (teacherError) errors.pfConflicts = teacherError; }
+          projectTeacherAssignmentsChanged(project, teacherAssignments) || projectIndependentCoursesChanged(project, independentCourses);
+        if (scheduleChanged && type === "培训项目") {
+          const teacherError = resourceType === "独立项目"
+            ? [
+                independentCourseTeacherValidation(independentCourses, startTime, endTime, project?.id),
+                projectTeacherValidation({ assistantLecturers: assistants, teachingAssistants: helpers }, "", startTime, endTime, project?.id, resourceType),
+              ].filter(Boolean).join("；")
+            : projectTeacherValidation(teacherAssignments, "", startTime, endTime, project?.id, resourceType);
+          if (teacherError) errors.pfConflicts = teacherError;
+        }
         if (resourceType === "框架服务") {
           const framework = projectFrameworks.find(item => item.id === frameworkId);
           const error = projectFrameworkValidation({ resourceType, frameworkId, customerId, startTime, endTime, amount }, project?.id);
@@ -26804,12 +27374,17 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           else if (!projectFrameworkCanView(framework)) errors.pfFramework = "所选框架不属于当前客户公司";
         }
         const conflicts = scheduleChanged
-          ? projectScheduleConflicts(
-              conflictPersonnel,
-              startTime,
-              endTime,
-              project?.id,
-            )
+          ? resourceType === "独立项目"
+            ? [
+                ...projectScheduleConflicts({ teacherAssignments: { assistantLecturers: assistants, teachingAssistants: helpers } }, startTime, endTime, project?.id),
+                ...independentCourseScheduleConflicts(independentCourses, startTime, endTime, project?.id),
+              ]
+            : projectScheduleConflicts(
+                conflictPersonnel,
+                startTime,
+                endTime,
+                project?.id,
+              )
           : [];
 
         if (Object.keys(errors).length || conflicts.length) {
@@ -26867,7 +27442,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           };
         }
 
-        if (type === "培训项目" && resourceType !== "框架服务" && unitPrice == null) {
+        if (type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType) && unitPrice == null) {
           showProjectFormError(
             "pfResource",
             "当前项目类型、资源类型与合作形式不匹配，请重新选择",
@@ -26877,7 +27452,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const days = Number(daysValue);
         const calculatedDays = naturalDayCount(startTime, endTime);
         const projectAmount =
-          type === "培训项目" && resourceType !== "框架服务" ? round2(unitPrice * days) : round2(amount);
+          type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType) ? round2(unitPrice * days) : round2(amount);
         const feeRate =
           cooperation === "走账合作"
             ? preserveExistingSnapshot && project.snapshot?.managementFeeRate != null
@@ -26902,6 +27477,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           frameworkSnapshot: frameworkId ? { ...projectFrameworks.find(item => item.id === frameworkId), customerName: customers.find(item => item.id === customerId)?.name || "" } : null,
           packageId: effPackageId,
           directionIntro: effDirectionIntro,
+          courses: type === "培训项目" && resourceType === "独立项目" ? independentCourses : [],
           teacherAssignments,
           companyId: effCompanyId,
           companyName: effCompanyId ? company?.name || "" : "",
@@ -27444,6 +28020,139 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         commitProjectHistoryEvent(historyEvent);
         renderPage();
       }
+      function paymentVoucherFilesHtml() {
+        if (!pendingPaymentVoucherFiles.length) return '<span class="panel-sub">未选择凭证文件</span>';
+        return pendingPaymentVoucherFiles.map((file) => `<span class="tag">${escapeHtml(file.name)}</span>`).join(" ");
+      }
+      function paymentRecordId(project) {
+        const ids = projectPaymentRecords(project).map(record => String(record.id || "")).filter(Boolean);
+        const max = ids.map(id => Number(id.replace(/\D/g, ""))).filter(Number.isFinite).reduce((value, item) => Math.max(value, item), 0);
+        return `RC${DEMO_TODAY.slice(0, 4)}${String(max + 1).padStart(6, "0")}`;
+      }
+      function openProjectPaymentModal(projectId = selectedProjectId) {
+        const project = projectById(projectId);
+        if (!project || !canRegisterProjectPayment(project)) return;
+        selectedProjectId = project.id;
+        pendingPaymentVoucherFiles = [];
+        const target = projectPaymentTargetAmount(project);
+        const received = projectPaymentReceivedAmount(project);
+        const remaining = projectPaymentRemainingAmount(project);
+        const records = projectPaymentRecords(project);
+        openModal(
+          `<div class="modal-head"><div class="modal-title">登记项目回款</div><button class="icon-btn close" data-close>×</button></div>` +
+          `<form id="projectPaymentForm" class="project-config-form" novalidate><div class="modal-body">` +
+          `<div class="form-group"><div class="form-label">${escapeHtml(project.name)}</div><div class="list-sub">${escapeHtml(project.id)} · ${escapeHtml(projectCurrentOwner(project))}</div></div>` +
+          `<div class="detail-grid project-payment-summary"><div class="detail-item"><label>待回款总额（含税，万元）</label><div>${formatProjectAmount(target)}</div></div><div class="detail-item"><label>累计已回款（含税，万元）</label><div>${formatProjectAmount(received)}</div></div><div class="detail-item"><label>本次可登记上限（含税，万元）</label><div>${formatProjectAmount(remaining)}</div></div></div>` +
+          `<div class="form-group"><label class="form-label" for="projectPaymentAmount"><span class="required-marker">*</span>本次回款金额（含税，万元）</label><div class="input-suffix"><input class="input" id="projectPaymentAmount" type="number" min="0.000001" step="0.000001" placeholder="请输入本次到账金额"><span>万元</span></div><div class="field-error" id="err-projectPaymentAmount"></div></div>` +
+          `<div class="form-group"><label class="form-label" for="projectPaymentVoucher"><span class="required-marker">*</span>回款凭证文件</label><input class="input" id="projectPaymentVoucher" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx"><div class="list-sub" id="projectPaymentVoucherFiles">未选择凭证文件</div><div class="field-error" id="err-projectPaymentVoucher"></div></div>` +
+          `<div class="form-group"><label class="form-label" for="projectPaymentNote">备注（选填）</label><textarea class="input" id="projectPaymentNote" rows="3" placeholder="可补充本次回款说明"></textarea></div>` +
+          (records.length ? `<div class="form-group"><div class="form-label">历史登记</div><div class="table-wrap project-payment-table"><table><thead><tr><th>登记时间</th><th>金额（万元）</th><th>凭证</th><th>备注</th></tr></thead><tbody>${records.map(record => `<tr><td>${escapeHtml(record.recordedAt || "—")}</td><td>${formatProjectAmount(record.amount)}</td><td>${(record.vouchers || []).map(file => escapeHtml(file.name)).join("、") || "—"}</td><td>${escapeHtml(record.note || "—")}</td></tr>`).join("")}</tbody></table></div></div>` : "") +
+          `</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">保存回款登记</button></div></form>`,
+        );
+        $("#projectPaymentVoucher")?.addEventListener("change", (event) => {
+          pendingPaymentVoucherFiles = [...(event.target.files || [])];
+          const host = $("#projectPaymentVoucherFiles");
+          if (host) host.innerHTML = paymentVoucherFilesHtml();
+        });
+        $("#projectPaymentForm").onsubmit = (event) => {
+          event.preventDefault();
+          submitProjectPayment(project.id);
+        };
+      }
+      function submitProjectPayment(projectId) {
+        const project = projectById(projectId);
+        if (!project || !canRegisterProjectPayment(project)) return toast("当前项目不可登记回款");
+        const amount = parseWanMoney($("#projectPaymentAmount")?.value?.trim() || "");
+        const remaining = projectPaymentRemainingAmount(project);
+        let valid = true;
+        if (!Number.isFinite(amount) || amount <= 0 || amount > remaining) {
+          $("#err-projectPaymentAmount").textContent = `请输入大于0且不超过剩余待回款${formatProjectAmount(remaining)}万元的金额`;
+          valid = false;
+        }
+        const voucherError = validateAttachmentFiles(pendingPaymentVoucherFiles, true);
+        if (voucherError) {
+          $("#err-projectPaymentVoucher").textContent = voucherError;
+          valid = false;
+        }
+        if (!valid) return;
+        const operationTime = projectNow();
+        const record = {
+          id: paymentRecordId(project),
+          amount,
+          note: $("#projectPaymentNote")?.value?.trim() || "",
+          vouchers: pendingPaymentVoucherFiles.map((file, index) => ({
+            id: `RCF-${project.id}-${Date.now()}-${index}`,
+            name: file.name,
+            size: file.size,
+            kind: amountConfirmationFileKind(file),
+          })),
+          recordedBy: currentUser.name,
+          recordedAt: operationTime,
+        };
+        project.paymentRecords = [...projectPaymentRecords(project), record];
+        const before = projectPaymentReceivedAmount(project) - amount;
+        const after = projectPaymentReceivedAmount(project);
+        const historyEvent = createProjectHistoryEvent(project, "登记项目回款", { time: operationTime });
+        appendProjectHistoryChange(historyEvent, "累计已回款（含税，万元）", formatProjectAmount(before), formatProjectAmount(after), "时间与金额");
+        appendProjectHistorySummary(historyEvent, `本次登记 ${formatProjectAmount(amount)} 万元；凭证 ${record.vouchers.map(file => file.name).join("、")}${record.note ? `；备注 ${record.note}` : ""}`, "时间与金额");
+        normalizeProjectLifecycle(project, historyEvent, operationTime);
+        commitProjectHistoryEvent(historyEvent);
+        const paymentCompleted = projectPaymentComplete(project);
+        if (currentPage === "project-payments" && paymentCompleted) projectPaymentTab = "completed";
+        closeOverlay();
+        renderPage();
+        toast(paymentCompleted ? "回款已登记，待回款已完成" : "回款已登记");
+      }
+      function projectPaymentQuickOptionsHtml(keyword = "") {
+        const normalized = keyword.trim().toLowerCase();
+        const projectsForSearch = projectPaymentRegistrationProjects("pending").filter((project) => {
+          if (!normalized) return true;
+          const customer = projectPaymentListCustomer(project);
+          return `${project.id}${project.name}${customer}${projectCurrentOwner(project)}`.toLowerCase().includes(normalized);
+        });
+        if (!projectsForSearch.length) return '<div class="association-option-empty">没有匹配的待登记项目</div>';
+        return projectsForSearch.map((project) => `<button class="association-option" type="button" role="option" data-project-payment-quick="${escapeHtml(project.id)}"><strong>${escapeHtml(project.id)} · ${escapeHtml(project.name)}</strong><span>${escapeHtml(projectPaymentListCustomer(project))} · 剩余 ${formatProjectAmount(projectPaymentRemainingAmount(project))} 万元</span></button>`).join("");
+      }
+      function openProjectPaymentQuickRegister() {
+        if (!canAccessPage("project-payments")) return;
+        openModal(`<div class="modal-head"><div class="modal-title">快捷登记回款</div><button class="icon-btn close" data-close>×</button></div><div class="modal-body"><div class="form-group association-combobox project-payment-quick-picker"><label class="form-label" for="projectPaymentQuickSearch">选择项目</label><input class="input" id="projectPaymentQuickSearch" type="search" role="combobox" aria-expanded="false" aria-controls="projectPaymentQuickOptions" autocomplete="off" placeholder="搜索项目编号、名称或客户公司"><div class="association-options" id="projectPaymentQuickOptions" role="listbox" hidden></div></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" id="projectPaymentQuickContinue" type="button" disabled>继续登记</button></div>`);
+        const search = $("#projectPaymentQuickSearch");
+        const options = $("#projectPaymentQuickOptions");
+        const continueButton = $("#projectPaymentQuickContinue");
+        let selectedProjectId = "";
+        const hideOptions = () => {
+          if (!options) return;
+          options.hidden = true;
+          search?.setAttribute("aria-expanded", "false");
+        };
+        const showOptions = (keyword = "") => {
+          if (!options) return;
+          options.innerHTML = projectPaymentQuickOptionsHtml(keyword);
+          options.hidden = false;
+          search?.setAttribute("aria-expanded", "true");
+          options.querySelectorAll("[data-project-payment-quick]").forEach((button) => {
+            button.onclick = () => {
+              const project = projectById(button.dataset.projectPaymentQuick);
+              if (!project) return;
+              selectedProjectId = project.id;
+              search.value = `${project.id} · ${project.name}`;
+              continueButton.disabled = false;
+              hideOptions();
+            };
+          });
+        };
+        search?.addEventListener("focus", () => showOptions(search.value));
+        search?.addEventListener("input", (event) => {
+          selectedProjectId = "";
+          if (continueButton) continueButton.disabled = true;
+          showOptions(event.target.value);
+        });
+        continueButton?.addEventListener("click", () => {
+          if (!selectedProjectId) return;
+          closeOverlay();
+          openProjectPaymentModal(selectedProjectId);
+        });
+      }
       function openProjectAmountConfirmationModal() {
         const project = projectById(selectedProjectId);
         if (!project) return;
@@ -27808,6 +28517,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const form = $("#projectForm");
         if (!form) return;
         bindInstructorSelects(form);
+        bindIndependentCourseControls();
         const editing = currentPage === "project-edit";
         const editingProject = editing ? projectById(selectedProjectId) : null;
         if (editingProject) normalizeProjectLifecycle(editingProject);
@@ -27845,12 +28555,14 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           resourceSelect.onchange = () => {
             if (!editing) { refreshProjectFormDynamics(); return; }
             const resourceType = resourceSelect.value;
+            const fixedCooperation = resourceType === "平台师资合作" ? "师资合作" : "";
             $("#pfCooperation").innerHTML =
               '<option value="">请选择合作形式</option>' +
               (PROJECT_RESOURCE_COOPERATION[resourceType] || [])
                 .map((item) => `<option value="${item}">${item}</option>`)
                 .join("");
-            $("#pfCooperation").value = "";
+            $("#pfCooperation").value = fixedCooperation || (resourceType === "独立项目" ? "直接服务" : "");
+            $("#pfCooperation").disabled = !resourceType || Boolean(fixedCooperation);
             refreshProjectFormDynamics();
           };
         }
@@ -30957,15 +31669,53 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         d.setUTCDate(d.getUTCDate() + Number(days));
         return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
       }
-      function ensureRegularTask(person, baseDate = DEMO_TODAY, first = false) {
+      function maintenanceBeijingTime(now = new Date()) {
+        return new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+        }).format(now).replace(",", "");
+      }
+
+      function regularTaskContact(task) {
+        return contacts.find((person) => person.company === task.company &&
+          (task.personId ? person.id === task.personId : person.name === task.person));
+      }
+
+      function pendingCancellationRenewal(task, person) {
+        const renewal = task.cancellationRenewal;
+        return task.status === "cancelled" && renewal && !renewal.processed &&
+          task.personId === person.id && task.company === person.company &&
+          renewal.employmentStart === (person.effectiveDate || person.createdAt || "");
+      }
+
+      function applyDueCancellationRenewals(today = datePart(maintenanceBeijingTime())) {
+        for (const task of tasks) {
+          const renewal = task.cancellationRenewal;
+          if (!renewal || renewal.processed || renewal.startDate > today) continue;
+          const person = regularTaskContact(task);
+          const company = person && customers.find((item) => item.name === person.company);
+          if (!person || !pendingCancellationRenewal(task, person) || !company ||
+              String(company.id) !== renewal.companyId || !contactIsActive(person) ||
+              !responsibilityReceiverIsValid(company, regionForCompany(company), customerOwnerName(company))) {
+            renewal.processed = true;
+            continue;
+          }
+          ensureRegularTask(person, renewal.startDate, false, { sourceTask: task, renewal, today });
+          renewal.processed = true;
+        }
+      }
+
+      function ensureRegularTask(person, baseDate = DEMO_TODAY, first = false, cancellation = null) {
         const company = customers.find((item) => item.name === person.company);
-        if (!company) return false;
+        if (!company || (!cancellation && tasks.some((task) => pendingCancellationRenewal(task, person)))) return false;
         const duplicate = tasks.some(
           (t) =>
             (t.personId ? t.personId === person.id : t.person === person.name) &&
             t.company === person.company &&
             t.type === "常规维系" &&
-            !["done", "cancelled"].includes(t.status),
+            (cancellation ? ["pending", "overdue", "paused"].includes(t.status) &&
+              (!t.employmentStart || t.employmentStart === cancellation.renewal.employmentStart) :
+              !["done", "cancelled"].includes(t.status)),
         );
         if (duplicate) return false;
         const theme = ensureTaskTheme({
@@ -30974,10 +31724,14 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           name: "关键人定期维系计划",
           source: "system",
         });
+        const parentTaskCode = cancellation?.sourceTask.parentTaskCode || theme.code;
+        const level = cancellation?.renewal.level || person.level;
+        const cycleDays = cancellation?.renewal.cycleDays || maintenanceConfig.cycles[level] || 30;
+        const due = addDays(baseDate, cycleDays);
         tasks.push({
-          id: Date.now() + Math.floor(Math.random() * 1000),
-          parentTaskCode: theme.code,
-          executionCode: nextTaskExecutionCode(theme.code),
+          id: cancellation ? Math.max(0, Date.now(), ...tasks.map((task) => Number(task.id) || 0)) + 1 : Date.now() + Math.floor(Math.random() * 1000),
+          parentTaskCode,
+          executionCode: nextTaskExecutionCode(parentTaskCode),
           source: "system",
           type: "常规维系",
           title: `联系${person.name}，开展${first ? "首次" : "周期"}维系`,
@@ -30987,9 +31741,15 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           pm: customerOwnerName(company),
           executorRole: customerResponsibilityRole(company),
           region: person.region,
-          due: addDays(baseDate, maintenanceConfig.cycles[person.level] || 30),
-          status: "pending",
-          level: person.level,
+          due,
+          status: cancellation && due < cancellation.today ? "overdue" : "pending",
+          level,
+          ...(cancellation ? {
+            createdAt: `${cancellation.today} 00:00:00`,
+            employmentStart: cancellation.renewal.employmentStart,
+            renewedFromTaskId: cancellation.sourceTask.id,
+            cycleDays,
+          } : {}),
           requirement:
             maintenanceConfig.requirements[person.level] ||
             "完成客户沟通并记录反馈与下一步行动。",
@@ -33453,6 +34213,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         ["projects.view", "projects", "查看项目列表与详情"],
         ["projects.create", "projects", "创建项目"],
         ["projects.edit", "projects", "按项目阶段编辑项目"],
+        ["projects.payment-record", "projects", "登记项目回款"],
         ["projects.delete", "projects", "删除项目（仅 admin）"],
         ["packages.view", "packages", "查看采购包"],
         ["packages.manage", "packages", "维护采购包（新增/编辑/停用/恢复）"],
@@ -33466,7 +34227,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         ["opportunities.support", "sales-supports", "处理本人方案支撑请求"],
         ["sales-targets.manage", "sales-targets", "维护有权层级成交金额目标"],
       ];
-      const FINANCE_OPERATIONS = ["dashboard.view", "projects.view"];
+      const FINANCE_OPERATIONS = ["dashboard.view", "projects.view", "projects.payment-record"];
       const FINANCE_ATTACHMENTS = ["attachment_view", "attachment_download"];
       const roleOperationPermissions = {
         财务: [...FINANCE_OPERATIONS],
@@ -35442,6 +36203,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
                   return openApprovalDetail(Number(button.dataset.id));
                 if (button.dataset.action === "approval-create")
                   return openApprovalCreate();
+                if (button.dataset.projectExpense)
+                  return openProjectExpenseApproval(button.dataset.projectExpense);
                 return genericAction(
                   button.dataset.action,
                   button.dataset.id,

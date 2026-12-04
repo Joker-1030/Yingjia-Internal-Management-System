@@ -4,6 +4,7 @@
   "name": "项目管理",
   "pages": [
     "projects",
+    "project-payments",
     "project-detail",
     "project-create",
     "project-edit",
@@ -13,6 +14,7 @@
   ],
   "pageStates": [
     "项目列表",
+    "财务项目回款登记",
     "列表筛选",
     "项目详情四 Tab",
     "项目创建",

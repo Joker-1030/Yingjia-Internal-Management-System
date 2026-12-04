@@ -82,15 +82,53 @@
         d.setUTCDate(d.getUTCDate() + Number(days));
         return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
       }
-      function ensureRegularTask(person, baseDate = DEMO_TODAY, first = false) {
+      function maintenanceBeijingTime(now = new Date()) {
+        return new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+        }).format(now).replace(",", "");
+      }
+
+      function regularTaskContact(task) {
+        return contacts.find((person) => person.company === task.company &&
+          (task.personId ? person.id === task.personId : person.name === task.person));
+      }
+
+      function pendingCancellationRenewal(task, person) {
+        const renewal = task.cancellationRenewal;
+        return task.status === "cancelled" && renewal && !renewal.processed &&
+          task.personId === person.id && task.company === person.company &&
+          renewal.employmentStart === (person.effectiveDate || person.createdAt || "");
+      }
+
+      function applyDueCancellationRenewals(today = datePart(maintenanceBeijingTime())) {
+        for (const task of tasks) {
+          const renewal = task.cancellationRenewal;
+          if (!renewal || renewal.processed || renewal.startDate > today) continue;
+          const person = regularTaskContact(task);
+          const company = person && customers.find((item) => item.name === person.company);
+          if (!person || !pendingCancellationRenewal(task, person) || !company ||
+              String(company.id) !== renewal.companyId || !contactIsActive(person) ||
+              !responsibilityReceiverIsValid(company, regionForCompany(company), customerOwnerName(company))) {
+            renewal.processed = true;
+            continue;
+          }
+          ensureRegularTask(person, renewal.startDate, false, { sourceTask: task, renewal, today });
+          renewal.processed = true;
+        }
+      }
+
+      function ensureRegularTask(person, baseDate = DEMO_TODAY, first = false, cancellation = null) {
         const company = customers.find((item) => item.name === person.company);
-        if (!company) return false;
+        if (!company || (!cancellation && tasks.some((task) => pendingCancellationRenewal(task, person)))) return false;
         const duplicate = tasks.some(
           (t) =>
             (t.personId ? t.personId === person.id : t.person === person.name) &&
             t.company === person.company &&
             t.type === "常规维系" &&
-            !["done", "cancelled"].includes(t.status),
+            (cancellation ? ["pending", "overdue", "paused"].includes(t.status) &&
+              (!t.employmentStart || t.employmentStart === cancellation.renewal.employmentStart) :
+              !["done", "cancelled"].includes(t.status)),
         );
         if (duplicate) return false;
         const theme = ensureTaskTheme({
@@ -99,10 +137,14 @@
           name: "关键人定期维系计划",
           source: "system",
         });
+        const parentTaskCode = cancellation?.sourceTask.parentTaskCode || theme.code;
+        const level = cancellation?.renewal.level || person.level;
+        const cycleDays = cancellation?.renewal.cycleDays || maintenanceConfig.cycles[level] || 30;
+        const due = addDays(baseDate, cycleDays);
         tasks.push({
-          id: Date.now() + Math.floor(Math.random() * 1000),
-          parentTaskCode: theme.code,
-          executionCode: nextTaskExecutionCode(theme.code),
+          id: cancellation ? Math.max(0, Date.now(), ...tasks.map((task) => Number(task.id) || 0)) + 1 : Date.now() + Math.floor(Math.random() * 1000),
+          parentTaskCode,
+          executionCode: nextTaskExecutionCode(parentTaskCode),
           source: "system",
           type: "常规维系",
           title: `联系${person.name}，开展${first ? "首次" : "周期"}维系`,
@@ -112,9 +154,15 @@
           pm: customerOwnerName(company),
           executorRole: customerResponsibilityRole(company),
           region: person.region,
-          due: addDays(baseDate, maintenanceConfig.cycles[person.level] || 30),
-          status: "pending",
-          level: person.level,
+          due,
+          status: cancellation && due < cancellation.today ? "overdue" : "pending",
+          level,
+          ...(cancellation ? {
+            createdAt: `${cancellation.today} 00:00:00`,
+            employmentStart: cancellation.renewal.employmentStart,
+            renewedFromTaskId: cancellation.sourceTask.id,
+            cycleDays,
+          } : {}),
           requirement:
             maintenanceConfig.requirements[person.level] ||
             "完成客户沟通并记录反馈与下一步行动。",

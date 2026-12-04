@@ -277,6 +277,7 @@
         ["projects.view", "projects", "查看项目列表与详情"],
         ["projects.create", "projects", "创建项目"],
         ["projects.edit", "projects", "按项目阶段编辑项目"],
+        ["projects.payment-record", "projects", "登记项目回款"],
         ["projects.delete", "projects", "删除项目（仅 admin）"],
         ["packages.view", "packages", "查看采购包"],
         ["packages.manage", "packages", "维护采购包（新增/编辑/停用/恢复）"],
@@ -290,7 +291,7 @@
         ["opportunities.support", "sales-supports", "处理本人方案支撑请求"],
         ["sales-targets.manage", "sales-targets", "维护有权层级成交金额目标"],
       ];
-      const FINANCE_OPERATIONS = ["dashboard.view", "projects.view"];
+      const FINANCE_OPERATIONS = ["dashboard.view", "projects.view", "projects.payment-record"];
       const FINANCE_ATTACHMENTS = ["attachment_view", "attachment_download"];
       const roleOperationPermissions = {
         财务: [...FINANCE_OPERATIONS],

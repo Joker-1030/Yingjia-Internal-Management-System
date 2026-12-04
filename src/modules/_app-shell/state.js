@@ -14,6 +14,7 @@
           title: "项目管理",
           items: [
             { id: "projects", icon: "▤", label: "项目列表" },
+            { id: "project-payments", icon: "¥", label: "项目回款登记" },
             { id: "frameworks", icon: "▥", label: "框架管理" },
             { id: "packages", icon: "▥", label: "采购包管理" },
             { id: "platform-companies", icon: "▧", label: "平台公司管理" },

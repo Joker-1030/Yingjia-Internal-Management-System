@@ -146,6 +146,71 @@
         return employee ? wecomBindings.find((binding) => binding.employeeCode === employee.code) : null;
       }
 
+      const projectExpenseCategories = ["差旅费", "住宿费", "交通费", "茶歇/物料", "红包", "其他"];
+      function projectExpenseEligible(project) {
+        return Boolean(project && !isProjectDeleted(project) &&
+          projectAmountConfirmationComplete(project) &&
+          ["已交付", "已完成", "已中止"].includes(project.stage) &&
+          projectIsVisibleToCurrentUser(project) && projectOperableByCurrentUser(project));
+      }
+      function projectExpenseItemHtml(index = 0) {
+        return `<div class="expense-item-row" data-expense-row><select class="input" data-expense-category required><option value="">请选择费用类别</option>${projectExpenseCategories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("")}</select><div class="expense-amount-field"><input class="input" data-expense-amount type="number" min="0.01" step="0.01" placeholder="填写金额" required><span class="expense-amount-unit">元</span></div><label class="btn expense-file-picker"><input data-expense-files type="file" multiple hidden>上传发票</label><span class="list-sub expense-file-names" data-expense-file-names>未上传</span>${index ? '<button class="link danger-link" type="button" data-remove-expense>删除</button>' : ""}</div>`;
+      }
+      function expenseFileSnapshot(file) {
+        return { name: file.name, size: file.size, type: file.type };
+      }
+      function expenseFileKey(file) {
+        return `${file.name}::${file.size}::${file.lastModified || 0}`;
+      }
+      function expenseFilesForRow(row) {
+        return Array.isArray(row._expenseFiles) ? row._expenseFiles : [];
+      }
+      function renderExpenseFileNames(row) {
+        const namesNode = row.querySelector("[data-expense-file-names]");
+        const files = expenseFilesForRow(row);
+        if (namesNode) namesNode.textContent = files.length ? files.map((file) => file.name).join("\n") : "未上传";
+      }
+      function expenseItemsHtml() {
+        return `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>费用明细</label><div class="expense-items" id="projectExpenseItems">${projectExpenseItemHtml()}</div><button class="btn" type="button" id="addProjectExpenseItem">增加费用类别</button><div class="list-sub" id="projectExpenseTotal">费用合计：0.00 元</div></div>`;
+      }
+      function bindProjectExpenseItems() {
+        const host = document.querySelector("#projectExpenseItems");
+        const add = document.querySelector("#addProjectExpenseItem");
+        if (!host || !add) return;
+        const refresh = () => {
+          const total = [...host.querySelectorAll("[data-expense-amount]")].reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+          const totalNode = document.querySelector("#projectExpenseTotal");
+          if (totalNode) totalNode.textContent = `费用合计：${total.toFixed(2)} 元`;
+        };
+        add.onclick = () => { host.insertAdjacentHTML("beforeend", projectExpenseItemHtml(host.querySelectorAll("[data-expense-row]").length)); bindProjectExpenseItems(); };
+        host.querySelectorAll("[data-remove-expense]").forEach((button) => button.onclick = () => { button.closest("[data-expense-row]")?.remove(); refresh(); });
+        host.querySelectorAll("[data-expense-amount]").forEach((input) => input.oninput = refresh);
+        host.querySelectorAll("[data-expense-files]").forEach((input) => input.onchange = () => {
+          const row = input.closest("[data-expense-row]");
+          if (!row) return;
+          const existing = expenseFilesForRow(row);
+          const merged = [...existing];
+          [...input.files].forEach((file) => {
+            if (!merged.some((item) => expenseFileKey(item) === expenseFileKey(file))) merged.push(file);
+          });
+          row._expenseFiles = merged;
+          if (typeof DataTransfer !== "undefined") {
+            const transfer = new DataTransfer();
+            merged.forEach((file) => transfer.items.add(file));
+            input.files = transfer.files;
+          }
+          renderExpenseFileNames(row);
+        });
+        refresh();
+      }
+      function collectProjectExpenseItems() {
+        return [...document.querySelectorAll("#projectExpenseItems [data-expense-row]")].map((row) => ({
+          category: row.querySelector("[data-expense-category]")?.value || "",
+          amount: Number(row.querySelector("[data-expense-amount]")?.value || 0),
+          invoiceFiles: expenseFilesForRow(row).map(expenseFileSnapshot),
+        }));
+      }
+
       function getApprovalTemplates() {
         const activeContacts = contacts.filter((item) => contactIsActive(item));
         const activeTasks = tasks.filter((item) => !["done", "cancelled"].includes(item.status));
@@ -155,6 +220,7 @@
           : [];
         const pms = employees.filter((item) => item.role === "PM" && item.status === "在职");
         const people = employees.filter((item) => item.status === "在职" && item.role !== "系统管理员");
+        const expenseEligibleProjects = projects.filter((item) => projectExpenseEligible(item));
         return [
           {
             key: "project-expense",
@@ -162,10 +228,9 @@
             approver: "刘庆俊",
             ccUsers: ["陈少安"],
             fields: [
-              { key: "projectId", label: "关联项目", type: "select", required: true, options: projects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
-              { key: "expenseType", label: "费用类型", type: "select", required: true, options: ["差旅费", "住宿费", "交通费", "茶歇/物料", "其他"].map((value) => ({ value, label: value })) },
-              { key: "amount", label: "申请金额（元）", type: "number", required: true, min: "0", step: "0.01" },
-              { key: "reason", label: "费用说明", type: "textarea", required: true, minLength: 5, maxLength: 500 },
+              { key: "projectId", label: "关联项目", type: "select", required: true, options: expenseEligibleProjects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
+              { key: "expenseItems", label: "费用明细", type: "expense-items", required: true },
+              { key: "reason", label: "费用说明", type: "textarea", required: false, maxLength: 500 },
             ],
           },
           {
@@ -226,7 +291,7 @@
             label: "维系任务取消",
             approver: "刘庆俊",
             fields: [
-              { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
+              { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.filter(canSubmitMaintenanceCancellation).map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
               { key: "reason", label: "取消原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
             ],
           },
@@ -267,7 +332,30 @@
         ];
       }
 
+      function canSubmitMaintenanceCancellation(task) {
+        return taskCanRequestChange(task) && !approvals.some((approval) =>
+          (approval.templateKey === "maintenance-cancel" || approval.changeType === "取消") &&
+          String(approval.targetId ?? approval.targetTaskId) === String(task.id) &&
+          ["pending", "paused_invalid_handler", "processing_failed"].includes(approval.status));
+      }
+
       function submitBusinessApproval({ templateKey, title, formData, reason, targetObject = "", targetKind = "", targetId = null, extra = {} }) {
+        if (templateKey === "maintenance-cancel") {
+          const task = tasks.find((item) => String(item.id) === String(formData.taskId));
+          reason = String(formData.reason || "").trim();
+          if (!task || (targetId != null && String(targetId) !== String(task.id)) || !canSubmitMaintenanceCancellation(task))
+            return toast("当前任务不可申请取消，或已有取消申请");
+          if (reason.length < 5 || reason.length > 500) return toast("取消原因须为 5-500 字");
+          const person = regularTaskContact(task);
+          if (task.type === "常规维系" && (!person || !contactIsActive(person))) return toast("关键人或任职已失效");
+          targetKind = "task";
+          targetId = task.id;
+          formData = { taskId: String(task.id), reason };
+          extra = { ...extra, cancellationTarget: {
+            owner: task.pm, company: task.company, personId: person?.id ?? task.personId,
+            employmentStart: person?.effectiveDate || person?.createdAt || "",
+          } };
+        }
         if (templateKey === "city-handover" && !extra.targetCityIds) {
           const values = Array.isArray(formData.cityIds) ? formData.cityIds : String(formData.cityIds || "").split(",");
           const ids = [...new Set(values.filter(Boolean).map(Number))];
@@ -278,6 +366,16 @@
             plannedEffectiveDate: formData.plannedEffectiveDate, reason,
             impactSnapshot: cityHandoverImpact(ids),
           });
+        }
+        if (templateKey === "project-expense") {
+          const project = projectById(formData?.projectId || targetId);
+          if (!project || !projectExpenseEligible(project) || !Array.isArray(formData?.expenseItems) || !formData.expenseItems.length || formData.expenseItems.some((item) => !item.category || !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0)) return toast("项目金额尚未确认，或费用明细不完整");
+          targetKind = "project";
+          targetId = project.id;
+          formData = {
+            ...formData,
+            finalSettlementAmount: wanMoneyInput(projectFinalSettlementAmount(project)),
+          };
         }
         if (templateKey === "project-settlement") {
           const project = projectById(targetId);
@@ -323,6 +421,58 @@
         renderNav();
         renderPage();
         toast("已提交企业微信审批，业务状态将在审批通过后生效");
+        return true;
+      }
+
+      function syncWecomMaintenanceCancellation({ code, status, operator, time, comment = "", effectiveTime = maintenanceBeijingTime() }) {
+        const approval = approvals.find((item) => item.code === code && item.templateKey === "maintenance-cancel");
+        if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
+        if (approval.effectiveAt) return status === "approved";
+        if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status;
+        approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
+        Object.assign(approval, { status, currentAssignees: [], decidedBy: operator,
+          decidedAt: time, updatedAt: time, decisionComment: comment });
+        if (operator) approval.handledBy = [...new Set([...(approval.handledBy || []), operator])];
+        return status === "approved" ? applyApprovedMaintenanceCancellation(approval, effectiveTime) : true;
+      }
+
+      function applyApprovedMaintenanceCancellation(approval, effectiveTime = maintenanceBeijingTime()) {
+        if (approval.effectiveAt) return true;
+        const task = tasks.find((item) => item.id === (approval.targetId ?? approval.targetTaskId));
+        const person = task && regularTaskContact(task);
+        const snapshot = approval.cancellationTarget;
+        const company = person && customers.find((item) => item.name === person.company);
+        const employmentStart = person?.effectiveDate || person?.createdAt || "";
+        const regular = task?.type === "常规维系";
+        if (!task || !["pending", "overdue"].includes(task.status) ||
+            (snapshot && (task.pm !== snapshot.owner || task.company !== snapshot.company ||
+              (person?.id ?? task.personId) !== snapshot.personId || employmentStart !== snapshot.employmentStart)) ||
+            (regular && (!company || !contactIsActive(person) || customerOwnerName(company) !== task.pm ||
+              !responsibilityReceiverIsValid(company, regionForCompany(company), task.pm)))) {
+          recordApprovalBusinessFailure(approval, "任务状态、任职或执行人已变化，取消未生效", "审批已通过，取消回写失败");
+          return false;
+        }
+        const effectiveDate = datePart(effectiveTime);
+        const wasOverdue = task.status === "overdue" || task.due < effectiveDate;
+        if (wasOverdue) {
+          task.everOverdue = true;
+          task.firstOverdueAt ||= addDays(task.due, 1);
+        }
+        Object.assign(task, {
+          statusBeforeCancellation: wasOverdue ? "overdue" : task.status,
+          status: "cancelled", closedAt: effectiveTime, updatedAt: effectiveTime,
+          closedBy: approval.decidedBy, closeReason: approval.reason,
+          cancellationSource: "manual", cancellationApprovalCode: approval.code,
+        });
+        if (regular) {
+          task.personId = person.id;
+          task.cancellationRenewal = {
+            companyId: String(company.id), employmentStart, startDate: addDays(effectiveDate, 1),
+            level: person.level, cycleDays: maintenanceConfig.cycles[person.level] || 30,
+          };
+        }
+        approval.effectiveAt = effectiveTime;
+        approval.status = "approved";
         return true;
       }
 
@@ -387,7 +537,7 @@
           .forEach((approval) => applyApprovedCityHandover(approval, businessDate));
       }
 
-      function openApprovalCreate() {
+      function openApprovalCreate({ initialTemplateKey = "", initialProjectId = "" } = {}) {
         if (!currentUser) return toast("请先登录后发起审批");
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
@@ -401,8 +551,10 @@
           const template = templateByKey(templateKey);
           return template.fields.map((field) => {
             const required = field.required ? '<span class="required-marker" aria-hidden="true">*</span>' : "";
+            if (field.type === "expense-items") return expenseItemsHtml();
             if (field.type === "select") {
-              return `<div class="form-group"><label class="form-label">${required}${escapeHtml(field.label)}</label><select class="input" data-approval-field="${field.key}"${field.multiple ? " multiple size=4" : ""}${field.required ? " required" : ""}>${field.multiple ? "" : `<option value=\"\">请选择${escapeHtml(field.label)}</option>`}${field.options.map((option) => `<option value="${escapeHtml(String(option.value))}">${escapeHtml(option.label)}</option>`).join("")}</select></div>`;
+              const fieldClass = field.key === "projectId" ? "form-group full approval-project-field" : "form-group";
+              return `<div class="${fieldClass}"><label class="form-label">${required}${escapeHtml(field.label)}</label><select class="input" data-approval-field="${field.key}"${field.multiple ? " multiple size=4" : ""}${field.required ? " required" : ""}>${field.multiple ? "" : `<option value=\"\">请选择${escapeHtml(field.label)}</option>`}${field.options.map((option) => `<option value="${escapeHtml(String(option.value))}">${escapeHtml(option.label)}</option>`).join("")}</select></div>`;
             }
             if (field.type === "textarea") {
               return `<div class="form-group full"><label class="form-label">${required}${escapeHtml(field.label)}</label><textarea class="input" data-approval-field="${field.key}"${field.required ? " required" : ""}${field.minLength ? ` minlength="${field.minLength}"` : ""}${field.maxLength ? ` maxlength="${field.maxLength}"` : ""} placeholder="填写${escapeHtml(field.label)}"></textarea></div>`;
@@ -411,7 +563,7 @@
           }).join("");
         };
         openModal(
-          `<div class="modal-head"><div class="modal-title">发起审批</div><button class="icon-btn close" data-close>×</button></div><form id="approvalCreateForm"><div class="modal-body"><div class="detail-grid"><div class="detail-item"><label>申请人</label><div>${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</div></div><div class="detail-item"><label>企业微信</label><div>${escapeHtml(wecom?.name || binding.wecomId)} · ${escapeHtml(wecom?.department || "—")}</div></div></div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批事项</label><select class="input" id="approvalCreateType" required>${approvalTemplates.map((template) => `<option value="${template.key}">${escapeHtml(template.label)}</option>`).join("")}</select></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批标题</label><input class="input" id="approvalCreateTitle" maxlength="100" placeholder="填写审批标题" required></div></div><div id="approvalCreateFields" class="form-grid">${renderTemplateFields(approvalTemplates[0].key)}</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
+          `<div class="modal-head"><div class="modal-title">发起审批</div><button class="icon-btn close" data-close>×</button></div><form id="approvalCreateForm"><div class="modal-body"><div class="detail-grid"><div class="detail-item"><label>申请人</label><div>${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</div></div><div class="detail-item"><label>企业微信</label><div>${escapeHtml(wecom?.name || binding.wecomId)} · ${escapeHtml(wecom?.department || "—")}</div></div></div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批事项</label><select class="input" id="approvalCreateType" required>${approvalTemplates.map((template) => `<option value="${template.key}"${template.key === initialTemplateKey ? " selected" : ""}>${escapeHtml(template.label)}</option>`).join("")}</select></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批标题</label><input class="input" id="approvalCreateTitle" maxlength="100" placeholder="填写审批标题" required></div></div><div id="approvalCreateFields" class="form-grid">${renderTemplateFields(approvalTemplates[0].key)}</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
         );
         const refreshCityRecipients = () => {
           const citySelect = document.querySelector('[data-approval-field="cityIds"]');
@@ -445,15 +597,32 @@
         $("#approvalCreateType").onchange = (event) => {
           $("#approvalCreateFields").innerHTML = renderTemplateFields(event.target.value);
           refreshTemplateState();
+          bindProjectExpenseItems();
         };
         refreshTemplateState();
+        if (initialTemplateKey === "project-expense" && initialProjectId) {
+          const projectSelect = document.querySelector('[data-approval-field="projectId"]');
+          if (projectSelect) projectSelect.value = String(initialProjectId);
+          const initialProject = projectById(initialProjectId);
+          const titleInput = document.querySelector("#approvalCreateTitle");
+          if (initialProject && titleInput) titleInput.value = `项目报销申请 · ${initialProject.name}`;
+        }
+        bindProjectExpenseItems();
         $("#approvalCreateForm").onsubmit = (event) => {
           event.preventDefault();
           const title = $("#approvalCreateTitle").value.trim();
           const templateKey = $("#approvalCreateType").value;
           const template = templateByKey(templateKey);
           const formData = Object.fromEntries([...document.querySelectorAll("#approvalCreateFields [data-approval-field]")].map((field) => [field.dataset.approvalField, field.multiple ? [...field.selectedOptions].map((option) => option.value) : field.value.trim()]));
-          const missingField = template.fields.find((field) => field.required && (!formData[field.key] || (Array.isArray(formData[field.key]) && !formData[field.key].length)));
+          if (templateKey === "project-expense") {
+            const project = projectById(formData.projectId);
+            const expenseItems = collectProjectExpenseItems();
+            if (!project || !projectExpenseEligible(project)) return toast("请选择已确认最终金额的项目");
+            if (!expenseItems.length || expenseItems.some((item) => !item.category || !Number.isFinite(item.amount) || item.amount <= 0)) return toast("请填写至少一条完整的费用明细");
+            formData.expenseItems = expenseItems;
+            formData.totalAmount = expenseItems.reduce((sum, item) => sum + item.amount, 0).toFixed(2);
+          }
+          const missingField = template.fields.find((field) => field.required && field.type !== "expense-items" && (!formData[field.key] || (Array.isArray(formData[field.key]) && !formData[field.key].length)));
           if ((!title && templateKey !== "project-settlement") || missingField) return toast(`请填写${missingField ? missingField.label : "审批标题"}`);
           if (templateKey === "project-settlement") {
             const project = projectById(formData.projectId);
@@ -554,6 +723,8 @@
           attachments: "金额确认附件",
           customerId: "客户公司",
           expenseType: "费用类型",
+          expenseItems: "费用明细",
+          totalAmount: "费用合计（元）",
           amount: "金额（元）",
           payee: "收款方",
           contactId: "关键人",
@@ -569,7 +740,7 @@
           targetEmployee: "调整对象",
           period: "目标周期",
           changeCount: "调整项数",
-          reason: "申请原因",
+          reason: a.templateKey === "project-expense" ? "费用说明" : "申请原因",
         };
         const approvalFormDataHtml = a.formData && Object.keys(a.formData).length
           ? `<div class="section-title">申请内容</div><div class="detail-grid">${Object.entries(a.formData).map(([key, value]) => {
@@ -593,6 +764,9 @@
                 const task = tasks.find((item) => String(item.id) === String(value));
                 displayValue = task ? `${task.executionCode || `#${task.id}`} · ${task.title}` : displayValue;
               }
+              if (key === "expenseItems" && Array.isArray(value)) {
+                displayValue = value.map((item) => `${item.category} ${Number(item.amount).toFixed(2)} 元${item.invoiceFiles?.length ? `（${item.invoiceFiles.map((file) => file.name).join("、")}）` : ""}`).join("；");
+              }
               if (key === "cityIds") {
                 const ids = Array.isArray(value) ? value : String(value).split(",");
                 displayValue = ids.map((cityId) => cityOwners.find((item) => String(item.id) === String(cityId))?.city || cityId).join("、");
@@ -601,7 +775,7 @@
             }).join("")}</div>`
           : "";
         const approvalTimeline = approvalTimelineHtml(a);
-        const approvalReasonHtml = a.formData?.reason
+        const approvalReasonHtml = a.formData && Object.prototype.hasOwnProperty.call(a.formData, "reason")
           ? ""
           : `<div class="section-title">申请原因</div><p style="font-size:var(--font-size-body);line-height:var(--line-height-body)">${escapeHtml(a.reason || "—")}</p>`;
         openDrawer(
@@ -926,6 +1100,8 @@
         approval.businessError = "";
         if (approval.templateKey === "project-settlement") {
           applyApprovedProjectAmount(approval);
+        } else if (approval.templateKey === "maintenance-cancel" || (approval.changeType === "取消" && approval.targetTaskId)) {
+          applyApprovedMaintenanceCancellation(approval);
         } else {
           approval.status = "pending";
           approval.currentAssignees = [currentUser.name];
@@ -953,6 +1129,10 @@
         const a = approvals.find((x) => x.id === id);
         if (!a || !canActOnApproval(a))
           return toast("当前账号不是该流程的处理人");
+        if (a.templateKey === "maintenance-cancel") return syncWecomMaintenanceCancellation({
+          code: a.code, status: pass ? "approved" : "rejected", operator: currentUser.name,
+          time: maintenanceBeijingTime(), comment: a.decisionComment || "",
+        });
         if (a.templateKey === "project-settlement") return syncWecomProjectAmountResult({
           code: a.code, status: pass ? "approved" : "rejected", operator: currentUser.name,
           time: recordCreatedAt(), comment: a.decisionComment || "",
@@ -1239,10 +1419,7 @@
               "审批已通过，但任务已不满足暂停条件，已进入业务处理失败",
             );
           }
-          if (a.changeType === "取消") {
-            t.status = "cancelled";
-            t.closeReason = a.reason;
-          }
+          if (a.changeType === "取消" && !applyApprovedMaintenanceCancellation(a)) return;
           if (a.changeType === "延期") {
             t.originalDue = t.originalDue || t.due;
             t.due = a.changeDate;

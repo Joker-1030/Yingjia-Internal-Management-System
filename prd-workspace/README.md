@@ -1,6 +1,6 @@
 # PRD Workspace Reading Guide
 
-- 更新日期：2026-09-03
+- 更新日期：2026-12-08
 - 当前产品入口：`current/PRD.md`
 - 当前模块范围：M01-M13；P00/P01 为 Supporting Product Facts
 - 生命周期：Current PRD 持续演进，Approved Baseline 通过 Registry 和 Git Commit 定位
@@ -26,9 +26,10 @@
 | 范围 | Product Review | Engineering |
 | --- | --- | --- |
 | M02-M03、M06-M09、P00 | `REVIEWED` | `IN PROGRESS` |
-| M01、M04-M05、M10-M11、P01 | `NOT REVIEWED` | `NOT STARTED` |
-| M12 | `NOT REVIEWED` | `NOT STARTED` |
-| M13（2026-10-21新增） | `NOT REVIEWED` | `NOT STARTED` |
+| M01、M11 | `REVIEWED` | `IMPLEMENTING` |
+| M04、M10、M12、P01 | `NOT REVIEWED` | `NOT STARTED` |
+| M05 | `NOT REVIEWED` | `REMOVED / NOT STARTED`；编号保留，无独立能力 |
+| M13（2026-10-21新增） | `NOT REVIEWED` | `UNKNOWN`；正式工程状态尚未在本地状态登记中单独登记 |
 
 准确基线与证据见 `../docs/AI_IMPLEMENTATION_RESULTS/PRD-REVIEW-BASELINE-REGISTRY-001.md`。已评审不冻结 Current PRD；后续变化仍需分类并判断研发影响。
 

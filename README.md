@@ -12,13 +12,14 @@
 | 当前产品需求 | [`prd-workspace/current/PRD.md`](prd-workspace/current/PRD.md) |
 | 当前可点击 Demo | [`demo/prototype.html`](demo/prototype.html) |
 | 当前源码 | [`src/`](src/) |
+| 老师管理需求与 Demo 入口 | [`M13 培训老师管理`](prd-workspace/current/modules/M13-teacher-management.md)、[`M13 验收`](prd-workspace/current/acceptance/M13.md)、[`FLOW-18`](prd-workspace/current/user-flows/FLOW-18-M13-teacher-scheduling.md) |
 | 每类文件的用途 | [`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md#8-当前项目主要目录) 的“当前项目主要目录” |
 | 仍在形成中的需求 | Local Workspace 的 `docs/requirement-discussions/`（不是 Current Product Rule） |
 | 历史文件与恢复方式 | Local Workspace 的 `archive/`（GitHub 镜像不包含历史资料） |
 
 ## 研发 / 测试 Codex 读取说明
 
-研发和测试使用 Codex 开始任务前，请先阅读 [`docs/CODEX_READING_GUIDE.md`](docs/CODEX_READING_GUIDE.md)。该说明定义项目目录用途、Current PRD 读取顺序、代码与 Demo 的证据边界、测试依据和 GitHub 同步边界。
+研发和测试使用 Codex 开始任务前，请先阅读 [`prd-workspace/README.md`](prd-workspace/README.md)。该说明定义项目目录用途、Current PRD 读取顺序、代码与 Demo 的证据边界、测试依据和 GitHub 同步边界。
 
 最小读取顺序：
 
@@ -44,7 +45,7 @@ Current PRD 是当前产品事实来源。代码、Demo、测试结果和历史�
 
 | 模块 | 产品评审 | 研发状态 | 当前用途 |
 | --- | --- | --- | --- |
-| M01 工作台 | 未评审 | 未开始 | 产品规划 |
+| M01 工作台 | 已评审 | 研发中 | 当前研发依据 |
 | M02 客户经营 | 已评审 | 研发中 | 当前研发依据 |
 | M03 维系管理 | 已评审 | 研发中 | 当前研发依据 |
 | M04 审批中心 | 未评审 | 未开始 | 产品规划 |
@@ -54,8 +55,9 @@ Current PRD 是当前产品事实来源。代码、Demo、测试结果和历史�
 | M08 区域中心与地市配置 | 已评审 | 研发中 | 当前研发依据 |
 | M09 客户基础配置 | 已评审 | 研发中 | 当前研发依据 |
 | M10 数据导入 | 未评审 | 未开始 | 产品规划 |
-| M11 项目管理 | 未评审 | 未开始 | 产品规划 |
+| M11 项目管理 | 已评审 | 研发中 | 当前研发依据 |
 | M12 销售与商机管理 | 未评审 | 未开始 | 产品规划 |
+| M13 培训老师管理 | 未评审 | 未登记 | Current 产品源与 Working Demo |
 | P00 登录 | 已评审 | 研发中 | 当前研发依据 |
 | P01 消息中心 | 未评审 | 未开始 | 产品规划 |
 
@@ -75,6 +77,7 @@ Current PRD 是当前产品事实来源。代码、Demo、测试结果和历史�
 
 - 当前唯一 PRD 入口：[`prd-workspace/current/PRD.md`](prd-workspace/current/PRD.md)
 - 模块需求：[`prd-workspace/current/modules/`](prd-workspace/current/modules/)
+- 老师管理需求：[`M13 培训老师管理`](prd-workspace/current/modules/M13-teacher-management.md)；验收见 [`M13`](prd-workspace/current/acceptance/M13.md)，流程见 [`FLOW-18`](prd-workspace/current/user-flows/FLOW-18-M13-teacher-scheduling.md)
 - 验收口径：[`prd-workspace/current/acceptance/`](prd-workspace/current/acceptance/)
 - 产品决策：[`prd-workspace/decisions/`](prd-workspace/decisions/)
 
@@ -111,7 +114,7 @@ npm run check:prototype
 - Prototype 入口：[`src/prototype.html`](src/prototype.html)
 - 应用启动：[`src/app.js`](src/app.js)
 - 业务模块：[`src/modules/`](src/modules/)
-- 数据与样例状态：[`src/data/`](src/data/)
+- 数据与样例状态：[`src/data/`](src/data/)；老师管理 Demo 源码位于 [`src/modules/m13-teacher-management/`](src/modules/m13-teacher-management/)
 
 ## 当前目录
 

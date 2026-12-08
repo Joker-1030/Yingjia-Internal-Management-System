@@ -1,7 +1,7 @@
 # 英嘉科技内部管理系统项目总览
 
-- 更新日期：2026-09-07
-- 当前产品阶段：Current PRD 持续演进；M02-M03、M06-M09 与 P00 已完成产品评审并进入研发，M01、M04、M10-M12 与 P01 尚未评审且尚未开始研发；M05 独立能力已移除并保留编号；尚未正式生产发布
+- 更新日期：2026-12-08
+- 当前产品阶段：Current PRD 持续演进；M01、M02、M03、M06-M09、M11 与 P00 已完成产品评审并进入研发，M04、M10、M12、M13 与 P01 尚未评审；M13 的正式工程状态尚未在本地状态登记中单独登记；M05 独立能力已移除并保留编号；尚未正式生产发布
 - 当前产品事实入口：[`prd-workspace/current/PRD.md`](../prd-workspace/current/PRD.md)
 - 当前仓库用途：研发需求阅读、Prototype 演示与前端维护
 
@@ -9,9 +9,9 @@
 
 ## 1. 项目简介
 
-英嘉科技内部管理系统当前聚焦基础权限、客户管理、项目管理与销售商机管理，服务客户资产、关键人及任职、维系任务、审批、内部组织员工、角色权限、区域与地市责任、客户基础配置、数据导入、项目交付、销售指标、商机跟进和方案支撑等业务。本期为 PC Web；独立线索对象、合同管理、财务角色、回款、开票、成本、毛利、正式讲师管理、项目取消审批和项目经营分析不在本期范围内。
+英嘉科技内部管理系统当前聚焦基础权限、客户管理、项目管理、销售商机管理与培训老师管理，服务客户资产、关键人及任职、维系任务、审批、内部组织员工、角色权限、区域与地市责任、客户基础配置、数据导入、项目交付、销售指标、商机跟进、方案支撑、老师档案、合作渠道、教学方向和统一排期等业务。本期为 PC Web；独立线索对象、合同管理、回款、开票、成本、毛利、项目取消审批和项目经营分析不在本期范围内。
 
-项目当前采用 Current PRD 持续演进、模块评审与研发并行的管理方式。M01-M12 已形成模块化 PRD Source of Truth，配套 Acceptance、Decision、User Flow、Shared、Glossary 和 Product Boundary；可点击 Prototype 用于产品方案验证、交互演示和研发理解。
+项目当前采用 Current PRD 持续演进、模块评审与研发并行的管理方式。M01-M13 已形成模块化 PRD Source of Truth，配套 Acceptance、Decision、User Flow、Shared、Glossary 和 Product Boundary；可点击 Prototype 已包含 M13 老师管理相关页面和交互，用于产品方案验证、交互演示和研发理解。
 
 > 本仓库中的 Demo 是产品方案验证和交互演示，不是正式生产系统代码。
 
@@ -19,14 +19,14 @@
 
 ## 2. 当前项目状态
 
-截至 2026-08-31，仓库证据确认已经完成：
+截至 2026-12-08，仓库当前入口状态如下：
 
-- M01-M11 自 2026-08-27 起、M12 自 2026-09-01 起共同构成正式模块化需求入口。
-- 建立 M01-M12 Current Acceptance Criteria、Decision 索引与拆分记录、Current User Flow、Shared Product Facts、Glossary 和 Product Boundary。
+- M01-M13 共同构成正式模块化需求入口，P00/P01 作为 Supporting Product Facts 维护。
+- 建立 M01-M13 Current Acceptance Criteria、Decision 索引与拆分记录、Current User Flow、Shared Product Facts、Glossary 和 Product Boundary。
 - 建立可维护的模块化 Prototype Source、确定性构建、Artifact provenance 和 source/artifact drift check。
-- 建立可点击的 M01-M12 Prototype，并保持维护源与生成产物可校验；M12 已合入销售仪表盘、销售指标、商机列表/新建/详情、跟进和方案支撑的 Current 核心演示。
+- 建立可点击的 M01-M13 Prototype，并保持维护源与生成产物可校验；M12 已合入销售仪表盘、销售指标、商机列表/新建/详情、跟进和方案支撑的 Current 核心演示，M13 已包含老师管理、老师排期、授课复盘和老师推荐相关演示入口。
 
-“已完成上述治理与工程基础”不等于全项目已评审或系统已上线。当前模块状态为：M02-M03、M06-M09 与 P00 已完成产品评审并进入研发；M01、M04、M10、M11、M12 与 P01 尚未完成产品评审且研发未开始；M05 为`REMOVED / NOT REVIEWED / NOT STARTED`。模块已评审不冻结 Current PRD，后续产品变化仍需判断对在研 Task 的影响。
+“已完成上述治理与工程基础”不等于全项目已评审或系统已上线。当前模块状态为：M01、M02、M03、M06-M09、M11 与 P00 已完成产品评审并进入研发；M04、M10、M12、M13 与 P01 尚未完成产品评审；M13 的正式工程状态尚未在本地状态登记中单独登记；M05 为`REMOVED / NOT REVIEWED / NOT STARTED`。模块已评审不冻结 Current PRD，后续产品变化仍需判断对在研 Task 的影响。
 
 各模块的准确 Product Review Status、Engineering Status 与 Approved Baseline 证据统一登记在 Local Workspace 的 `docs/AI_IMPLEMENTATION_RESULTS/PRD-REVIEW-BASELINE-REGISTRY-001.md`；本页和仓库 README 仅提供阅读摘要，该内部证据文件不进入 GitHub Engineering Mirror。
 
@@ -35,7 +35,7 @@
 ```text
 prd-workspace/current/PRD.md
         ↓
-M01-M12 Module PRD
+M01-M13 Module PRD
         ↓
 Acceptance
         ↓
@@ -50,7 +50,7 @@ Glossary
 Product Boundary
 ```
 
-- **PRD**：`current/PRD.md` 是人类阅读入口，M01-M12 模块文件描述当前正式产品需求、页面、字段、权限、状态、规则和边界。
+- **PRD**：`current/PRD.md` 是人类阅读入口，M01-M13 模块文件描述当前正式产品需求、页面、字段、权限、状态、规则和边界。
 - **Acceptance**：`current/acceptance/` 保存稳定、可独立验证的验收条件，不由 Demo 行为替代。
 - **Decision**：`decisions/` 与索引保存产品负责人已确认的决策、原因、替代关系和规则演进。
 - **User Flow**：`current/user-flows/` 表达关键业务流程及其 Current、Historical 或 Replaced 状态。
@@ -88,6 +88,7 @@ Product Boundary
 | [M10 数据导入](../prd-workspace/current/modules/M10-import.md) | 通过模板、预校验、确认和报告完成受控批量录入 | 模板、文件、批次、预校验结果、错误/重复行、结果报告 | 下载模板、上传、预校验、确认导入、查看结果 | 写入时复用 M02/M08/M09 当前规则，不覆盖既有责任或任职事实 |
 | [M11 项目管理](../prd-workspace/current/modules/M11-project-management.md) | 管理培训与 AI 软件项目的立项、执行、交付、资料、评价、商业配置和责任历史 | 项目、项目责任、商业快照、采购包、平台公司、项目人员、项目资料、满意度 | 项目创建、开始、交付、完成或取消，维护资料与评价，并随地区责任交接迁移项目责任 | 消费 M02/M06/M08 客户与责任事实，向 M01/M10/P01 输出项目待办、导入和提醒约束 |
 | [M12 销售与商机管理](../prd-workspace/current/modules/M12-sales-opportunity.md) | 管理商机数量指标、销售仪表盘、商机推进、跟进和方案支撑；线索复用商机早期阶段 | 销售指标版本、商机、阶段记录、跟进记录、方案支撑请求 | 指标分配与调整、商机创建/编辑/推进、改派、跟进和支撑响应交付 | 消费 M02/M06/M08/M09 的客户、角色与销售责任事实；指标调整直接生效，P01 发送跟进/支撑消息；不包含合同和财务 |
+| [M13 培训老师管理](../prd-workspace/current/modules/M13-teacher-management.md) | 维护内部/外部老师档案、教学方向、合作渠道和统一排期，为 M11 项目选师提供候选 | 老师档案、教学方向、合作渠道、课酬、资料附件、人工不可用日期、项目占用、授课复盘、老师推荐 | 建档维护、方向和资料维护、人工不可用登记、日历/甘特图排期、授课复盘和老师推荐 | 消费 M06 员工/角色关联及 M11 项目占用；向 M11 提供选师与排期约束，向 M12/P01 提供老师推荐和待办联动；不包含课酬结算或机构管理 |
 
 P00 登录与 P01 消息中心是 Supporting capabilities；完整入口见 Current PRD 的产品地图和 User Flow Index。
 
@@ -103,7 +104,7 @@ P00 登录与 P01 消息中心是 Supporting capabilities；完整入口见 Curr
 - Current Prototype / Current Demo：当前 Canonical Git 状态中由 `src/` 正式构建出的上述 Demo，不使用复制文件维护版本
 - Demo Revision：只为有意义的日期或阶段性变化记录，不要求每次修改增加版本号
 - Demo Baseline：仅通过明确登记的正式展示/验收 Git Commit 定位；当前治理证据未建立符合该条件的 Demo Baseline
-- 当前项目级 Product Alignment：`ALIGNED（本次审计与修复声明范围）`；已按 Product Owner 逐项确认结论完成 M01-M12/P00/P01 的 PRD ↔ Demo 差异修复。员工停用涉及暂停任务时的暂停状态继承仍为 `PRODUCT DEFINITION GAP`，Demo 保留阻止该停用操作的保护；此结论不代表未纳入 Demo 的生产后端行为已完成或通过验证。审计结果见 Local Workspace 的 `docs/AI_IMPLEMENTATION_RESULTS/PRD-DEMO-BIDIRECTIONAL-AUDIT-001.md`
+- 最近一次全项目 PRD ↔ Demo 对齐审计覆盖 M01-M12/P00/P01；员工停用涉及暂停任务时的暂停状态继承仍为 `PRODUCT DEFINITION GAP`，Demo 保留阻止该停用操作的保护。M13 有独立的 Current PRD、Acceptance、Flow 和 Working Demo Source，本页不把历史审计结论扩大到 M13，也不把 Demo 状态视为正式产品评审或工程交付。审计结果见 Local Workspace 的 `docs/AI_IMPLEMENTATION_RESULTS/PRD-DEMO-BIDIRECTIONAL-AUDIT-001.md`
 
 Prototype 用于展示角色入口、页面结构、主要控件、典型状态、关键交互和代表性校验。它可以使用内存状态和 Mock 数据，不模拟正式数据库、服务端并发、会话、真实上传扫描或完整生产架构。
 

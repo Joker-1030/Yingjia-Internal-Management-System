@@ -6270,6 +6270,89 @@
     align-items: center;
   }
 }
+
+/* M11 amount confirmation keeps the original project context above the two amount columns. */
+.modal:has(#projectAmountConfirmationForm) {
+  width: min(980px, 94vw);
+}
+.project-amount-confirmation-body {
+  display: grid;
+  gap: var(--space-5);
+}
+.project-amount-confirmation-context,
+.project-amount-confirmation-panel {
+  min-width: 0;
+}
+.project-amount-confirmation-context .section-title,
+.project-amount-confirmation-panel .section-title {
+  margin-top: 0;
+}
+.project-amount-confirmation-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface-secondary);
+}
+.project-amount-confirmation-info-item {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.project-amount-confirmation-info-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+.project-amount-confirmation-info-item strong {
+  overflow-wrap: anywhere;
+}
+.project-amount-confirmation-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.project-amount-confirmation-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+}
+.project-amount-confirmation-panel .form-group {
+  margin-bottom: 0;
+}
+.project-amount-confirmation-field {
+  display: grid;
+  gap: var(--space-1);
+}
+.project-amount-confirmation-value {
+  font-size: var(--font-size-subsection);
+  font-weight: 600;
+  line-height: var(--line-height-subsection);
+  font-variant-numeric: tabular-nums;
+}
+.project-amount-confirmation-field.is-calculated {
+  padding: var(--space-4);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-secondary);
+}
+.project-amount-confirmation-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-secondary);
+}
+@media (max-width: 760px) {
+  .project-amount-confirmation-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-amount-confirmation-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
     </style>
   </head>
   <body>
@@ -8220,6 +8303,12 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         {"id":"T007","cooperationType":"非独家","name":"王助教","type":"外部","directions":["TD07"],"intro":"服务礼仪课程及课堂辅助。","gender":"男","birthDate":"1994-02-19","education":"本科","phone":"13800001007","email":"","wechat":"","status":"启用","channels":[{"id":"CH09","kind":"agency","agencyName":"知行学苑","contact":"李老师","phone":"13800002003","wechat":"","email":"","roleFees":{"主讲":{"reference":{"fee":null,"untaxedFee":null,"taxRate":null}},"辅训":{"reference":{"fee":900,"taxRate":6,"untaxedFee":849.06}},"助教":{"reference":{"fee":600,"taxRate":6,"untaxedFee":566.04}}}}],"resumes":[],"unavailable":[],"version":1,"teachingTypes":["辅训","助教"],"residenceProvince":"浙江","residenceCity":"杭州","materials":[{"id":"AG-T007","category":"合作协议","name":"王助教合作协议.pdf","type":"application/pdf","size":612,"sample":true,"addedBy":"韩雪"}]},
         {"id":"T008","cooperationType":"","name":"刘助教","type":"外部","directions":["TD01"],"intro":"数据分析实践辅导。","gender":"","birthDate":"","education":"本科","phone":"13800001008","email":"","wechat":"","status":"停用","channels":[{"id":"CH10","kind":"personal","roleFees":{"主讲":{"reference":{"fee":null,"untaxedFee":null,"taxRate":null}},"辅训":{"reference":{"fee":0,"taxRate":0,"untaxedFee":0.0}},"助教":{"reference":{"fee":600,"taxRate":0,"untaxedFee":600.0}}}}],"resumes":[],"unavailable":[],"version":1,"teachingTypes":["辅训","助教"],"residenceProvince":"江苏","residenceCity":"南京","materials":[]},
         {"id":"T009","employeeCode":"YJ021","name":"张伟","type":"内部","directions":["TD03","TD04"],"intro":"企业数字化与AI应用课程，结合实践开展教学。","gender":"男","birthDate":"1987-06-12","education":"硕士","phone":"","email":"zhangwei@teacher.example","wechat":"zhangwei_teaching","status":"启用","channels":[],"resumes":[],"unavailable":[{"id":"U002","reason":"个人事务安排","start":"2026-11-18","end":"2026-11-19","createdBy":"YJ021"}],"version":1,"teachingTypes":["主讲","辅训","助教"],"residenceProvince":"山东","residenceCity":"济南","roleFees":{"主讲":{"standard":{"fee":3000,"taxRate":6,"untaxedFee":2830.19},"settlement":{"fee":1500}},"辅训":{"standard":{"fee":1800,"taxRate":6,"untaxedFee":1698.11},"settlement":{"fee":900}},"助教":{"standard":{"fee":800,"taxRate":6,"untaxedFee":754.72},"settlement":{"fee":400}}},"materials":[]},
+        {"id":"T010","cooperationType":"独家","name":"陈讲师","type":"外部","directions":["TD02","TD04"],"intro":"聚焦管理沟通、AI办公与团队协作。","gender":"女","birthDate":"1984-08-22","education":"硕士","phone":"13800001010","email":"chen@teacher.example","wechat":"chen_teacher","status":"启用","channels":[{"id":"CH11","kind":"personal","roleFees":{"主讲":{"reference":{"fee":4000,"taxRate":6,"untaxedFee":3773.58}},"辅训":{"reference":{"fee":1400,"taxRate":6,"untaxedFee":1320.75}},"助教":{"reference":{"fee":null,"untaxedFee":null,"taxRate":null}}}}],"resumes":[],"unavailable":[],"version":1,"teachingTypes":["主讲","辅训"],"residenceProvince":"山东","residenceCity":"济南","materials":[{"id":"AG-T010","category":"合作协议","name":"陈讲师合作协议.pdf","type":"application/pdf","size":612,"sample":true,"addedBy":"韩雪"}]},
+        {"id":"T011","cooperationType":"非独家","name":"刘老师","type":"外部","directions":["TD01","TD05"],"intro":"擅长战略解码、组织协同和企业文化建设。","gender":"男","birthDate":"1985-04-11","education":"本科","phone":"13800001011","email":"liu@teacher.example","wechat":"liu_teacher","status":"启用","channels":[{"id":"CH12","kind":"agency","agencyName":"远见教育","contact":"许老师","phone":"13800002011","wechat":"yuanjian_xu","email":"xu@yuanjian.example","roleFees":{"主讲":{"reference":{"fee":4200,"taxRate":0,"untaxedFee":4200}},"辅训":{"reference":{"fee":1300,"taxRate":6,"untaxedFee":1226.42}},"助教":{"reference":{"fee":null,"untaxedFee":null,"taxRate":null}}}}],"resumes":[{"id":"CV010","name":"刘老师简历.pdf","type":"application/pdf","size":612,"addedBy":"韩雪"}],"unavailable":[],"version":1,"teachingTypes":["主讲"],"residenceProvince":"北京","residenceCity":"北京","materials":[{"id":"AG-T011","category":"合作协议","name":"刘老师合作协议.pdf","type":"application/pdf","size":612,"sample":true,"addedBy":"韩雪"}]},
+        {"id":"T012","cooperationType":"独家","name":"周老师","type":"外部","directions":["TD03","TD04"],"intro":"专注数字化转型、数据分析和AI工具落地。","gender":"女","birthDate":"1989-12-07","education":"硕士","phone":"13800001012","email":"zhou@teacher.example","wechat":"zhou_ai","status":"启用","channels":[{"id":"CH13","kind":"agency","agencyName":"数智课堂","contact":"郭老师","phone":"13800002012","wechat":"shuzhi_guo","email":"guo@shuzhi.example","roleFees":{"主讲":{"reference":{"fee":4600,"taxRate":6,"untaxedFee":4339.62}},"辅训":{"reference":{"fee":1500,"taxRate":6,"untaxedFee":1415.09}},"助教":{"reference":{"fee":700,"taxRate":6,"untaxedFee":660.38}}}}],"resumes":[],"unavailable":[{"id":"U010","reason":"客户项目排期","start":"2026-12-20","end":"2026-12-21","createdBy":"YJ023"}],"version":1,"teachingTypes":["主讲","辅训","助教"],"residenceProvince":"山东","residenceCity":"青岛","materials":[{"id":"AG-T012","category":"合作协议","name":"周老师合作协议.pdf","type":"application/pdf","size":612,"sample":true,"addedBy":"韩雪"}]},
+        {"id":"T013","cooperationType":"非独家","name":"许老师","type":"外部","directions":["TD05","TD07"],"intro":"企业文化、党建共建和团队活动课程辅导。","gender":"男","birthDate":"1991-02-14","education":"本科","phone":"13800001013","email":"xu@teacher.example","wechat":"xu_support","status":"启用","channels":[{"id":"CH14","kind":"personal","roleFees":{"主讲":{"reference":{"fee":null,"untaxedFee":null,"taxRate":null}},"辅训":{"reference":{"fee":1100,"taxRate":6,"untaxedFee":1037.74}},"助教":{"reference":{"fee":650,"taxRate":6,"untaxedFee":613.21}}}}],"resumes":[],"unavailable":[],"version":1,"teachingTypes":["辅训","助教"],"residenceProvince":"广东","residenceCity":"深圳","materials":[]},
+        {"id":"T014","cooperationType":"非独家","name":"吴老师","type":"外部","directions":["TD04","TD06"],"intro":"AI应用场景设计和创新实践工作坊讲师。","gender":"女","birthDate":"1987-10-26","education":"硕士","phone":"13800001014","email":"wu@teacher.example","wechat":"wu_workshop","status":"启用","channels":[{"id":"CH15","kind":"agency","agencyName":"创见咨询","contact":"高老师","phone":"13800002014","wechat":"chuangjian_gao","email":"gao@chuangjian.example","roleFees":{"主讲":{"reference":{"fee":3900,"taxRate":6,"untaxedFee":3679.25}},"辅训":{"reference":{"fee":1200,"taxRate":6,"untaxedFee":1132.08}},"助教":{"reference":{"fee":null,"untaxedFee":null,"taxRate":null}}}}],"resumes":[],"unavailable":[],"version":1,"teachingTypes":["主讲","辅训"],"residenceProvince":"四川","residenceCity":"成都","materials":[{"id":"AG-T014","category":"合作协议","name":"吴老师合作协议.pdf","type":"application/pdf","size":612,"sample":true,"addedBy":"韩雪"}]},
+        {"id":"T015","cooperationType":"独家","name":"贺老师","type":"外部","directions":["TD02","TD03"],"intro":"项目管理、技术管理和团队协作课程讲师。","gender":"男","birthDate":"1980-06-30","education":"本科","phone":"13800001015","email":"he@teacher.example","wechat":"he_pm","status":"停用","channels":[{"id":"CH16","kind":"personal","roleFees":{"主讲":{"reference":{"fee":4300,"taxRate":6,"untaxedFee":4056.6}},"辅训":{"reference":{"fee":1250,"taxRate":6,"untaxedFee":1179.25}},"助教":{"reference":{"fee":null,"untaxedFee":null,"taxRate":null}}}}],"resumes":[],"unavailable":[],"version":1,"teachingTypes":["主讲"],"residenceProvince":"江苏","residenceCity":"苏州","materials":[]},
       ];
       const teacherResumeFiles = new Map();
       // Demo 示例采购包数据（M11 项目管理）。
@@ -14309,11 +14398,25 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           return projectPaymentComplete(project) ? [] : ["待回款"];
         return [];
       }
+      function projectManagementFeeRate(project) {
+        const rate = Number(project?.snapshot?.managementFeeRate);
+        return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
+      }
+      function projectSettlementAmountFromFinalProjectAmount(project, projectAmount) {
+        const amount = Number(projectAmount);
+        if (!Number.isFinite(amount) || amount < 0) return null;
+        if (project?.cooperation !== "走账合作") return round2(amount);
+        const managementFeeRate = projectManagementFeeRate(project);
+        if (managementFeeRate == null) return null;
+        return round2(amount * (1 - managementFeeRate / 100));
+      }
       function projectAmountConfirmationReference(project) {
-        if (!project) return { projectAmount: null, settlementAmount: null };
+        if (!project) return { projectAmount: null, settlementAmount: null, cooperation: "", managementFeeRate: null };
         return {
           projectAmount: project.amount,
           settlementAmount: project.settlementAmount,
+          cooperation: project.cooperation || "",
+          managementFeeRate: projectManagementFeeRate(project),
         };
       }
       function projectFinalSettlementAmount(project) {
@@ -15159,6 +15262,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           ],
           ...(["已交付", "已完成", "已中止"].includes(project.stage) && (project.stage !== "已中止" || project.terminationInvolvesSettlement)
             ? [
+                ...(project.finalProjectAmount != null
+                  ? [["最终项目金额（含税，万元）", formatProjectAmount(project.finalProjectAmount)]]
+                  : []),
                 [
                   "最终结账金额（含税，万元）",
                   projectFinalSettlementAmount(project) == null
@@ -21142,7 +21248,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           },
           {
             key: "project-settlement",
-            label: "项目结账金额差异确认",
+            label: "项目金额差异确认",
             approver: "刘庆俊",
             fields: [
               { key: "projectId", label: "项目", type: "select", required: true,
@@ -21225,10 +21331,27 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (templateKey === "project-settlement") {
           const project = projectById(targetId);
           const submission = extra.amountConfirmation;
+          const finalProjectAmount = Number(submission?.finalProjectAmount);
+          const finalSettlementAmount = Number(submission?.finalSettlementAmount ?? submission?.amount);
+          const usesFinalProjectAmount = Number.isFinite(finalProjectAmount);
+          const reference = submission?.reference || {};
+          const originalAmountsMatch = round2(reference.projectAmount) === round2(project?.amount) &&
+            round2(reference.settlementAmount) === round2(project?.settlementAmount);
+          const calculatedSettlementAmount = usesFinalProjectAmount
+            ? projectSettlementAmountFromFinalProjectAmount(project, finalProjectAmount)
+            : project?.settlementAmount;
+          const calculatedSettlementMatches = usesFinalProjectAmount
+            ? calculatedSettlementAmount != null && round2(finalSettlementAmount) === round2(calculatedSettlementAmount)
+            : round2(finalSettlementAmount) === round2(project?.settlementAmount);
+          const differsFromReference = usesFinalProjectAmount
+            ? round2(finalProjectAmount) !== round2(project?.amount)
+            : round2(finalSettlementAmount) !== round2(project?.settlementAmount);
           if (!project || !canConfirmProjectAmount(project) || pendingProjectAmountApproval(project) ||
-              !submission || !Number.isFinite(submission.amount) || submission.amount < 0 || !submission.reason?.trim() ||
-              round2(submission.reference?.settlementAmount) !== round2(project.settlementAmount) ||
-              round2(submission.amount) === round2(project.settlementAmount)) return toast("项目或金额已变化，请重新确认");
+              !submission || !Number.isFinite(finalSettlementAmount) || finalSettlementAmount < 0 ||
+              (usesFinalProjectAmount && (finalProjectAmount < 0 || !Number.isFinite(finalProjectAmount))) ||
+              !submission.reason?.trim() || !originalAmountsMatch || !calculatedSettlementMatches || !differsFromReference) {
+            return toast("项目或金额已变化，请重新确认");
+          }
         }
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
@@ -21335,12 +21458,27 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (approval.effectiveAt) return true;
         const project = projectById(approval.targetId);
         const submission = approval.amountConfirmation;
+        const finalProjectAmount = Number(submission?.finalProjectAmount);
+        const finalSettlementAmount = Number(submission?.finalSettlementAmount ?? submission?.amount);
+        const usesFinalProjectAmount = Number.isFinite(finalProjectAmount);
+        const reference = submission?.reference || {};
+        const calculatedSettlementAmount = usesFinalProjectAmount
+          ? projectSettlementAmountFromFinalProjectAmount(project, finalProjectAmount)
+          : project?.settlementAmount;
+        const calculatedSettlementMatches = usesFinalProjectAmount
+          ? calculatedSettlementAmount != null && round2(finalSettlementAmount) === round2(calculatedSettlementAmount)
+          : round2(finalSettlementAmount) === round2(project?.settlementAmount);
+        const differsFromReference = usesFinalProjectAmount
+          ? round2(finalProjectAmount) !== round2(project?.amount)
+          : round2(finalSettlementAmount) !== round2(project?.settlementAmount);
         if (!project || isProjectDeleted(project) || !submission ||
             !projectAmountConfirmationRequired(project) || project.stage !== submission.stage ||
-            !Number.isFinite(submission.amount) || submission.amount < 0 ||
-            round2(project.settlementAmount) !== round2(submission.reference.settlementAmount) ||
-            round2(project.amount) !== round2(submission.reference.projectAmount)) {
-          recordApprovalBusinessFailure(approval, "项目阶段或原金额已变化，无法确认结账金额", "审批已通过，金额回写失败");
+            !Number.isFinite(finalSettlementAmount) || finalSettlementAmount < 0 ||
+            (usesFinalProjectAmount && (finalProjectAmount < 0 || !Number.isFinite(finalProjectAmount))) ||
+            round2(project.settlementAmount) !== round2(reference.settlementAmount) ||
+            round2(project.amount) !== round2(reference.projectAmount) ||
+            !calculatedSettlementMatches || !differsFromReference) {
+          recordApprovalBusinessFailure(approval, "项目阶段或原金额已变化，无法确认最终项目金额", "审批已通过，金额回写失败");
           return false;
         }
         confirmProjectSettlementAmount(project, submission, approval);
@@ -21561,8 +21699,16 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             : "")) + invalidHandlerImpact + handlerReplacementAudit + businessFailure + businessFailureHistory + businessRetryHistory;
         const approvalFieldLabels = {
           projectId: "关联项目",
-          originalProjectAmount: "立项项目金额（含税，万元）",
+          projectName: "项目名称",
+          customerName: "客户名称",
+          projectType: "项目类型",
+          resourceType: "资源类型",
+          cooperation: "合作形式",
+          platformCompanyName: "平台公司名称",
+          managementFeeRate: "管理费比例",
+          originalProjectAmount: "原项目金额（含税，万元）",
           originalSettlementAmount: "原结账金额（含税，万元）",
+          finalProjectAmount: "最终项目金额（含税，万元）",
           terminationSettlementReference: "中止应结算金额（含税，万元）",
           finalSettlementAmount: "最终结账金额（含税，万元）",
           attachments: "金额确认附件",
@@ -21590,8 +21736,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const approvalFormDataHtml = a.formData && Object.keys(a.formData).length
           ? `<div class="section-title">申请内容</div><div class="detail-grid">${Object.entries(a.formData).map(([key, value]) => {
               let displayValue = value || "—";
-              if (["originalProjectAmount", "originalSettlementAmount", "terminationSettlementReference", "finalSettlementAmount"].includes(key)) {
+              if (["originalProjectAmount", "originalSettlementAmount", "terminationSettlementReference", "finalProjectAmount", "finalSettlementAmount"].includes(key)) {
                 displayValue = formatWanMoney(parseWanMoney(String(value)));
+              }
+              if (key === "managementFeeRate") {
+                displayValue = value === "" ? "—" : formatConfigPercent(Number(value));
               }
               if (key === "projectId") {
                 const project = projects.find((item) => item.id === value);
@@ -25456,11 +25605,14 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       }
       function refreshAmountConfirmationDifferenceFields(project) {
         const host = $("#projectAmountConfirmationDifferenceFields");
-        const amountInput = $("#projectFinalSettlementAmount");
+        const amountInput = $("#projectFinalProjectAmount");
         if (!host || !amountInput) return;
         const amount = parseWanMoney(amountInput.value.trim() || "");
         const reference = projectAmountConfirmationReference(project);
-        const differs = Number.isFinite(amount) && round2(amount) !== round2(reference.settlementAmount);
+        const finalSettlementAmount = projectSettlementAmountFromFinalProjectAmount(project, amount);
+        const settlementHost = $("#projectFinalSettlementAmountPreview");
+        if (settlementHost) settlementHost.textContent = finalSettlementAmount == null ? "—" : formatProjectAmount(finalSettlementAmount);
+        const differs = Number.isFinite(amount) && round2(amount) !== round2(reference.projectAmount);
         host.classList.toggle("hidden", !differs);
         const submit = $("#projectAmountConfirmationForm button[type=submit]");
         if (submit) submit.textContent = differs ? "提交审批" : "确认金额";
@@ -26398,17 +26550,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       }
       function independentCourseTeacherValidation(courses, projectStart, projectEnd, excludeId = "") {
         const errors = [];
-        const assigned = new Map();
         (courses || []).forEach((course, index) => {
           const courseStart = course.startTime || projectStart;
           const courseEnd = course.endTime || projectEnd;
           (course.teacherAssignments?.lecturers || []).forEach((id) => {
-            const previous = assigned.get(id);
-            if (previous != null) {
-              errors.push(`${projectTeacherTokenName(id)}：不能同时绑定多门课程`);
-            } else {
-              assigned.set(id, index + 1);
-            }
             const error = teacherEligibility(id, "", courseStart, courseEnd, "lecturers", excludeId, "独立项目");
             if (error) errors.push(`第${index + 1}门课程${projectTeacherTokenName(id)}：${error}`);
           });
@@ -28153,6 +28298,27 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           openProjectPaymentModal(selectedProjectId);
         });
       }
+      function projectAmountConfirmationCustomerName(project) {
+        return project?.customerSnapshot?.name || customers.find((item) => String(item.id) === String(project?.customerId))?.name || "—";
+      }
+      function projectAmountConfirmationPlatformCompanyName(project) {
+        return project?.companyName || platformCompanies.find((item) => String(item.id) === String(project?.companyId))?.name || "—";
+      }
+      function projectAmountConfirmationInfoHtml(project) {
+        const reference = projectAmountConfirmationReference(project);
+        const fields = [
+          ["项目名称", project?.name || "—"],
+          ["客户名称", projectAmountConfirmationCustomerName(project)],
+          ["项目类型", project?.type || "—"],
+          ["资源类型", project?.resourceType || "—"],
+          ["合作形式", project?.cooperation || "—"],
+        ];
+        if (project?.cooperation === "走账合作") {
+          fields.push(["平台公司名称", projectAmountConfirmationPlatformCompanyName(project)]);
+          fields.push(["管理费比例", reference.managementFeeRate == null ? "—" : formatConfigPercent(reference.managementFeeRate)]);
+        }
+        return fields.map(([label, value]) => `<div class="project-amount-confirmation-info-item"><span class="project-amount-confirmation-info-label">${escapeHtml(label)}</span><strong>${escapeHtml(String(value))}</strong></div>`).join("");
+      }
       function openProjectAmountConfirmationModal() {
         const project = projectById(selectedProjectId);
         if (!project) return;
@@ -28162,19 +28328,26 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (pending) return openApprovalDetail(pending.id);
         pendingAmountConfirmationFiles = [];
         const reference = projectAmountConfirmationReference(project);
+        const initialFinalSettlementAmount = projectSettlementAmountFromFinalProjectAmount(project, reference.projectAmount);
+        const terminationReference = project.stage === "已中止" && project.terminationInvolvesSettlement
+          ? `<div class="project-amount-confirmation-note">中止应结算金额（含税，万元）：${formatProjectAmount(project.terminationSettlementAmount)}，仅作参考</div>`
+          : "";
+        const formulaText = projectSettlementFormulaText(project.cooperation);
         openModal(
           `<div class="modal-head"><div class="modal-title">确认项目金额</div><button class="icon-btn close" data-close>×</button></div>` +
-            `<form id="projectAmountConfirmationForm" class="project-config-form" novalidate><div class="modal-body">` +
-            `<div class="form-group"><div class="form-label">${escapeHtml(project.name)}</div><div class="list-sub">${escapeHtml(project.id)}</div></div>` +
-            `<div class="form-group"><div class="form-label">立项金额参考</div><div>项目金额（含税，万元）：${formatProjectAmount(reference.projectAmount)}</div><div>结账金额（含税，万元）：${formatProjectAmount(reference.settlementAmount)}</div>${project.stage === "已中止" && project.terminationInvolvesSettlement ? `<div>中止应结算金额（含税，万元）：${formatProjectAmount(project.terminationSettlementAmount)}</div>` : ""}</div>` +
-            `<div class="form-group"><label class="form-label" for="projectFinalSettlementAmount"><span class="required-marker">*</span>最终结账金额（含税，万元）</label><input class="input" id="projectFinalSettlementAmount" type="number" min="0" step="0.000001" value="${wanMoneyInput(reference.settlementAmount)}"><div class="field-error" id="err-finalSettlementAmount"></div></div>` +
+            `<form id="projectAmountConfirmationForm" class="project-config-form project-amount-confirmation-form" novalidate><div class="modal-body project-amount-confirmation-body">` +
+            `<section class="project-amount-confirmation-context"><div class="section-title">原项目信息</div><div class="project-amount-confirmation-info">${projectAmountConfirmationInfoHtml(project)}</div></section>` +
+            `<div class="project-amount-confirmation-columns">` +
+            `<section class="project-amount-confirmation-panel"><div class="section-title">原金额</div><div class="project-amount-confirmation-field"><div class="form-label">原项目金额（含税，万元）</div><div class="project-amount-confirmation-value">${formatProjectAmount(reference.projectAmount)}</div><div class="list-sub">与客户签合同的金额</div></div><div class="project-amount-confirmation-field"><div class="form-label">原结账金额（含税，万元）</div><div class="project-amount-confirmation-value">${formatProjectAmount(reference.settlementAmount)}</div><div class="list-sub">按原管理费规则计算的结账金额</div>${terminationReference}</div></section>` +
+            `<section class="project-amount-confirmation-panel"><div class="section-title">最终金额</div><div class="form-group"><label class="form-label" for="projectFinalProjectAmount"><span class="required-marker">*</span>最终项目金额（含税，万元）</label><input class="input" id="projectFinalProjectAmount" type="number" min="0" step="0.000001" value="${wanMoneyInput(reference.projectAmount)}"><div class="field-error" id="err-finalProjectAmount"></div></div><div class="project-amount-confirmation-field is-calculated"><div class="form-label">最终结账金额（含税，万元）</div><div class="project-amount-confirmation-value" id="projectFinalSettlementAmountPreview">${initialFinalSettlementAmount == null ? "—" : formatProjectAmount(initialFinalSettlementAmount)}</div><div class="list-sub">${escapeHtml(formulaText || "按合作形式计算")}</div></div></section>` +
+            `</div>` +
             `<div id="projectAmountConfirmationDifferenceFields" class="hidden">` +
-            `<div class="form-group"><label class="form-label" for="projectAmountConfirmationReason"><span class="required-marker">*</span>金额不一致说明</label><textarea class="input" id="projectAmountConfirmationReason" rows="3" placeholder="请填写结账金额差异原因"></textarea><div class="field-error" id="err-amountConfirmationReason"></div></div>` +
+            `<div class="form-group"><label class="form-label" for="projectAmountConfirmationReason"><span class="required-marker">*</span>金额不一致说明</label><textarea class="input" id="projectAmountConfirmationReason" rows="3" placeholder="请填写最终项目金额与原项目金额的差异原因"></textarea><div class="field-error" id="err-amountConfirmationReason"></div></div>` +
             `<div class="form-group"><label class="form-label" for="projectAmountConfirmationAttachment">金额确认附件（选填）</label><input class="input" id="projectAmountConfirmationAttachment" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><div class="list-sub" id="projectAmountConfirmationFiles">未选择附件</div></div>` +
             `</div>` +
             `</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">确认金额</button></div></form>`,
         );
-        const amountInput = $("#projectFinalSettlementAmount");
+        const amountInput = $("#projectFinalProjectAmount");
         amountInput?.addEventListener("input", () => refreshAmountConfirmationDifferenceFields(project));
         refreshAmountConfirmationDifferenceFields(project);
         $("#projectAmountConfirmationAttachment")?.addEventListener("change", (event) => {
@@ -28192,17 +28365,18 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!project || !canConfirmProjectAmount(project)) return toast("当前项目不可确认金额");
         const pending = pendingProjectAmountApproval(project);
         if (pending) return toast("该项目已有未结束的金额审批");
-        const raw = $("#projectFinalSettlementAmount")?.value?.trim() || "";
-        const amount = parseWanMoney(raw);
+        const raw = $("#projectFinalProjectAmount")?.value?.trim() || "";
+        const finalProjectAmount = parseWanMoney(raw);
         const reference = projectAmountConfirmationReference(project);
-        if (raw === "" || !Number.isFinite(amount) || amount < 0 || !Number.isFinite(Number(reference.settlementAmount)) || reference.settlementAmount == null) {
-          $("#err-finalSettlementAmount").textContent = "请填写不小于0且最多6位小数的最终结账金额";
+        const finalSettlementAmount = projectSettlementAmountFromFinalProjectAmount(project, finalProjectAmount);
+        if (raw === "" || !Number.isFinite(finalProjectAmount) || finalProjectAmount < 0 || !Number.isFinite(Number(reference.projectAmount)) || reference.projectAmount == null || finalSettlementAmount == null) {
+          $("#err-finalProjectAmount").textContent = "请填写不小于0且最多6位小数的最终项目金额";
           return;
         }
-        const differs = round2(amount) !== round2(reference.settlementAmount);
+        const differs = round2(finalProjectAmount) !== round2(reference.projectAmount);
         const reason = differs ? ($("#projectAmountConfirmationReason")?.value?.trim() || "") : "";
         if (differs && !reason) {
-          $("#err-amountConfirmationReason").textContent = "结账金额与原结账金额不一致，请填写说明";
+          $("#err-amountConfirmationReason").textContent = "最终项目金额与原项目金额不一致，请填写说明";
           return;
         }
         const operationTime = projectNow();
@@ -28211,36 +28385,57 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           name: file.name, size: file.size, kind: amountConfirmationFileKind(file),
           addedBy: currentUser.name, addedAt: operationTime,
         })) : [];
+        const amountConfirmation = {
+          amount: finalSettlementAmount,
+          finalProjectAmount,
+          finalSettlementAmount,
+          reference: { ...reference }, stage: project.stage,
+          reason, attachments, submittedBy: currentUser.name, submittedAt: operationTime,
+        };
         if (differs) {
           return submitBusinessApproval({
-            templateKey: "project-settlement", title: `项目结账金额确认 · ${project.name}`,
+            templateKey: "project-settlement", title: `项目金额确认 · ${project.name}`,
             targetKind: "project", targetId: project.id, targetObject: `${project.id} · ${project.name}`, reason,
             formData: {
               projectId: project.id,
+              projectName: project.name,
+              customerName: projectAmountConfirmationCustomerName(project),
+              projectType: project.type,
+              resourceType: project.resourceType,
+              cooperation: project.cooperation,
+              ...(project.cooperation === "走账合作" ? {
+                platformCompanyName: projectAmountConfirmationPlatformCompanyName(project),
+                managementFeeRate: reference.managementFeeRate == null ? "" : String(reference.managementFeeRate),
+              } : {}),
               originalProjectAmount: wanMoneyInput(reference.projectAmount),
               originalSettlementAmount: wanMoneyInput(reference.settlementAmount),
+              finalProjectAmount: wanMoneyInput(finalProjectAmount),
+              finalSettlementAmount: wanMoneyInput(finalSettlementAmount),
               ...(project.stage === "已中止" ? { terminationSettlementReference: wanMoneyInput(project.terminationSettlementAmount) } : {}),
-              finalSettlementAmount: wanMoneyInput(amount), reason,
+              reason,
               ...(attachments.length ? { attachments: attachments.map((file) => file.name).join("、") } : {}),
             },
-            extra: { amountConfirmation: { amount, reference: { ...reference }, stage: project.stage,
-              reason, attachments, submittedBy: currentUser.name, submittedAt: operationTime } },
+            extra: { amountConfirmation },
           });
         }
-        confirmProjectSettlementAmount(project, { amount, reason: "", attachments: [], submittedBy: currentUser.name, submittedAt: operationTime });
+        confirmProjectSettlementAmount(project, amountConfirmation);
         closeOverlay();
         renderPage();
         toast("金额已确认，已生成待回款待办");
       }
       function confirmProjectSettlementAmount(project, submission, approval = null) {
         const operationTime = approval?.decidedAt || submission.submittedAt;
+        const finalProjectAmount = Number.isFinite(Number(submission.finalProjectAmount)) ? Number(submission.finalProjectAmount) : null;
+        const finalSettlementAmount = Number.isFinite(Number(submission.finalSettlementAmount)) ? Number(submission.finalSettlementAmount) : Number(submission.amount);
         const historyEvent = createProjectHistoryEvent(project, "确认项目金额", { time: operationTime });
         historyEvent.operator = submission.submittedBy;
-        appendProjectHistoryChange(historyEvent, "最终结账金额（含税，万元）", "待确认", formatProjectAmount(submission.amount), "时间与金额");
+        if (finalProjectAmount != null) appendProjectHistoryChange(historyEvent, "最终项目金额（含税，万元）", "待确认", formatProjectAmount(finalProjectAmount), "时间与金额");
+        appendProjectHistoryChange(historyEvent, "最终结账金额（含税，万元）", "待确认", formatProjectAmount(finalSettlementAmount), "时间与金额");
         if (submission.reason) appendProjectHistoryChange(historyEvent, "金额不一致说明", "—", submission.reason, "时间与金额");
         if (approval) appendProjectHistorySummary(historyEvent, `审批：${approval.code}；处理人：${approval.decidedBy}；通过时间：${approval.decidedAt}`, "时间与金额");
-        project.finalSettlementAmount = submission.amount;
-        project.finalReceivableAmount = submission.amount;
+        if (finalProjectAmount != null) project.finalProjectAmount = finalProjectAmount;
+        project.finalSettlementAmount = finalSettlementAmount;
+        project.finalReceivableAmount = finalSettlementAmount;
         project.amountConfirmationReason = submission.reason;
         project.amountConfirmationAttachments = submission.attachments;
         project.amountConfirmedBy = submission.submittedBy;

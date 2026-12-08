@@ -6253,3 +6253,86 @@
     align-items: center;
   }
 }
+
+/* M11 amount confirmation keeps the original project context above the two amount columns. */
+.modal:has(#projectAmountConfirmationForm) {
+  width: min(980px, 94vw);
+}
+.project-amount-confirmation-body {
+  display: grid;
+  gap: var(--space-5);
+}
+.project-amount-confirmation-context,
+.project-amount-confirmation-panel {
+  min-width: 0;
+}
+.project-amount-confirmation-context .section-title,
+.project-amount-confirmation-panel .section-title {
+  margin-top: 0;
+}
+.project-amount-confirmation-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface-secondary);
+}
+.project-amount-confirmation-info-item {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.project-amount-confirmation-info-label {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+}
+.project-amount-confirmation-info-item strong {
+  overflow-wrap: anywhere;
+}
+.project-amount-confirmation-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.project-amount-confirmation-panel {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-divider);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
+}
+.project-amount-confirmation-panel .form-group {
+  margin-bottom: 0;
+}
+.project-amount-confirmation-field {
+  display: grid;
+  gap: var(--space-1);
+}
+.project-amount-confirmation-value {
+  font-size: var(--font-size-subsection);
+  font-weight: 600;
+  line-height: var(--line-height-subsection);
+  font-variant-numeric: tabular-nums;
+}
+.project-amount-confirmation-field.is-calculated {
+  padding: var(--space-4);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-secondary);
+}
+.project-amount-confirmation-note {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-secondary);
+}
+@media (max-width: 760px) {
+  .project-amount-confirmation-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .project-amount-confirmation-info {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

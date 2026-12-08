@@ -297,7 +297,7 @@
           },
           {
             key: "project-settlement",
-            label: "项目结账金额差异确认",
+            label: "项目金额差异确认",
             approver: "刘庆俊",
             fields: [
               { key: "projectId", label: "项目", type: "select", required: true,
@@ -380,10 +380,27 @@
         if (templateKey === "project-settlement") {
           const project = projectById(targetId);
           const submission = extra.amountConfirmation;
+          const finalProjectAmount = Number(submission?.finalProjectAmount);
+          const finalSettlementAmount = Number(submission?.finalSettlementAmount ?? submission?.amount);
+          const usesFinalProjectAmount = Number.isFinite(finalProjectAmount);
+          const reference = submission?.reference || {};
+          const originalAmountsMatch = round2(reference.projectAmount) === round2(project?.amount) &&
+            round2(reference.settlementAmount) === round2(project?.settlementAmount);
+          const calculatedSettlementAmount = usesFinalProjectAmount
+            ? projectSettlementAmountFromFinalProjectAmount(project, finalProjectAmount)
+            : project?.settlementAmount;
+          const calculatedSettlementMatches = usesFinalProjectAmount
+            ? calculatedSettlementAmount != null && round2(finalSettlementAmount) === round2(calculatedSettlementAmount)
+            : round2(finalSettlementAmount) === round2(project?.settlementAmount);
+          const differsFromReference = usesFinalProjectAmount
+            ? round2(finalProjectAmount) !== round2(project?.amount)
+            : round2(finalSettlementAmount) !== round2(project?.settlementAmount);
           if (!project || !canConfirmProjectAmount(project) || pendingProjectAmountApproval(project) ||
-              !submission || !Number.isFinite(submission.amount) || submission.amount < 0 || !submission.reason?.trim() ||
-              round2(submission.reference?.settlementAmount) !== round2(project.settlementAmount) ||
-              round2(submission.amount) === round2(project.settlementAmount)) return toast("项目或金额已变化，请重新确认");
+              !submission || !Number.isFinite(finalSettlementAmount) || finalSettlementAmount < 0 ||
+              (usesFinalProjectAmount && (finalProjectAmount < 0 || !Number.isFinite(finalProjectAmount))) ||
+              !submission.reason?.trim() || !originalAmountsMatch || !calculatedSettlementMatches || !differsFromReference) {
+            return toast("项目或金额已变化，请重新确认");
+          }
         }
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
@@ -490,12 +507,27 @@
         if (approval.effectiveAt) return true;
         const project = projectById(approval.targetId);
         const submission = approval.amountConfirmation;
+        const finalProjectAmount = Number(submission?.finalProjectAmount);
+        const finalSettlementAmount = Number(submission?.finalSettlementAmount ?? submission?.amount);
+        const usesFinalProjectAmount = Number.isFinite(finalProjectAmount);
+        const reference = submission?.reference || {};
+        const calculatedSettlementAmount = usesFinalProjectAmount
+          ? projectSettlementAmountFromFinalProjectAmount(project, finalProjectAmount)
+          : project?.settlementAmount;
+        const calculatedSettlementMatches = usesFinalProjectAmount
+          ? calculatedSettlementAmount != null && round2(finalSettlementAmount) === round2(calculatedSettlementAmount)
+          : round2(finalSettlementAmount) === round2(project?.settlementAmount);
+        const differsFromReference = usesFinalProjectAmount
+          ? round2(finalProjectAmount) !== round2(project?.amount)
+          : round2(finalSettlementAmount) !== round2(project?.settlementAmount);
         if (!project || isProjectDeleted(project) || !submission ||
             !projectAmountConfirmationRequired(project) || project.stage !== submission.stage ||
-            !Number.isFinite(submission.amount) || submission.amount < 0 ||
-            round2(project.settlementAmount) !== round2(submission.reference.settlementAmount) ||
-            round2(project.amount) !== round2(submission.reference.projectAmount)) {
-          recordApprovalBusinessFailure(approval, "项目阶段或原金额已变化，无法确认结账金额", "审批已通过，金额回写失败");
+            !Number.isFinite(finalSettlementAmount) || finalSettlementAmount < 0 ||
+            (usesFinalProjectAmount && (finalProjectAmount < 0 || !Number.isFinite(finalProjectAmount))) ||
+            round2(project.settlementAmount) !== round2(reference.settlementAmount) ||
+            round2(project.amount) !== round2(reference.projectAmount) ||
+            !calculatedSettlementMatches || !differsFromReference) {
+          recordApprovalBusinessFailure(approval, "项目阶段或原金额已变化，无法确认最终项目金额", "审批已通过，金额回写失败");
           return false;
         }
         confirmProjectSettlementAmount(project, submission, approval);
@@ -716,8 +748,16 @@
             : "")) + invalidHandlerImpact + handlerReplacementAudit + businessFailure + businessFailureHistory + businessRetryHistory;
         const approvalFieldLabels = {
           projectId: "关联项目",
-          originalProjectAmount: "立项项目金额（含税，万元）",
+          projectName: "项目名称",
+          customerName: "客户名称",
+          projectType: "项目类型",
+          resourceType: "资源类型",
+          cooperation: "合作形式",
+          platformCompanyName: "平台公司名称",
+          managementFeeRate: "管理费比例",
+          originalProjectAmount: "原项目金额（含税，万元）",
           originalSettlementAmount: "原结账金额（含税，万元）",
+          finalProjectAmount: "最终项目金额（含税，万元）",
           terminationSettlementReference: "中止应结算金额（含税，万元）",
           finalSettlementAmount: "最终结账金额（含税，万元）",
           attachments: "金额确认附件",
@@ -745,8 +785,11 @@
         const approvalFormDataHtml = a.formData && Object.keys(a.formData).length
           ? `<div class="section-title">申请内容</div><div class="detail-grid">${Object.entries(a.formData).map(([key, value]) => {
               let displayValue = value || "—";
-              if (["originalProjectAmount", "originalSettlementAmount", "terminationSettlementReference", "finalSettlementAmount"].includes(key)) {
+              if (["originalProjectAmount", "originalSettlementAmount", "terminationSettlementReference", "finalProjectAmount", "finalSettlementAmount"].includes(key)) {
                 displayValue = formatWanMoney(parseWanMoney(String(value)));
+              }
+              if (key === "managementFeeRate") {
+                displayValue = value === "" ? "—" : formatConfigPercent(Number(value));
               }
               if (key === "projectId") {
                 const project = projects.find((item) => item.id === value);

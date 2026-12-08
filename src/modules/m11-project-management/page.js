@@ -672,11 +672,25 @@
           return projectPaymentComplete(project) ? [] : ["待回款"];
         return [];
       }
+      function projectManagementFeeRate(project) {
+        const rate = Number(project?.snapshot?.managementFeeRate);
+        return Number.isFinite(rate) && rate >= 0 && rate <= 100 ? rate : null;
+      }
+      function projectSettlementAmountFromFinalProjectAmount(project, projectAmount) {
+        const amount = Number(projectAmount);
+        if (!Number.isFinite(amount) || amount < 0) return null;
+        if (project?.cooperation !== "走账合作") return round2(amount);
+        const managementFeeRate = projectManagementFeeRate(project);
+        if (managementFeeRate == null) return null;
+        return round2(amount * (1 - managementFeeRate / 100));
+      }
       function projectAmountConfirmationReference(project) {
-        if (!project) return { projectAmount: null, settlementAmount: null };
+        if (!project) return { projectAmount: null, settlementAmount: null, cooperation: "", managementFeeRate: null };
         return {
           projectAmount: project.amount,
           settlementAmount: project.settlementAmount,
+          cooperation: project.cooperation || "",
+          managementFeeRate: projectManagementFeeRate(project),
         };
       }
       function projectFinalSettlementAmount(project) {
@@ -1522,6 +1536,9 @@
           ],
           ...(["已交付", "已完成", "已中止"].includes(project.stage) && (project.stage !== "已中止" || project.terminationInvolvesSettlement)
             ? [
+                ...(project.finalProjectAmount != null
+                  ? [["最终项目金额（含税，万元）", formatProjectAmount(project.finalProjectAmount)]]
+                  : []),
                 [
                   "最终结账金额（含税，万元）",
                   projectFinalSettlementAmount(project) == null

@@ -1,7 +1,7 @@
 # 英嘉科技内部管理系统项目总览
 
 - 更新日期：2026-12-08
-- 当前产品阶段：Current PRD 持续演进；M01、M02、M03、M06-M09、M11 与 P00 已完成产品评审并进入研发，M04、M10、M12、M13 与 P01 尚未评审；M13 的正式工程状态尚未在本地状态登记中单独登记；M05 独立能力已移除并保留编号；尚未正式生产发布
+- 当前产品阶段：Current PRD 持续演进；M01-M03、M06-M09、M11-M13 与 P00 已完成产品评审并进入研发，M04、M10 与 P01 尚未评审；M05 独立能力已移除并保留编号；尚未正式生产发布
 - 当前产品事实入口：[`prd-workspace/current/PRD.md`](../prd-workspace/current/PRD.md)
 - 当前仓库用途：研发需求阅读、Prototype 演示与前端维护
 
@@ -26,7 +26,7 @@
 - 建立可维护的模块化 Prototype Source、确定性构建、Artifact provenance 和 source/artifact drift check。
 - 建立可点击的 M01-M13 Prototype，并保持维护源与生成产物可校验；M12 已合入销售仪表盘、销售指标、商机列表/新建/详情、跟进和方案支撑的 Current 核心演示，M13 已包含老师管理、老师排期、授课复盘和老师推荐相关演示入口。
 
-“已完成上述治理与工程基础”不等于全项目已评审或系统已上线。当前模块状态为：M01、M02、M03、M06-M09、M11 与 P00 已完成产品评审并进入研发；M04、M10、M12、M13 与 P01 尚未完成产品评审；M13 的正式工程状态尚未在本地状态登记中单独登记；M05 为`REMOVED / NOT REVIEWED / NOT STARTED`。模块已评审不冻结 Current PRD，后续产品变化仍需判断对在研 Task 的影响。
+“已完成上述治理与工程基础”不等于系统已上线。当前模块状态为：M01-M03、M06-M09、M11-M13 与 P00 已完成产品评审并进入研发；M04、M10 与 P01 尚未完成产品评审；M05 为`REMOVED / NOT REVIEWED / NOT STARTED`。模块已评审不冻结 Current PRD，后续产品变化仍需判断对在研 Task 的影响。
 
 各模块的准确 Product Review Status、Engineering Status 与 Approved Baseline 证据统一登记在 Local Workspace 的 `docs/AI_IMPLEMENTATION_RESULTS/PRD-REVIEW-BASELINE-REGISTRY-001.md`；本页和仓库 README 仅提供阅读摘要，该内部证据文件不进入 GitHub Engineering Mirror。
 

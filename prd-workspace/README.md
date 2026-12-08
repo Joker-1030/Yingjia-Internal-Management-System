@@ -27,9 +27,9 @@
 | --- | --- | --- |
 | M02-M03、M06-M09、P00 | `REVIEWED` | `IN PROGRESS` |
 | M01、M11 | `REVIEWED` | `IMPLEMENTING` |
-| M04、M10、M12、P01 | `NOT REVIEWED` | `NOT STARTED` |
+| M04、M10、P01 | `NOT REVIEWED` | `NOT STARTED` |
 | M05 | `NOT REVIEWED` | `REMOVED / NOT STARTED`；编号保留，无独立能力 |
-| M13（2026-10-21新增） | `NOT REVIEWED` | `UNKNOWN`；正式工程状态尚未在本地状态登记中单独登记 |
+| M11-M13 | `REVIEWED` | `IMPLEMENTING` |
 
 准确基线与证据见 `../docs/AI_IMPLEMENTATION_RESULTS/PRD-REVIEW-BASELINE-REGISTRY-001.md`。已评审不冻结 Current PRD；后续变化仍需分类并判断研发影响。
 

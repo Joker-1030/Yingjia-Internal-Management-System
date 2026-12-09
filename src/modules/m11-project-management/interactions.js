@@ -2980,6 +2980,10 @@
           submitProjectCancel();
         };
       }
+      function projectTerminationCheckoutPreview(project, amount) {
+        if (project.cooperation === "走账合作" && (project.snapshot?.managementFeeRate == null || project.snapshot.managementFeeRate === "")) return null;
+        return projectSettlementAmountFromFinalProjectAmount(project, amount);
+      }
       function submitProjectTermination() {
         const project = projectById(selectedProjectId);
         if (!project) {
@@ -3019,7 +3023,7 @@
           (!amountRaw || !amountFormatValid || !Number.isFinite(amount) || amount <= 0)
         ) {
           if (amountError)
-            amountError.textContent = "请填写大于 0 且最多6位小数的应结算金额（含税，万元）";
+            amountError.textContent = "请填写大于 0 且最多6位小数的项目金额（含税，万元）";
           invalid = true;
         }
         if (reason.length < 5 || reason.length > 500) {
@@ -3032,6 +3036,11 @@
             invalid = true;
           }
         }
+        const checkout = involvesSettlement && !invalid ? projectTerminationCheckoutPreview(project, amount) : null;
+        if (involvesSettlement && !invalid && checkout == null) {
+          if (amountError) amountError.textContent = "项目管理费比例不可用，请核实后重试";
+          invalid = true;
+        }
         if (invalid) return;
 
         submitBusinessApproval({
@@ -3040,7 +3049,7 @@
           formData: {
             projectId: project.id,
             settlement: involvesSettlement ? "是" : "否",
-            ...(involvesSettlement ? { settlementAmount: amountRaw } : {}),
+            ...(involvesSettlement ? { terminationProjectAmount: amountRaw, settlementAmount: wanMoneyInput(checkout) } : {}),
             reason,
           },
           reason,
@@ -3049,7 +3058,8 @@
           targetId: project.id,
           extra: {
             terminationInvolvesSettlement: involvesSettlement,
-            terminationSettlementAmount: involvesSettlement ? amount : null,
+            terminationProjectAmount: involvesSettlement ? amount : null,
+            terminationSettlementAmount: involvesSettlement ? checkout : null,
             previousProjectStage: project.stage,
             projectOwner: projectCurrentOwner(project),
           },
@@ -3060,13 +3070,31 @@
         if (!project) return;
         normalizeProjectLifecycle(project);
         if (!canTerminateProject(project)) return;
+        const originalFields = [
+          ["项目编号", project.id],
+          ["项目名称", project.name],
+          ["客户公司", projectCustomerFacts(project)?.name || "—"],
+          ["项目类型", project.type],
+          ["开始时间", project.startTime],
+          ["结束时间", project.endTime],
+          ["合作形式", project.cooperation],
+          ...(project.cooperation === "走账合作" ? [["管理费比例", formatConfigPercent(project.snapshot?.managementFeeRate)]] : []),
+          ["项目金额（含税，万元）", formatProjectAmount(project.amount)],
+          ["结账金额（含税，万元）", formatProjectAmount(project.settlementAmount)],
+        ];
+        const originalInfo = originalFields.map(([label, value]) =>
+          `<div class="detail-item"><label>${escapeHtml(label)}</label><div>${escapeHtml(value || "—")}</div></div>`
+        ).join("");
         openModal(
           '<div class="modal-head project-modal-head"><div class="modal-title">中止项目</div><button class="icon-btn close" data-close>×</button></div>' +
-            '<form id="projectTerminationForm" class="project-config-form" novalidate><div class="modal-body project-modal-body">' +
+            '<form id="projectTerminationForm" class="project-config-form" novalidate><div class="modal-body project-modal-body project-termination-compare">' +
+            `<section class="project-termination-original" aria-label="项目原有信息"><h3>项目原有信息</h3><div class="project-termination-facts">${originalInfo}</div></section>` +
+            '<section class="project-termination-current" aria-label="本次中止结算"><h3>本次中止结算</h3>' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>是否涉及金额结算</label><div class="choice-grid"><label class="check-row"><input type="radio" name="projectTerminationSettlement" value="yes"><span>是</span></label><label class="check-row"><input type="radio" name="projectTerminationSettlement" value="no"><span>否</span></label></div><div class="field-error" id="err-terminationSettlement"></div></div>' +
-            '<div class="form-group" id="projectTerminationAmountGroup" style="display:none"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>应结算金额（含税，万元）</label><input class="input" id="projectTerminationAmount" type="number" min="0.000001" step="0.000001" value=""><div class="field-error" id="err-terminationAmount"></div></div>' +
+            '<div class="form-group" id="projectTerminationAmountGroup" style="display:none"><label class="form-label" for="projectTerminationAmount"><span class="required-marker" aria-hidden="true">*</span>项目金额（含税，万元）</label><input class="input" id="projectTerminationAmount" type="number" min="0.000001" step="0.000001" value=""><div class="field-error" id="err-terminationAmount"></div></div>' +
+            '<div class="form-group" id="projectTerminationCheckoutGroup" style="display:none"><label class="form-label">结账金额（含税，万元）</label><div class="input readonly" id="projectTerminationCheckoutAmount">—</div><div class="list-sub">非走账项目等于项目金额；走账项目扣除管理费</div></div>' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>中止原因</label><textarea class="input" id="projectTerminationReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-terminationReason"></div></div>' +
-            '</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>',
+            '</section></div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>',
         );
         const updateSettlementFields = () => {
           const choice = document.querySelector(
@@ -3080,10 +3108,19 @@
           const amountError = $("#err-terminationAmount");
           if (settlementError) settlementError.textContent = "";
           if (amountError) amountError.textContent = "";
+          const checkoutGroup = $("#projectTerminationCheckoutGroup");
+          if (checkoutGroup) checkoutGroup.style.display = choice === "yes" ? "" : "none";
+          const checkoutAmount = $("#projectTerminationCheckoutAmount");
+          const amount = parseWanMoney(amountInput?.value?.trim() || "");
+          if (checkoutAmount)
+            checkoutAmount.textContent = choice === "yes" && Number.isFinite(amount)
+              ? formatProjectAmount(projectTerminationCheckoutPreview(project, amount))
+              : "—";
         };
         document
           .querySelectorAll('input[name="projectTerminationSettlement"]')
           .forEach((input) => (input.onchange = updateSettlementFields));
+        $("#projectTerminationAmount").oninput = updateSettlementFields;
         $("#projectTerminationForm").onsubmit = (event) => {
           event.preventDefault();
           submitProjectTermination();

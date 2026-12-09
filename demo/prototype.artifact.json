@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T01:49:27.289Z",
+  "generatedAt": "2026-12-09T09:26:01.820Z",
   "generator": "scripts/build-prototype.mjs",
   "buildCommand": "node scripts/build-prototype.mjs",
   "sourceRoot": "src",
   "entry": "src/prototype.html",
-  "sourceDigest": "53a7cc198bba2cafc1550d305beb2e9c4b652fd225af64a3baa40354a26dedb5",
+  "sourceDigest": "0fe9b2eec5e1ced8cd73d014e723e78666759de943634bb97ff67728b0909759",
   "sourceFiles": [
     {
       "path": "src/app.js",
@@ -274,8 +274,8 @@
     },
     {
       "path": "src/modules/m04-approvals/interactions.js",
-      "sha256": "fdf16a33ba2f989f1670f817809027ee96632e1c2d186bcfcb35ea80dace2df7",
-      "bytes": 95735
+      "sha256": "0ff6980bbb53f045e5e3ebc061650543160000cd04a72dd9609833e0199a7515",
+      "bytes": 95898
     },
     {
       "path": "src/modules/m04-approvals/module.json",
@@ -389,8 +389,8 @@
     },
     {
       "path": "src/modules/m11-project-management/interactions.js",
-      "sha256": "9e8bd1f6ca85d08684e497713d949e2a07f0106479864b4c5efdce67d1ad9de0",
-      "bytes": 182475
+      "sha256": "54fec108dc0e32f939bf0367e3e8776c9feaf2f4fdd9aa1a40bc3d8664dcf68b",
+      "bytes": 185479
     },
     {
       "path": "src/modules/m11-project-management/module.json",
@@ -454,8 +454,8 @@
     },
     {
       "path": "src/styles/prototype.css",
-      "sha256": "f8bfa0d0cdcd899fed4b26bff7bd0a1891e4c3f80e4585f0a49f85591569f7e2",
-      "bytes": 228364
+      "sha256": "76c69a1abd90dea90d185c20ada322785d9a8cdca36a17cc11c3fb098fbf223b",
+      "bytes": 229316
     }
   ],
   "artifactInputs": [
@@ -537,8 +537,8 @@
   ],
   "artifact": {
     "path": "demo/prototype.html",
-    "sha256": "e9405cde1e07a80312406c5458f8542fa5d03563336f3546179d569bbd0bbd3e",
-    "bytes": 3543160
+    "sha256": "6a17ff6e3dc9c05b0100a84783b292e73cfc59786707a2e64079975778a42287",
+    "bytes": 3547279
   },
   "legacyBridge": false,
   "architecture": "lightweight-modular",

@@ -6336,3 +6336,17 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* M11 termination: keep original facts beside the existing settlement form. */
+.modal:has(.project-termination-compare) { width: min(1000px, 94vw); }
+.project-termination-compare { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); }
+.project-termination-compare section { min-width: 0; }
+.project-termination-compare h3 { margin: 0 0 var(--space-5); font-size: 16px; }
+.project-termination-original { padding: var(--space-5); background: var(--color-surface-secondary); border: 1px solid var(--line); border-radius: 8px; }
+.project-termination-facts { display: grid; gap: var(--space-4); }
+.project-termination-facts .detail-item { overflow-wrap: anywhere; }
+.project-termination-current { display: flex; flex-direction: column; gap: var(--space-4); }
+.project-termination-current h3 { margin-bottom: 0; }
+@media (max-width: 720px) {
+  .project-termination-compare { grid-template-columns: minmax(0, 1fr); }
+}

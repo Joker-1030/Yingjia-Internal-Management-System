@@ -6350,3 +6350,81 @@
 @media (max-width: 720px) {
   .project-termination-compare { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* M11 project finance: same project context, single-level registration dialogs. */
+.project-finance-table { min-width: 1450px; }
+.project-finance-table td:first-child { min-width: 230px; max-width: 320px; white-space: normal; }
+.project-finance-table td:last-child { min-width: 110px; }
+.project-finance-table td:last-child .link { display: block; margin: 4px 0; }
+.project-finance-section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.project-finance-section-head h3 { margin: 0; }
+.finance-negative { color: #c5221f; }
+.project-finance-workspace { overflow: hidden; }
+.finance-business-tabs { margin: 0; padding: 0 20px; gap: 24px; flex-wrap: nowrap; overflow-x: auto; }
+.finance-business-tabs .tab { padding: 16px 4px; white-space: nowrap; flex-shrink: 0; }
+.finance-workspace-body { padding: 24px; }
+.finance-status-tabs { width: max-content; max-width: 100%; gap: 4px; padding: 4px; margin: 0 0 20px; background: #f4f6f9; border: 0; border-radius: 6px; overflow-x: auto; flex-wrap: nowrap; }
+.finance-status-tabs .tab { border: 0; border-radius: 4px; padding: 8px 14px; white-space: nowrap; flex-shrink: 0; }
+.finance-status-tabs .tab.active { background: #fff; box-shadow: 0 1px 3px #172b4d14; }
+.finance-profit-strip { display: flex; align-items: center; justify-content: space-between; gap: 20px; background: #f2f6ff; border-radius: 8px; padding: 20px 24px; margin-bottom: 20px; }
+.finance-profit-strip span { display: block; color: var(--muted); }
+.finance-profit-strip strong { display: block; margin-top: 6px; font-size: 30px; }
+.finance-profit-strip p { margin: 0; color: var(--muted); font-size: 12px; }
+.finance-overview-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
+.finance-overview-block { border: 1px solid var(--line); border-radius: 8px; padding: 20px; }
+.finance-overview-block h3 { display: flex; align-items: baseline; justify-content: space-between; font-size: 16px; margin: 0 0 12px; }
+.finance-overview-block h3 span { color: var(--muted); font-size: 12px; font-weight: 400; }
+.finance-overview-block dl { margin: 0; }
+.finance-overview-block dl>div { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; }
+.finance-overview-block dt { color: var(--muted); }
+.finance-overview-block dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.finance-local-amounts { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px; margin-bottom: 24px; }
+.finance-local-amounts span { color: var(--muted); }
+.finance-local-amounts strong { display: block; font-size: 22px; margin-top: 8px; }
+.finance-register-action { display: flex; justify-content: flex-end; }
+.project-finance-detail .empty { min-height: 88px; padding: 20px; }
+@media (max-width: 800px) { .finance-overview-grid { grid-template-columns: 1fr; } .finance-profit-strip { align-items: flex-start; flex-direction: column; gap: 8px; } .finance-local-amounts { gap: 12px; } .finance-workspace-body { padding: 16px; } }
+
+/* M11 natural-period activity statistics, same finance workspace. */
+.finance-workspace-tabs { margin-bottom: 18px; }
+.finance-stat-panel { padding: 24px; }
+.finance-stat-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+.finance-stat-filters .filter-field { width: 160px; }
+.finance-stat-filters #financeStatsYear { width: 100%; }
+.finance-stat-note { margin: 20px 0; padding: 14px 18px; border-left: 3px solid #3563b4; background: #f3f6fc; border-radius: 4px; }
+.finance-stat-note p { margin: 6px 0 0; color: var(--muted); line-height: 1.7; }
+.finance-stat-detail-title { margin: 24px 0 16px; font-size: 16px; }
+.finance-stat-table { min-width: 1250px; }
+.finance-stat-table td:first-child { min-width: 230px; max-width: 310px; white-space: normal; }
+.finance-stat-error { color: #b42318; background: #fff2f0; padding: 12px 16px; border-radius: 6px; }
+.project-finance-statistics .empty { min-height: 88px; padding: 20px; }
+@media (max-width: 800px) { .finance-stat-panel { padding: 16px; } .finance-stat-filters .filter-field { width: 140px; } }
+
+.finance-expense-categories { margin-top: 20px; }
+.finance-expense-categories h3 { font-size: 16px; margin: 0 0 12px; }
+.finance-expense-categories dl { display: flex; flex-wrap: wrap; gap: 16px 32px; margin: 0; }
+.finance-expense-categories dt { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.finance-expense-categories dd { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.finance-expense-categories dd span { padding: 5px 10px; background: #eef4fc; color: #254d80; border-radius: 5px; font-weight: 500; }
+
+/* Finance period overview and query. */
+.finance-stat-kpis { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0; }
+.finance-stat-kpis section { border:1px solid var(--line);border-radius:8px;padding:18px 20px; }
+.finance-stat-kpis span { color:var(--muted);display:block;font-size:13px; }
+.finance-stat-kpis strong { display:block;font-size:28px;margin-top:10px;font-variant-numeric:tabular-nums; }
+.finance-stat-kpis section:last-child { background:#f4f7fd; }
+.finance-stat-heading { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px; }
+.finance-stat-heading h3 { margin:0;font-size:16px; }
+.finance-stat-scope { color:var(--muted);font-size:12px;line-height:1.7;margin:8px 0; }
+.finance-category-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px; }
+.finance-category { display:flex;justify-content:space-between;gap:8px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:13px 14px;text-align:left;color:var(--text);cursor:pointer; }
+.finance-category.active { border-color:#3563b4;background:#eef4fc;color:#254d80;box-shadow:inset 0 0 0 1px #3563b4; }
+.finance-query-tabs { margin-top:24px; }
+.finance-query-total { padding:10px 0;color:var(--muted);font-size:13px; }
+.finance-query-table { width:100%;table-layout:fixed; }
+.finance-query-table th,.finance-query-table td { white-space:normal;overflow-wrap:anywhere; }
+.finance-query-table .finance-numeric { text-align:right;font-variant-numeric:tabular-nums; }
+.finance-allocation-fields { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px; }
+@media(max-width:900px) { .finance-category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.finance-stat-kpis { gap:8px; }.finance-stat-kpis section { padding:14px; } }
+@media(max-width:600px) { .finance-stat-kpis { grid-template-columns:1fr; }.finance-allocation-fields { grid-template-columns:1fr; } }
+.project-finance-statistics .finance-query-table { min-width:0; }

@@ -257,7 +257,7 @@
         permission === "support-results" ? !["老师", "财务", "HR/人事"].includes(template.name) :
         permission === "employee-usage" ? true :
         template.name === "财务" ? ["dashboard", "projects"].includes(permission) :
-        (["老师", "教学管理人员"].includes(template.name) ? permission === "teachers" : template.name !== "生态合作员" || ["dashboard", "projects", "opportunities"].includes(permission));
+        (["老师", "教学管理人员"].includes(template.name) ? permission === "teachers" || (template.name === "老师" && permission === "teacher-recommendations") : template.name !== "生态合作员" || ["dashboard", "projects", "opportunities"].includes(permission));
       const hasPermission = (permission) =>
         permission === "frameworks" ? hasPermission("projects") && currentRoleTemplateNames().some(role => ["系统管理员", "总裁", "市场副总", "区域总监", "PM"].includes(role)) :
         (!isAdminOnlyProjectConfigPage(permission) || isProjectConfigAdmin()) &&
@@ -297,7 +297,7 @@
         if (page === "city-management")
           return isPmCityManagementUser() && hasPermission(page);
         if (page === "regions" && isPmCityManagementUser() && !currentRoleTemplateNames().includes("区域总监")) return false;
-        if (page === "project-payments") return Boolean(currentUser?.fullAccess || currentRoleTemplateNames().includes("财务")) && hasPermission("projects") && hasOperationPermission("projects.payment-record");
+        if (page === "project-payments") return Boolean(currentUser?.fullAccess || currentRoleTemplateNames().includes("财务")) && hasPermission("projects") && hasOperationPermission("projects.view") && hasOperationPermission("projects.finance-view");
         if (page === "project-detail") return hasPermission("projects");
         if (page === "project-create") return hasPermission("projects") && hasOperationPermission("projects.create");
         if (page === "project-edit") return hasPermission("projects") && hasOperationPermission("projects.edit");
@@ -1471,6 +1471,7 @@
             (b.onclick = () => {
               const enteringOperations =
                 b.dataset.page === "operations" && currentPage !== "operations";
+              if (b.dataset.page === "project-payments") { projectFinanceDetailId = null; projectFinanceWorkspaceView = "projects"; }
               currentPage = b.dataset.page;
               window.history.replaceState(null, "", `#${currentPage}`);
               if (enteringOperations) {
@@ -1508,7 +1509,7 @@
         "teacher-work": "授课复盘",
         "teacher-recommendations": "我的推荐",
         projects: "项目管理",
-        "project-payments": "项目回款登记",
+        "project-payments": "项目财务",
         "project-detail": "项目详情",
         "project-create": "创建项目",
         "project-edit": "编辑项目",

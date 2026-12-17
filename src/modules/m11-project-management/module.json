@@ -14,7 +14,7 @@
   ],
   "pageStates": [
     "项目列表",
-    "财务项目回款登记",
+    "项目财务与课酬确认/支出登记",
     "列表筛选",
     "项目详情四 Tab",
     "项目创建",
@@ -26,7 +26,8 @@
     "自动完成与待办",
     "采购包管理",
     "平台公司管理",
-    "框架管理及项目额度"
+    "框架管理及项目额度",
+    "自然年度/季度/月度收支统计"
   ],
   "dataReferences": [
     "data/projects.js",
@@ -41,7 +42,10 @@
   ],
   "sourceFiles": [
     "modules/m11-project-management/page.js",
-    "modules/m11-project-management/interactions.js"
+    "modules/m11-project-management/interactions.js",
+    "modules/m11-project-management/finance.js",
+    "modules/m11-project-management/finance-actions.js",
+    "modules/m11-project-management/finance-statistics.js"
   ],
   "eventRouterSource": "modules/_app-shell/events.js"
 }

@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-09T09:26:01.820Z",
+  "generatedAt": "2026-12-17T02:45:50.049Z",
   "generator": "scripts/build-prototype.mjs",
   "buildCommand": "node scripts/build-prototype.mjs",
   "sourceRoot": "src",
   "entry": "src/prototype.html",
-  "sourceDigest": "0fe9b2eec5e1ced8cd73d014e723e78666759de943634bb97ff67728b0909759",
+  "sourceDigest": "ad77460613a5b33757533fef7a325565c74ed2fc2ea8835b1524cb13c2cc0f67",
   "sourceFiles": [
     {
       "path": "src/app.js",
-      "sha256": "3de7d1bd07daeb67db7f331a62dfdc7b061bae8b9d601ad50f33494e369b1f52",
-      "bytes": 3469
+      "sha256": "47d16c2ecfc6757f584fce4686d18af5a15fe7788ed30044628fc7c9564a70c9",
+      "bytes": 3665
     },
     {
       "path": "src/data/accounts.js",
@@ -19,8 +19,8 @@
     },
     {
       "path": "src/data/approvals.js",
-      "sha256": "1c13777ef9354d2fd12f4f5b3dc3cef133b81ae205d37d4c3c8cd06c8fccbb58",
-      "bytes": 16103
+      "sha256": "d071616984587d7320cd9ef06d9cef03124fa984602822a38e64ffee6fd0126a",
+      "bytes": 23027
     },
     {
       "path": "src/data/archive.js",
@@ -89,8 +89,8 @@
     },
     {
       "path": "src/data/permissions.js",
-      "sha256": "67649a479dd0bfcdec56a22e62a2de1e75b05ebba918384deb22db8456922385",
-      "bytes": 30678
+      "sha256": "a68bdb5f4b080e68dee25dc66032ff6f7ef44d0f0902fc90c6619d8bb0062322",
+      "bytes": 31279
     },
     {
       "path": "src/data/platform-companies.js",
@@ -119,8 +119,8 @@
     },
     {
       "path": "src/data/projects.js",
-      "sha256": "97305b5a2c40b0589a0e1c36999e5b8a5fe3aa7ef0d68d171ddc95e6e097eb4a",
-      "bytes": 41945
+      "sha256": "515e0ca6cefeb6a803cc0ba46c3d89963f6eaa3dbfddac085afd3c01603760da",
+      "bytes": 58970
     },
     {
       "path": "src/data/regions.js",
@@ -179,13 +179,13 @@
     },
     {
       "path": "src/modules/_app-shell/runtime.js",
-      "sha256": "ed37d78bf0e54e7c3a1985da5daba18dfede25264d0f74a138c4e2bfb885f125",
-      "bytes": 115240
+      "sha256": "4f417e42330e7fcc30ffc7d73fea2de076594a39c4b5da40790158e783c17070",
+      "bytes": 115485
     },
     {
       "path": "src/modules/_app-shell/state.js",
-      "sha256": "7f9003ce33afafda8985ced3fea5425f088281f22159e532db3d8ff4be22fbd5",
-      "bytes": 5204
+      "sha256": "459a34b685c9350364558cb848208efa5516c5701292a4538e7f63b673e04fda",
+      "bytes": 5198
     },
     {
       "path": "src/modules/m01-dashboard/echarts-LICENSE.txt",
@@ -274,8 +274,8 @@
     },
     {
       "path": "src/modules/m04-approvals/interactions.js",
-      "sha256": "0ff6980bbb53f045e5e3ebc061650543160000cd04a72dd9609833e0199a7515",
-      "bytes": 95898
+      "sha256": "103bd90fe0ec38b2bb3e161d439f93889761501882fe83e51164f1c7efe4fcce",
+      "bytes": 96084
     },
     {
       "path": "src/modules/m04-approvals/module.json",
@@ -388,19 +388,34 @@
       "bytes": 10001
     },
     {
+      "path": "src/modules/m11-project-management/finance-actions.js",
+      "sha256": "d45936111221e3535bade83a81f10fa92cb8f28c6bf88d5f6777c9a637f676df",
+      "bytes": 17578
+    },
+    {
+      "path": "src/modules/m11-project-management/finance-statistics.js",
+      "sha256": "38424b2a92254f78b37859842c6cbb76fe4ddbc21a420eb318e87a234cfdacbc",
+      "bytes": 17111
+    },
+    {
+      "path": "src/modules/m11-project-management/finance.js",
+      "sha256": "958bd2e18ced0a1f2b9d99bedb0e23cc4b15b40f3e1ae87e89e75523742d3cb9",
+      "bytes": 18397
+    },
+    {
       "path": "src/modules/m11-project-management/interactions.js",
-      "sha256": "54fec108dc0e32f939bf0367e3e8776c9feaf2f4fdd9aa1a40bc3d8664dcf68b",
-      "bytes": 185479
+      "sha256": "5352f0d94026786a4b1cf95db05a4d6c6882aed6e77ab0ba45f752b177f472c5",
+      "bytes": 185515
     },
     {
       "path": "src/modules/m11-project-management/module.json",
-      "sha256": "a8752659413fd4cc2d646d9eca7ed5c52ac432ac067f9f464fb25cea7814b663",
-      "bytes": 1085
+      "sha256": "977bff8c02d58705fe466f9d9802ea1d673cfbc4ea9b32fc6879a2730ac3e55f",
+      "bytes": 1313
     },
     {
       "path": "src/modules/m11-project-management/page.js",
-      "sha256": "ba127b3b7dee8e565e936c8e1a02415b8284793f0a8a16770ca7033d738f9b4b",
-      "bytes": 155096
+      "sha256": "c80ec0e2655795b7b4dbe3bf0aa5135a5f7842a42f2fccf56cc5a1c04acbd48f",
+      "bytes": 155890
     },
     {
       "path": "src/modules/m12-sales-opportunity/interactions.js",
@@ -454,8 +469,8 @@
     },
     {
       "path": "src/styles/prototype.css",
-      "sha256": "76c69a1abd90dea90d185c20ada322785d9a8cdca36a17cc11c3fb098fbf223b",
-      "bytes": 229316
+      "sha256": "714ecebc22ff715f6c36fdc62f980c89e48b0a11a25ddaf7068b17b73be5c6d2",
+      "bytes": 235993
     }
   ],
   "artifactInputs": [
@@ -523,6 +538,9 @@
     "src/modules/m09-customer-settings/page.js",
     "src/modules/m10-imports/interactions.js",
     "src/modules/m10-imports/page.js",
+    "src/modules/m11-project-management/finance-actions.js",
+    "src/modules/m11-project-management/finance-statistics.js",
+    "src/modules/m11-project-management/finance.js",
     "src/modules/m11-project-management/interactions.js",
     "src/modules/m11-project-management/page.js",
     "src/modules/m12-sales-opportunity/interactions.js",
@@ -537,8 +555,8 @@
   ],
   "artifact": {
     "path": "demo/prototype.html",
-    "sha256": "6a17ff6e3dc9c05b0100a84783b292e73cfc59786707a2e64079975778a42287",
-    "bytes": 3547279
+    "sha256": "338f0579b34ef1480aa30e98406afe0095ff56fdbb083889701e4843f377a1a6",
+    "bytes": 3632847
   },
   "legacyBridge": false,
   "architecture": "lightweight-modular",

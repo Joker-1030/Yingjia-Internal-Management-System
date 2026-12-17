@@ -700,19 +700,20 @@
         return Array.isArray(project?.paymentRecords) ? project.paymentRecords : [];
       }
       function projectPaymentTargetAmount(project) {
-        return projectFinalSettlementAmount(project) ?? projectListSettlementAmount(project);
+        const amount = project?.finalProjectAmount;
+        return amount != null && amount !== "" && Number.isFinite(Number(amount)) && Number(amount) >= 0 ? Number(amount) : null;
       }
       function projectPaymentReceivedAmount(project) {
         return projectPaymentRecords(project).reduce((sum, record) => sum + Number(record.amount || 0), 0);
       }
       function projectPaymentRemainingAmount(project) {
-        const target = Number(projectPaymentTargetAmount(project));
-        if (!Number.isFinite(target)) return null;
+        const target = projectPaymentTargetAmount(project);
+        if (target == null) return null;
         return Math.max(0, target - projectPaymentReceivedAmount(project));
       }
       function projectPaymentComplete(project) {
-        const target = Number(projectPaymentTargetAmount(project));
-        return Number.isFinite(target) && target >= 0 && projectPaymentReceivedAmount(project) >= target;
+        const target = projectPaymentTargetAmount(project);
+        return target != null && projectPaymentReceivedAmount(project) >= target;
       }
       function projectAmountConfirmationComplete(project) {
         const amount = projectFinalSettlementAmount(project);
@@ -1082,7 +1083,7 @@
             if (!projectAmountConfirmationComplete(project)) return false;
             if (projectPaymentTargetAmount(project) == null) return false;
             if (!(project.stage === "已完成" || (project.stage === "已中止" && project.terminationInvolvesSettlement))) return false;
-            return tab === "pending" ? canRegisterProjectPayment(project) : projectPaymentComplete(project);
+            return tab === "pending" ? !projectPaymentComplete(project) : projectPaymentComplete(project);
           })
           .sort((left, right) =>
             String(right.endTime || right.createdAt || "").localeCompare(String(left.endTime || left.createdAt || "")) ||
@@ -1093,24 +1094,20 @@
         return projectCustomerFacts(project)?.name || "—";
       }
       function projectPaymentListRow(project, tab) {
-        const target = projectPaymentTargetAmount(project);
-        const received = projectPaymentReceivedAmount(project);
-        const remaining = projectPaymentRemainingAmount(project);
-        const action = tab === "pending"
-          ? `<button class="link" type="button" data-project-payment="${escapeHtml(project.id)}">登记回款</button>`
-          : `<span class="panel-sub">已登记完成</span>`;
-        return `<tr data-project-payment-row><td>${escapeHtml(project.id)}</td><td>${escapeHtml(project.name)}</td><td>${escapeHtml(projectPaymentListCustomer(project))}</td><td>${escapeHtml(projectCurrentOwner(project))}</td><td>${escapeHtml(project.stage)}</td><td>${formatProjectAmount(target)}</td><td>${formatProjectAmount(received)}</td><td>${formatProjectAmount(remaining)}</td><td>${action}</td></tr>`;
+        const fields = [projectPaymentTargetAmount(project), projectPaymentReceivedAmount(project), projectPaymentRemainingAmount(project),
+          projectFinancePaid(project, "expense"), projectFinancePaid(project, "teacher"), projectFinancePaid(project, "management"), projectFinanceProfit(project)];
+        return `<tr data-project-payment-row><td><strong>${escapeHtml(project.name)}</strong><div class="list-sub">${escapeHtml(project.id)} · ${escapeHtml(project.stage)}</div></td><td>${escapeHtml(projectPaymentListCustomer(project))}</td><td>${escapeHtml(projectCurrentOwner(project))}</td>${fields.map((value,index)=>`<td class="${index===6&&value<0 ? "finance-negative" : ""}">${formatProjectAmount(value)}</td>`).join("")}<td><button class="link" data-project-finance="${escapeHtml(project.id)}">财务明细</button>${tab === "pending" && canRegisterProjectPayment(project) ? `<button class="link" data-project-payment="${escapeHtml(project.id)}">登记回款</button>` : ""}</td></tr>`;
       }
       function renderProjectPayments() {
-        if (!canAccessPage("project-payments")) return forbiddenPage("项目回款登记", "仅财务和系统管理员可访问项目回款登记。");
+        if (!projectFinanceCanView()) return forbiddenPage("项目财务", "仅有项目财务权限的财务和系统管理员可访问。");
+        if (projectFinanceDetailId) return renderProjectFinanceDetail(projectById(projectFinanceDetailId));
+        if (projectFinanceWorkspaceView === "statistics") return renderProjectFinanceStatistics();
         const pendingProjects = projectPaymentRegistrationProjects("pending");
         const completedProjects = projectPaymentRegistrationProjects("completed");
         const projectsForTab = projectPaymentTab === "pending" ? pendingProjects : completedProjects;
-        const rows = projectsForTab.length
-          ? projectsForTab.map((project) => projectPaymentListRow(project, projectPaymentTab)).join("")
-          : `<tr><td colspan="9"><div class="empty">${projectPaymentTab === "pending" ? "暂无待登记项目" : "暂无已登记完成项目"}</div></td></tr>`;
-        const quickAction = `<button class="btn btn-primary" id="projectPaymentQuickRegister" type="button">快捷登记</button>`;
-        return `<div class="project-page project-payment-page">${pageHead("项目回款登记", "登记和查看项目回款。", quickAction)}<section class="panel project-payment-panel"><div class="tabs" role="tablist" aria-label="项目回款状态"><button class="tab ${projectPaymentTab === "pending" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "pending"}" data-project-payment-tab="pending">待登记（${pendingProjects.length}）</button><button class="tab ${projectPaymentTab === "completed" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "completed"}" data-project-payment-tab="completed">已登记完成（${completedProjects.length}）</button></div><div class="table-wrap project-table-wrap"><table class="project-table project-payment-table"><thead><tr><th>项目编号</th><th>项目名称</th><th>客户公司</th><th>项目负责人</th><th>项目阶段</th><th>待回款总额（万元）</th><th>累计已回款（万元）</th><th>剩余待回款（万元）</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section></div>`;
+        const rows = projectsForTab.length ? projectsForTab.map(project=>projectPaymentListRow(project, projectPaymentTab)).join("") : `<tr><td colspan="11"><div class="empty">${projectPaymentTab === "pending" ? "暂无待回款项目" : "暂无已全部回款项目"}</div></td></tr>`;
+        const quickAction = hasOperationPermission("projects.payment-record") ? '<button class="btn btn-primary" id="projectPaymentQuickRegister" type="button">快捷登记回款</button>' : "";
+        return `<div class="project-page project-payment-page">${pageHead("项目财务", "查看项目收支与毛利润，登记回款和实际支付。", quickAction)}${projectFinanceWorkspaceTabs()}<section class="panel project-payment-panel"><div class="tabs" role="tablist" aria-label="项目回款状态"><button class="tab ${projectPaymentTab === "pending" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "pending"}" data-project-payment-tab="pending">待回款（${pendingProjects.length}）</button><button class="tab ${projectPaymentTab === "completed" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "completed"}" data-project-payment-tab="completed">已全部回款（${completedProjects.length}）</button></div><div class="table-wrap project-table-wrap"><table class="project-table project-finance-table"><thead><tr><th>项目</th><th>客户公司</th><th>负责人</th><th>最终项目金额<br>（万元）</th><th>累计已回款<br>（万元）</th><th>剩余待回款<br>（万元）</th><th>已付报销<br>（万元）</th><th>已付课酬<br>（万元）</th><th>已付/扣管理费<br>（万元）</th><th>当前毛利润<br>（万元）</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section></div>`;
       }
       function canRequestProjectExpense(project) {
         return Boolean(project && !isProjectDeleted(project) && projectAmountConfirmationComplete(project) &&
@@ -1876,6 +1873,9 @@
             : "",
           canRegisterProjectPayment(project)
             ? `<button class="btn btn-primary" data-project-payment="${escapeHtml(project.id)}">登记回款</button>`
+            : "",
+          projectFinanceCanView(project)
+            ? `<button class="btn" data-project-finance="${escapeHtml(project.id)}">项目财务</button>`
             : "",
           canCancelProject(project)
             ? `<button class="btn" data-project-cancel-open>取消项目</button>`

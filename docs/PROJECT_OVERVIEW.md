@@ -95,6 +95,7 @@ P00 登录与 P01 消息中心是 Supporting capabilities；完整入口见 Curr
 ## 6. Prototype / Demo 说明
 
 - 当前 Demo：[`demo/prototype.html`](../demo/prototype.html)
+- 唯一日常演示入口为本主工作区的上述文件；临时发布 worktree 不作为另一份最新 Demo。发布后整合与收尾按 `references/prototype-maintenance-rules.md` → §2.1 第10条执行。
 - 维护源：[`src/`](../src/)，入口为 `src/prototype.html`，应用启动为 `src/app.js`
 - 结构化模块：`src/modules/`；样例数据：`src/data/`；样式：`src/styles/`
 - 构建：`npm run build:prototype`

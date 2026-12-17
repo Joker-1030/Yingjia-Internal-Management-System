@@ -34,6 +34,7 @@
         openApprovalCreate({ initialTemplateKey: "project-expense", initialProjectId: projectId });
       }
       function bindProjectEvents() {
+        bindProjectFinanceEvents();
         document.querySelectorAll("[data-project-expense]").forEach((button) => {
           button.onclick = () => openProjectExpenseApproval(button.dataset.projectExpense);
         });

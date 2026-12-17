@@ -278,6 +278,8 @@
         ["projects.create", "projects", "创建项目"],
         ["projects.edit", "projects", "按项目阶段编辑项目"],
         ["projects.payment-record", "projects", "登记项目回款"],
+        ["projects.finance-view", "projects", "查看项目收支与毛利润"],
+        ["projects.finance-record", "projects", "确认项目课酬与登记实际支出"],
         ["projects.delete", "projects", "删除项目（仅 admin）"],
         ["packages.view", "packages", "查看采购包"],
         ["packages.manage", "packages", "维护采购包（新增/编辑/停用/恢复）"],
@@ -291,7 +293,7 @@
         ["opportunities.support", "sales-supports", "处理本人方案支撑请求"],
         ["sales-targets.manage", "sales-targets", "维护有权层级成交金额目标"],
       ];
-      const FINANCE_OPERATIONS = ["dashboard.view", "projects.view", "projects.payment-record"];
+      const FINANCE_OPERATIONS = ["dashboard.view", "projects.view", "projects.payment-record", "projects.finance-view", "projects.finance-record"];
       const FINANCE_ATTACHMENTS = ["attachment_view", "attachment_download"];
       const roleOperationPermissions = {
         财务: [...FINANCE_OPERATIONS],
@@ -415,8 +417,11 @@
           const index = template.name === "系统管理员" ? 5 : position;
           const code = permissionRoleCodes[template.name];
           if (template.name === "财务") return [template.name, [{
-            id: "PERM-FINANCE-000001", type: "初始化", operator: "系统管理员", time: "2026-11-10 09:00", reason: "建立财务项目只读权限",
+            id: "PERM-FINANCE-000002", type: "调整", operator: "系统管理员", time: "2026-12-11 09:00", reason: "增加项目财务查看、课酬确认和实际支出登记",
             permissions: [...template.permissions], operations: [...FINANCE_OPERATIONS], fields: [], attachments: [...FINANCE_ATTACHMENTS],
+          }, {
+            id: "PERM-FINANCE-000001", type: "初始化", operator: "系统管理员", time: "2026-11-10 09:00", reason: "建立财务项目只读权限",
+            permissions: [...template.permissions], operations: ["dashboard.view", "projects.view", "projects.payment-record"], fields: [], attachments: [...FINANCE_ATTACHMENTS],
           }]];
           if (["老师", "教学管理人员"].includes(template.name)) return [template.name, [{ id: `PERM-${code}-000001`, type: "初始化", operator: "系统管理员", time: "2026-10-21 09:00", reason: "建立老师管理权限", permissions: [...template.permissions], operations: [...roleOperationPermissions[template.name]], fields: [...roleFieldPermissions[template.name]], attachments: [...roleAttachmentPermissions[template.name]] }]];
           if (template.name === "生态合作员") return [template.name, [

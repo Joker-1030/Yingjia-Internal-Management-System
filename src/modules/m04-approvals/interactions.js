@@ -146,7 +146,7 @@
         return employee ? wecomBindings.find((binding) => binding.employeeCode === employee.code) : null;
       }
 
-      const projectExpenseCategories = ["差旅费", "住宿费", "交通费", "茶歇/物料", "红包", "其他"];
+      const projectExpenseCategories = ["差旅费", "住宿费", "红包", "物料费", "茶歇", "其他"];
       function projectExpenseEligible(project) {
         return Boolean(project && !isProjectDeleted(project) &&
           projectAmountConfirmationComplete(project) &&
@@ -171,7 +171,7 @@
         if (namesNode) namesNode.textContent = files.length ? files.map((file) => file.name).join("\n") : "未上传";
       }
       function expenseItemsHtml() {
-        return `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>费用明细</label><div class="expense-items" id="projectExpenseItems">${projectExpenseItemHtml()}</div><button class="btn" type="button" id="addProjectExpenseItem">增加费用类别</button><div class="list-sub" id="projectExpenseTotal">费用合计：0.00 元</div></div>`;
+        return `<div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>费用明细</label><div class="list-sub">未列明的报销费用请选择“其他”。课酬费和管理费由财务单独登记。</div><div class="expense-items" id="projectExpenseItems">${projectExpenseItemHtml()}</div><button class="btn" type="button" id="addProjectExpenseItem">增加费用类别</button><div class="list-sub" id="projectExpenseTotal">费用合计：0.00 元</div></div>`;
       }
       function bindProjectExpenseItems() {
         const host = document.querySelector("#projectExpenseItems");
@@ -369,7 +369,7 @@
         }
         if (templateKey === "project-expense") {
           const project = projectById(formData?.projectId || targetId);
-          if (!project || !projectExpenseEligible(project) || !Array.isArray(formData?.expenseItems) || !formData.expenseItems.length || formData.expenseItems.some((item) => !item.category || !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0)) return toast("项目金额尚未确认，或费用明细不完整");
+          if (!project || !projectExpenseEligible(project) || !Array.isArray(formData?.expenseItems) || !formData.expenseItems.length || formData.expenseItems.some((item) => !projectExpenseCategories.includes(item?.category) || !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0)) return toast("项目金额尚未确认，或费用明细不完整");
           targetKind = "project";
           targetId = project.id;
           formData = {
@@ -650,7 +650,7 @@
             const project = projectById(formData.projectId);
             const expenseItems = collectProjectExpenseItems();
             if (!project || !projectExpenseEligible(project)) return toast("请选择已确认最终金额的项目");
-            if (!expenseItems.length || expenseItems.some((item) => !item.category || !Number.isFinite(item.amount) || item.amount <= 0)) return toast("请填写至少一条完整的费用明细");
+            if (!expenseItems.length || expenseItems.some((item) => !projectExpenseCategories.includes(item?.category) || !Number.isFinite(item.amount) || item.amount <= 0)) return toast("请填写至少一条完整的费用明细");
             formData.expenseItems = expenseItems;
             formData.totalAmount = expenseItems.reduce((sum, item) => sum + item.amount, 0).toFixed(2);
           }

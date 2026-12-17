@@ -2053,15 +2053,22 @@
         );
       }
       const PROJECT_RESOURCE_COOPERATION = {
-        "采购包课程": ["直接服务", "走账合作"],
+        "采购包课程": ["独立交付"],
         "平台师资合作": ["师资合作"],
-        "AI区域框架": ["直接服务", "走账合作"],
-        "框架服务": ["直接服务"],
-        "独立项目": ["直接服务", "走账合作"],
+        "框架服务": ["独立交付"],
+        "独立项目": ["独立交付"],
       };
+      function projectCooperationOptions(resource, project = null) {
+        const options = PROJECT_RESOURCE_COOPERATION[resource] || [];
+        // 已有走账项目开始前编辑时沿用原有资源范围。
+        if (project?.cooperation === "走账合作" &&
+            ["采购包课程", "独立项目"].includes(resource))
+          return [...options, project.cooperation];
+        return options;
+      }
       function projectResourceTypes(type) {
         if (type === "培训项目") return ["采购包课程", "平台师资合作", "框架服务", "独立项目"];
-        if (type === "AI软件项目") return ["AI区域框架", "框架服务", "独立项目"];
+        if (type === "AI软件项目") return ["框架服务", "独立项目"];
         return [];
       }
       function projectAvailableResourceTypes(type, project = null) {
@@ -2162,7 +2169,7 @@
         return "";
       }
       function projectSettlementFormulaText(cooperation) {
-        if (["直接服务", "师资合作"].includes(cooperation))
+        if (["独立交付", "师资合作"].includes(cooperation))
           return "结账金额 = 项目金额";
         if (cooperation === "走账合作")
           return "结账金额 = 项目金额 ×（1 - 管理费比例）";
@@ -2296,9 +2303,7 @@
               `<option value="${item}" ${resourceType === item ? "selected" : ""}>${item}</option>`,
           )
           .join("")}`;
-        const cooperationOptions = `<option value="">请选择合作形式</option>${(
-          PROJECT_RESOURCE_COOPERATION[resourceType] || []
-        )
+        const cooperationOptions = `<option value="">请选择合作形式</option>${projectCooperationOptions(resourceType, project)
           .map(
             (item) =>
               `<option value="${item}" ${cooperation === item ? "selected" : ""}>${item}</option>`,

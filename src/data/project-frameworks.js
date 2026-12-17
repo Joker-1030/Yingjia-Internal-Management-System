@@ -14,7 +14,7 @@
       frameworkDemoProjects.forEach((item) => projects.push({
         customerId: 2, customerSnapshot: { customerCode: "CC00000002", name: "华北云网集团济南分公司", level: "市公司", province: "山东", city: "济南", district: "" },
         resourceType: "框架服务", frameworkId: "FW001", frameworkSnapshot: { code: "KJ2026000001", name: "济南公司2026年度培训与数智服务框架", customerName: "华北云网集团济南分公司", amount: 1000000, validFrom: "2026-01-01", validTo: "2026-12-31" },
-        cooperation: "直接服务", packageId: "", directionIntro: "", teachingDirectionId: "", companyId: "", companyName: "", unitPrice: null,
+        cooperation: "独立交付", packageId: "", directionIntro: "", teachingDirectionId: "", companyId: "", companyName: "", unitPrice: null,
         snapshot: { unitPrice: null, untaxedPrice: null, taxedPrice: null, taxRate: null, cooperationPay: null, managementFeeRate: null },
         createdBy: "陈经理", createdAt: "2026-10-01 09:00:00", ownerSnapshot: "陈经理", currentOwner: "陈经理", opportunityId: "",
         lecturers: [], assistantLecturers: [], teachingAssistants: [], teacherAssignments: { lecturers: [], assistantLecturers: [], teachingAssistants: [] },

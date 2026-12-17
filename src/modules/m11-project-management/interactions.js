@@ -1176,9 +1176,9 @@
         resourceSelect.value = resource;
         resourceSelect.disabled = !deal;
         resourceSelect.dataset.previousResource = resource;
-        const cooperations = PROJECT_RESOURCE_COOPERATION[resource] || [];
+        const cooperations = projectCooperationOptions(resource);
         const fixedCooperation = resource === "平台师资合作" ? "师资合作" : "";
-        const cooperation = fixedCooperation || (cooperations.includes(cooperationSelect.value) ? cooperationSelect.value : resource === "独立项目" ? "直接服务" : "");
+        const cooperation = fixedCooperation || (cooperations.includes(cooperationSelect.value) ? cooperationSelect.value : resource === "独立项目" ? "独立交付" : "");
         cooperationSelect.innerHTML = '<option value="">请选择合作形式</option>' + cooperations.map(item => `<option value="${item}">${item}</option>`).join("");
         cooperationSelect.value = cooperation;
         cooperationSelect.disabled = !resource || Boolean(fixedCooperation);
@@ -1831,7 +1831,7 @@
         else if (type && !projectResourceTypes(type).includes(resourceType))
           errors.pfResource = "当前项目类型、资源类型与合作形式不匹配，请重新选择";
         if (!cooperation) errors.pfCooperation = "请选择合作形式";
-        else if (resourceType && !(PROJECT_RESOURCE_COOPERATION[resourceType] || []).includes(cooperation))
+        else if (resourceType && !projectCooperationOptions(resourceType, editing ? project : null).includes(cooperation))
           errors.pfCooperation = "当前项目类型、资源类型与合作形式不匹配，请重新选择";
 
         const resourceChanged =
@@ -3198,10 +3198,10 @@
             const fixedCooperation = resourceType === "平台师资合作" ? "师资合作" : "";
             $("#pfCooperation").innerHTML =
               '<option value="">请选择合作形式</option>' +
-              (PROJECT_RESOURCE_COOPERATION[resourceType] || [])
+              projectCooperationOptions(resourceType, editingProject)
                 .map((item) => `<option value="${item}">${item}</option>`)
                 .join("");
-            $("#pfCooperation").value = fixedCooperation || (resourceType === "独立项目" ? "直接服务" : "");
+            $("#pfCooperation").value = fixedCooperation || (resourceType === "独立项目" ? "独立交付" : "");
             $("#pfCooperation").disabled = !resourceType || Boolean(fixedCooperation);
             refreshProjectFormDynamics();
           };

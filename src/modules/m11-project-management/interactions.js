@@ -1137,7 +1137,7 @@
         if (!select) return;
         const customerId = $("#pfCustomer")?.value || "", owner = $("#pfOwner")?.value || "";
         const selected = select.value;
-        const needsOwner = projectCreateCustomerIsPlatform(customerId) && currentUser.fullAccess && !employees.some(item => item.code === owner && validEcosystemEmployee(item));
+        const needsOwner = projectCreateCustomerIsPlatform(customerId) && canCreateCompanyProjects() && !employees.some(item => item.code === owner && validEcosystemEmployee(item));
         const candidates = projectCustomerOpportunityCandidates(customerId, owner);
         const placeholder = !customerId ? "请先选择客户公司" : needsOwner ? "请先选择生态合作员" : candidates.length ? "请选择所属商机" : "该客户暂无已中选、未立项商机，请先完成商机中选";
         select.innerHTML = `<option value="">${placeholder}</option>` + candidates.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}（${escapeHtml(item.id)}）</option>`).join("");
@@ -1729,7 +1729,7 @@
         toast("保存成功");
       }
       function handleProjectFormSubmit(editing, confirmedDifferences = null) {
-        if (!editing && !hasOperationPermission("projects.create")) return;
+        if (!editing && !canStartProjectCreation()) return;
         const project = editing ? projectById(selectedProjectId) : null;
         if (editing) {
           normalizeProjectLifecycle(project);
@@ -1793,6 +1793,7 @@
           errors.pfName = "项目名称已存在，请修改后重试";
 
         let owner = "";
+        let ecosystemOwnerCode = "";
         let liveCustomer = null;
         if (!editing) {
           liveCustomer = (platformCustomer ? platformCompanies : customers).find((item) => item.id === customerId);
@@ -1801,10 +1802,13 @@
             else return;
           }
           if (platformCustomer) {
-            const employee = currentUser.fullAccess
+            const employee = canCreateCompanyProjects()
               ? employees.find(item => item.code === $("#pfOwner")?.value)
               : currentEcosystemEmployee();
-            if (validEcosystemEmployee(employee)) owner = employee.name;
+            if (validEcosystemEmployee(employee)) {
+              owner = employee.name;
+              ecosystemOwnerCode = employee.code;
+            }
             else errors.pfOwner = "请选择有效生态合作员作为项目负责人";
           } else owner = liveCustomer ? resolveProjectOwner(liveCustomer) : "";
           if (liveCustomer && !owner && !platformCustomer)
@@ -2060,8 +2064,8 @@
             createdAt: projectNow(),
             ownerSnapshot: owner,
             ...(resourceType === "平台师资合作" ? {
-              ownerSnapshotId: currentUser.fullAccess ? $("#pfOwner").value : currentEcosystemEmployee().code,
-              currentOwnerId: currentUser.fullAccess ? $("#pfOwner").value : currentEcosystemEmployee().code,
+              ownerSnapshotId: ecosystemOwnerCode,
+              currentOwnerId: ecosystemOwnerCode,
               currentOwner: owner,
             } : {}),
             customerSnapshot: liveCustomer
@@ -2935,16 +2939,28 @@
           if (el) el.textContent = "取消原因需填写 5-500 字";
           return;
         }
+        if (marketVpProjectPermission("projects.edit")) {
+          return submitBusinessApproval({
+            templateKey: "project-cancel", title: `取消项目 · ${project.name}`,
+            formData: { projectId: project.id, reason }, reason,
+            targetObject: `项目 · ${project.name}`, targetKind: "project", targetId: project.id,
+          });
+        }
+        applyProjectCancellation(project, reason, currentUser.name);
+        closeOverlay();
+        renderPage();
+      }
+      function applyProjectCancellation(project, reason, operator) {
         const oldStage = project.stage;
         const operationTime = projectNow();
         project.cancelReason = reason;
         project.cancelledOwner = projectCurrentOwner(project);
-        project.cancelledBy = currentUser.name;
+        project.cancelledBy = operator;
         project.cancelledAt = operationTime;
         project.stage = "已取消";
         project.todos = [];
         const historyEvent = createProjectHistoryEvent(project, "取消项目", {
-          reason,
+          operator, reason,
           time: operationTime,
         });
         appendProjectHistoryChange(
@@ -2956,8 +2972,6 @@
         );
         appendProjectHistoryFact(historyEvent, "触发摘要", "有权人确认取消");
         commitProjectHistoryEvent(historyEvent);
-        closeOverlay();
-        renderPage();
       }
       function openProjectCancelModal() {
         const project = projectById(selectedProjectId);
@@ -2968,7 +2982,7 @@
           `<div class="modal-head project-modal-head"><div class="modal-title">确认取消项目</div><button class="icon-btn close" data-close>×</button></div>` +
             '<form id="projectCancelForm" class="project-config-form"><div class="modal-body project-modal-body">' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>取消原因</label><textarea class="input" id="projectCancelReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-cancelReason"></div></div>' +
-            '</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">确认</button></div></form>',
+            `</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${marketVpProjectPermission("projects.edit") ? "提交审批" : "确认"}</button></div></form>`,
         );
         $("#projectCancelForm").onsubmit = (event) => {
           event.preventDefault();

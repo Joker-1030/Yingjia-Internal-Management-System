@@ -405,7 +405,17 @@
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
         if (!employee || !binding) return toast("当前员工尚未绑定企业微信，请先完成绑定");
-        const template = getApprovalTemplates().find((item) => item.key === templateKey);
+        // 项目取消从项目详情提交，审批中心不另设一份项目选择表单。
+        const template = templateKey === "project-cancel" ? { label: "取消项目", approver: "按企微模板" }
+          : getApprovalTemplates().find((item) => item.key === templateKey);
+        if (templateKey === "project-cancel") {
+          const project = projectById(targetId);
+          reason = String(formData?.reason || "").trim();
+          if (!marketVpProjectPermission("projects.edit") || !canCancelProject(project) ||
+              project.id !== formData?.projectId || reason.length < 5 || reason.length > 500)
+            return toast("取消申请无效，请重新核对项目、权限和原因");
+          extra = { applicantCode: employee.code, projectOwner: projectCurrentOwner(project) };
+        }
         if (!template) return toast("审批事项暂不可用");
         const now = recordCreatedAt();
         const id = Math.max(0, ...approvals.map((item) => Number(item.id) || 0)) + 1;
@@ -493,15 +503,34 @@
         return true;
       }
 
-      function syncWecomProjectAmountResult({ code, status, operator, time, comment = "" }) {
-        const approval = approvals.find((item) => item.code === code && item.templateKey === "project-settlement");
+      function syncWecomProjectAmountResult(result) {
+        return syncWecomProjectResult(result, "project-settlement", applyApprovedProjectAmount);
+      }
+      function syncWecomProjectCancellationResult(result) {
+        return syncWecomProjectResult(result, "project-cancel", applyApprovedProjectCancellation);
+      }
+      function applyApprovedProjectCancellation(approval) {
+        if (approval.effectiveAt) return true;
+        const project = projectById(approval.targetId);
+        if (!project || isProjectDeleted(project) || project.stage !== "已立项" ||
+            !marketVpEmployeePermission(approval.applicantCode, "projects.edit")) {
+          recordApprovalBusinessFailure(approval, "项目状态或申请人权限已变化", "审批已通过，项目取消失败");
+          return false;
+        }
+        applyProjectCancellation(project, approval.reason, approval.applicant);
+        approval.effectiveAt = project.cancelledAt;
+        approval.status = "approved";
+        return true;
+      }
+      function syncWecomProjectResult({ code, status, operator, time, comment = "" }, templateKey, applyResult) {
+        const approval = approvals.find((item) => item.code === code && item.templateKey === templateKey);
         if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
         if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status;
         approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
         Object.assign(approval, { status, currentAssignees: [], decidedBy: operator,
           decidedAt: time, updatedAt: time, decisionComment: comment });
         if (operator) approval.handledBy = [...new Set([...(approval.handledBy || []), operator])];
-        return status === "approved" ? applyApprovedProjectAmount(approval) : true;
+        return status === "approved" ? applyResult(approval) : true;
       }
       function applyApprovedProjectAmount(approval) {
         if (approval.effectiveAt) return true;
@@ -1142,7 +1171,9 @@
         const previousBusinessError = approval.businessError;
         const retryStartedAt = recordCreatedAt();
         approval.businessError = "";
-        if (approval.templateKey === "project-settlement") {
+        if (approval.templateKey === "project-cancel") {
+          applyApprovedProjectCancellation(approval);
+        } else if (approval.templateKey === "project-settlement") {
           applyApprovedProjectAmount(approval);
         } else if (approval.templateKey === "maintenance-cancel" || (approval.changeType === "取消" && approval.targetTaskId)) {
           applyApprovedMaintenanceCancellation(approval);

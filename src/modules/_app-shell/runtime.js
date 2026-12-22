@@ -314,6 +314,7 @@
           (!isAdminOnlyProjectConfigPage(operation.split(".")[0]) || isProjectConfigAdmin()) &&
           ((operation.startsWith("teachers.") && typeof teacherIsFacultySupervisor === "function" && teacherIsFacultySupervisor()) || currentUser?.fullAccess ||
             currentRoleTemplateNames().some((roleName) =>
+              (roleName !== "市场副总" || !["projects.view", "projects.create", "projects.edit"].includes(operation) || marketVpProjectPermission(operation)) &&
               (roleName !== "财务" || FINANCE_OPERATIONS.includes(operation)) && (!["老师", "教学管理人员"].includes(roleName) || operation.startsWith("teachers.")) && (roleName !== "生态合作员" || ["dashboard.view", "projects.view", "projects.create", "projects.edit", "opportunities.view", "opportunities.create", "opportunities.progress"].includes(operation)) && roleOperationPermissions?.[roleName]?.includes(operation),
             )),
         );

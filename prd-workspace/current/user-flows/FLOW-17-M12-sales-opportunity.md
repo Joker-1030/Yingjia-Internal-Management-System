@@ -167,7 +167,7 @@ flowchart TD
 
 ## 中选保存后的可选立项导航（2026-11-12）
 
-中选正常推进／纠错成功 → 原立项资格校验 → 有权且商机当前未被项目占用则询问 → 暂不／关闭保留已存结果；去立项再复核 → 合格则打开人工创建并预选客户／商机／适用生态负责人 → 项目金额下只读成交金额参考 → 用户填写其他字段并按原规则保存。失效不导航，打开或放弃不创建项目或占额度。Owner：`prd-workspace/current/modules/M12-sales-opportunity.md` → §9“中选保存后的立项提醒”；`prd-workspace/current/modules/M11-project-management.md` → §5.2。
+中选正常推进／纠错成功 → 原立项资格校验 → 有权且商机当前未被项目占用则询问 → 暂不／关闭保留已存结果；去立项再复核 → 合格则打开人工创建并预选客户／商机／适用生态负责人（含市场副总代建项目，按 M11 项目管理 §5 复核） → 项目金额下只读成交金额参考 → 用户填写其他字段并按原规则保存。失效不导航，打开或放弃不创建项目或占额度。Owner：`prd-workspace/current/modules/M12-sales-opportunity.md` → §9“中选保存后的立项提醒”；`prd-workspace/current/modules/M11-project-management.md` → §5.2。
 
 月度指标字段旁问号提供悬浮及键盘聚焦口径说明，替代页底集中注释；上方指标范围保持，下表按已立项项目成果范围展示。详见M12 §14.1、AC-M12-SUPPORT-METRICS-20261112及AC-M12-SUPPORT-BOUNDARY-20261112。
 

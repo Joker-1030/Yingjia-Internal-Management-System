@@ -263,11 +263,30 @@
         return Boolean(currentUser && !currentUser.disabled && employee?.status === "在职" && employee.accountStatus === "启用" && employeeHasRole(employee, "财务") &&
           currentRoleTemplateNames().includes("财务") && hasPermission("projects") && hasOperationPermission("projects.view"));
       }
+      function marketVpProjectPermission(operation) {
+        if (!currentUser || currentUser.disabled ||
+            !currentRoleTemplateNames().includes("市场副总")) return false;
+        return marketVpEmployeePermission(currentUser.employeeCode, operation);
+      }
+      function marketVpEmployeePermission(code, operation) {
+        const actor = employees.find(employee => employee.code === code);
+        const permissions = roleOperationPermissions["市场副总"];
+        return actor?.status === "在职" && actor.accountStatus === "启用" && employeeHasRole(actor, "市场副总") &&
+          systemRoleTemplates.some(role => role.name === "市场副总" && role.permissions.includes("projects")) &&
+          permissions.includes("projects.view") && permissions.includes(operation);
+      }
+      function canCreateCompanyProjects() {
+        return Boolean(currentUser?.fullAccess || marketVpProjectPermission("projects.create"));
+      }
+      function canStartProjectCreation() {
+        return Boolean(currentUser && !currentUser.disabled && hasPermission("projects") &&
+          hasOperationPermission("projects.create"));
+      }
       function projectIsVisibleToCurrentUser(project) {
         if (!currentUser || currentUser.disabled || !project || isProjectDeleted(project) || !hasPermission("projects") || !hasOperationPermission("projects.view")) return false;
         const facts = projectCustomerFacts(project);
         if (!facts) return false;
-        if (financeCanReadAllProjects() || currentUser.fullAccess || ["president", "vp"].includes(currentUser.role))
+        if (financeCanReadAllProjects() || currentUser.fullAccess || currentUser.role === "president" || marketVpProjectPermission("projects.view"))
           return true;
         if (isEcosystemProject(project)) return projectOwnedByCurrentUser(project);
         if (currentUser.role === "director")
@@ -1055,7 +1074,7 @@
       }
       function projectOperableByCurrentUser(project) {
         if (!project || isProjectDeleted(project) || !projectIsVisibleToCurrentUser(project) || !hasOperationPermission("projects.edit")) return false;
-        if (currentUser.fullAccess || projectOwnedByCurrentUser(project)) return true;
+        if (currentUser.fullAccess || marketVpProjectPermission("projects.edit") || projectOwnedByCurrentUser(project)) return true;
         if (currentUser.role !== "director" || isEcosystemProject(project) || !companyInCurrentManagedRegion(projectCustomerFacts(project))) return false;
         const actor = employees.find(employee => employee.code === currentUser.employeeCode);
         const owner = employees.find(employee => employee.name === projectCurrentOwner(project));
@@ -1128,7 +1147,9 @@
         return projectOperableByCurrentUser(project);
       }
       function canCancelProject(project) {
-        if (!project || project.stage !== "已立项") return false;
+        if (!project || project.stage !== "已立项" || approvals.some(approval =>
+          approval.templateKey === "project-cancel" && approval.targetId === project.id &&
+          ["pending", "paused_invalid_handler", "processing_failed"].includes(approval.status))) return false;
         return projectOperableByCurrentUser(project);
       }
       function canTerminateProject(project) {
@@ -1442,7 +1463,7 @@
           '<div class="table-wrap project-table-wrap"><table class="project-table" data-paged-table="m11-projects">' +
           `<thead><tr>${headerCells}</tr></thead>` +
           `<tbody id="projectBody">${bodyRows}${filteredEmpty}</tbody></table></div>${tablePagination("m11-projects")}`;
-        const createActions = hasOperationPermission("projects.create")
+        const createActions = canStartProjectCreation()
           ? '<button class="btn btn-primary" data-project-create>创建项目</button>'
           : "";
         const projectListTabs = isDirector
@@ -2080,11 +2101,11 @@
       function projectAvailableResourceTypes(type, project = null) {
         const types = projectResourceTypes(type);
         if (project) return types.filter(resource => (resource === "平台师资合作") === isEcosystemProject(project));
-        if (currentUser?.fullAccess) return types;
+        if (canCreateCompanyProjects()) return types;
         return types.filter(resource => resource === "平台师资合作" ? Boolean(currentEcosystemEmployee()) : ["pm", "director"].includes(currentUser?.role));
       }
       function projectOwnerFieldHtml(project, resource = project?.resourceType || "", selectedCode = "") {
-        if (!project && projectCreateCustomerIsPlatform($("#pfCustomer")?.value) && currentUser?.fullAccess)
+        if (!project && projectCreateCustomerIsPlatform($("#pfCustomer")?.value) && canCreateCompanyProjects())
           return projectFormFieldHtml("pfOwner", "项目负责人", `<select class="input" id="pfOwner"><option value="">请选择生态合作员</option>${employees.filter(validEcosystemEmployee).map(employee => `<option value="${employee.code}" ${employee.code === selectedCode ? "selected" : ""}>${escapeHtml(employee.name)} · ${employee.code}</option>`).join("")}</select>`, true);
         const customer = customers.find(item => item.id === Number($("#pfCustomer")?.value));
         const owner = project ? projectCurrentOwner(project) : projectCreateCustomerIsPlatform($("#pfCustomer")?.value) ? currentEcosystemEmployee()?.name : customer ? resolveProjectOwner(customer) : "";
@@ -2112,10 +2133,10 @@
         return Boolean(field && platformCompanyFeeValid(company[field], field));
       }
       function projectCreatableCustomers(resource = $("#pfResource")?.value || "") {
-        if (!currentUser || !hasOperationPermission("projects.create")) return [];
+        if (!canStartProjectCreation()) return [];
         if (projectUsesPlatformCustomer(resource))
-          return currentUser.fullAccess || currentEcosystemEmployee() ? platformCompanies.filter(company => platformCompanySupports(company, "师资合作")) : [];
-        if (currentUser.fullAccess)
+          return canCreateCompanyProjects() || currentEcosystemEmployee() ? platformCompanies.filter(company => platformCompanySupports(company, "师资合作")) : [];
+        if (canCreateCompanyProjects())
           return customers.filter((customer) => !customer.archived);
         if (currentUser.role === "pm") {
           return customers.filter(
@@ -2223,9 +2244,9 @@
         const platform = projectCreateCustomerIsPlatform(customerId);
         const customer = projectCreatableCustomers(platform ? "平台师资合作" : "采购包课程").find(item => String(item.id) === String(customerId));
         if (!customer) return [];
-        const employee = platform ? (currentUser.fullAccess ? employees.find(item => item.code === ecosystemOwnerCode) : currentEcosystemEmployee()) : null;
+        const employee = platform ? (canCreateCompanyProjects() ? employees.find(item => item.code === ecosystemOwnerCode) : currentEcosystemEmployee()) : null;
         if (platform && !validEcosystemEmployee(employee)) return [];
-        if (!platform && currentUser.role === "pm" && resolveProjectOwner(customer) !== currentUser.name) return [];
+        if (!platform && !canCreateCompanyProjects() && currentUser.role === "pm" && resolveProjectOwner(customer) !== currentUser.name) return [];
         const types = platform ? [SALES_ECOSYSTEM_TYPE] : ["培训商机", "AI 项目商机"];
         const customerCode = platform ? customer.id : `CU-${String(customer.id).padStart(4, "0")}`;
         return opportunities.filter(item => !item.deletedAt && item.stage === "中选" && types.includes(item.type) &&
@@ -2545,7 +2566,7 @@
           normalizeProjectLifecycle(project);
           if (!project || !canEditProject(project))
             return forbiddenPage("编辑项目", "当前账号无编辑该项目的权限。");
-        } else if (!hasOperationPermission("projects.create")) {
+        } else if (!canStartProjectCreation()) {
           return forbiddenPage("创建项目", "当前账号无创建项目权限。");
         }
         const editMode = editing ? projectEditMode(project) : null;

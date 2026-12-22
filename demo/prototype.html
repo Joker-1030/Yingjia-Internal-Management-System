@@ -8981,6 +8981,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           (!isAdminOnlyProjectConfigPage(operation.split(".")[0]) || isProjectConfigAdmin()) &&
           ((operation.startsWith("teachers.") && typeof teacherIsFacultySupervisor === "function" && teacherIsFacultySupervisor()) || currentUser?.fullAccess ||
             currentRoleTemplateNames().some((roleName) =>
+              (roleName !== "市场副总" || !["projects.view", "projects.create", "projects.edit"].includes(operation) || marketVpProjectPermission(operation)) &&
               (roleName !== "财务" || FINANCE_OPERATIONS.includes(operation)) && (!["老师", "教学管理人员"].includes(roleName) || operation.startsWith("teachers.")) && (roleName !== "生态合作员" || ["dashboard.view", "projects.view", "projects.create", "projects.edit", "opportunities.view", "opportunities.create", "opportunities.progress"].includes(operation)) && roleOperationPermissions?.[roleName]?.includes(operation),
             )),
         );
@@ -14124,11 +14125,30 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return Boolean(currentUser && !currentUser.disabled && employee?.status === "在职" && employee.accountStatus === "启用" && employeeHasRole(employee, "财务") &&
           currentRoleTemplateNames().includes("财务") && hasPermission("projects") && hasOperationPermission("projects.view"));
       }
+      function marketVpProjectPermission(operation) {
+        if (!currentUser || currentUser.disabled ||
+            !currentRoleTemplateNames().includes("市场副总")) return false;
+        return marketVpEmployeePermission(currentUser.employeeCode, operation);
+      }
+      function marketVpEmployeePermission(code, operation) {
+        const actor = employees.find(employee => employee.code === code);
+        const permissions = roleOperationPermissions["市场副总"];
+        return actor?.status === "在职" && actor.accountStatus === "启用" && employeeHasRole(actor, "市场副总") &&
+          systemRoleTemplates.some(role => role.name === "市场副总" && role.permissions.includes("projects")) &&
+          permissions.includes("projects.view") && permissions.includes(operation);
+      }
+      function canCreateCompanyProjects() {
+        return Boolean(currentUser?.fullAccess || marketVpProjectPermission("projects.create"));
+      }
+      function canStartProjectCreation() {
+        return Boolean(currentUser && !currentUser.disabled && hasPermission("projects") &&
+          hasOperationPermission("projects.create"));
+      }
       function projectIsVisibleToCurrentUser(project) {
         if (!currentUser || currentUser.disabled || !project || isProjectDeleted(project) || !hasPermission("projects") || !hasOperationPermission("projects.view")) return false;
         const facts = projectCustomerFacts(project);
         if (!facts) return false;
-        if (financeCanReadAllProjects() || currentUser.fullAccess || ["president", "vp"].includes(currentUser.role))
+        if (financeCanReadAllProjects() || currentUser.fullAccess || currentUser.role === "president" || marketVpProjectPermission("projects.view"))
           return true;
         if (isEcosystemProject(project)) return projectOwnedByCurrentUser(project);
         if (currentUser.role === "director")
@@ -14916,7 +14936,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       }
       function projectOperableByCurrentUser(project) {
         if (!project || isProjectDeleted(project) || !projectIsVisibleToCurrentUser(project) || !hasOperationPermission("projects.edit")) return false;
-        if (currentUser.fullAccess || projectOwnedByCurrentUser(project)) return true;
+        if (currentUser.fullAccess || marketVpProjectPermission("projects.edit") || projectOwnedByCurrentUser(project)) return true;
         if (currentUser.role !== "director" || isEcosystemProject(project) || !companyInCurrentManagedRegion(projectCustomerFacts(project))) return false;
         const actor = employees.find(employee => employee.code === currentUser.employeeCode);
         const owner = employees.find(employee => employee.name === projectCurrentOwner(project));
@@ -14989,7 +15009,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return projectOperableByCurrentUser(project);
       }
       function canCancelProject(project) {
-        if (!project || project.stage !== "已立项") return false;
+        if (!project || project.stage !== "已立项" || approvals.some(approval =>
+          approval.templateKey === "project-cancel" && approval.targetId === project.id &&
+          ["pending", "paused_invalid_handler", "processing_failed"].includes(approval.status))) return false;
         return projectOperableByCurrentUser(project);
       }
       function canTerminateProject(project) {
@@ -15303,7 +15325,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           '<div class="table-wrap project-table-wrap"><table class="project-table" data-paged-table="m11-projects">' +
           `<thead><tr>${headerCells}</tr></thead>` +
           `<tbody id="projectBody">${bodyRows}${filteredEmpty}</tbody></table></div>${tablePagination("m11-projects")}`;
-        const createActions = hasOperationPermission("projects.create")
+        const createActions = canStartProjectCreation()
           ? '<button class="btn btn-primary" data-project-create>创建项目</button>'
           : "";
         const projectListTabs = isDirector
@@ -15941,11 +15963,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       function projectAvailableResourceTypes(type, project = null) {
         const types = projectResourceTypes(type);
         if (project) return types.filter(resource => (resource === "平台师资合作") === isEcosystemProject(project));
-        if (currentUser?.fullAccess) return types;
+        if (canCreateCompanyProjects()) return types;
         return types.filter(resource => resource === "平台师资合作" ? Boolean(currentEcosystemEmployee()) : ["pm", "director"].includes(currentUser?.role));
       }
       function projectOwnerFieldHtml(project, resource = project?.resourceType || "", selectedCode = "") {
-        if (!project && projectCreateCustomerIsPlatform($("#pfCustomer")?.value) && currentUser?.fullAccess)
+        if (!project && projectCreateCustomerIsPlatform($("#pfCustomer")?.value) && canCreateCompanyProjects())
           return projectFormFieldHtml("pfOwner", "项目负责人", `<select class="input" id="pfOwner"><option value="">请选择生态合作员</option>${employees.filter(validEcosystemEmployee).map(employee => `<option value="${employee.code}" ${employee.code === selectedCode ? "selected" : ""}>${escapeHtml(employee.name)} · ${employee.code}</option>`).join("")}</select>`, true);
         const customer = customers.find(item => item.id === Number($("#pfCustomer")?.value));
         const owner = project ? projectCurrentOwner(project) : projectCreateCustomerIsPlatform($("#pfCustomer")?.value) ? currentEcosystemEmployee()?.name : customer ? resolveProjectOwner(customer) : "";
@@ -15973,10 +15995,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return Boolean(field && platformCompanyFeeValid(company[field], field));
       }
       function projectCreatableCustomers(resource = $("#pfResource")?.value || "") {
-        if (!currentUser || !hasOperationPermission("projects.create")) return [];
+        if (!canStartProjectCreation()) return [];
         if (projectUsesPlatformCustomer(resource))
-          return currentUser.fullAccess || currentEcosystemEmployee() ? platformCompanies.filter(company => platformCompanySupports(company, "师资合作")) : [];
-        if (currentUser.fullAccess)
+          return canCreateCompanyProjects() || currentEcosystemEmployee() ? platformCompanies.filter(company => platformCompanySupports(company, "师资合作")) : [];
+        if (canCreateCompanyProjects())
           return customers.filter((customer) => !customer.archived);
         if (currentUser.role === "pm") {
           return customers.filter(
@@ -16084,9 +16106,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const platform = projectCreateCustomerIsPlatform(customerId);
         const customer = projectCreatableCustomers(platform ? "平台师资合作" : "采购包课程").find(item => String(item.id) === String(customerId));
         if (!customer) return [];
-        const employee = platform ? (currentUser.fullAccess ? employees.find(item => item.code === ecosystemOwnerCode) : currentEcosystemEmployee()) : null;
+        const employee = platform ? (canCreateCompanyProjects() ? employees.find(item => item.code === ecosystemOwnerCode) : currentEcosystemEmployee()) : null;
         if (platform && !validEcosystemEmployee(employee)) return [];
-        if (!platform && currentUser.role === "pm" && resolveProjectOwner(customer) !== currentUser.name) return [];
+        if (!platform && !canCreateCompanyProjects() && currentUser.role === "pm" && resolveProjectOwner(customer) !== currentUser.name) return [];
         const types = platform ? [SALES_ECOSYSTEM_TYPE] : ["培训商机", "AI 项目商机"];
         const customerCode = platform ? customer.id : `CU-${String(customer.id).padStart(4, "0")}`;
         return opportunities.filter(item => !item.deletedAt && item.stage === "中选" && types.includes(item.type) &&
@@ -16406,7 +16428,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           normalizeProjectLifecycle(project);
           if (!project || !canEditProject(project))
             return forbiddenPage("编辑项目", "当前账号无编辑该项目的权限。");
-        } else if (!hasOperationPermission("projects.create")) {
+        } else if (!canStartProjectCreation()) {
           return forbiddenPage("创建项目", "当前账号无创建项目权限。");
         }
         const editMode = editing ? projectEditMode(project) : null;
@@ -22000,7 +22022,17 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
         if (!employee || !binding) return toast("当前员工尚未绑定企业微信，请先完成绑定");
-        const template = getApprovalTemplates().find((item) => item.key === templateKey);
+        // 项目取消从项目详情提交，审批中心不另设一份项目选择表单。
+        const template = templateKey === "project-cancel" ? { label: "取消项目", approver: "按企微模板" }
+          : getApprovalTemplates().find((item) => item.key === templateKey);
+        if (templateKey === "project-cancel") {
+          const project = projectById(targetId);
+          reason = String(formData?.reason || "").trim();
+          if (!marketVpProjectPermission("projects.edit") || !canCancelProject(project) ||
+              project.id !== formData?.projectId || reason.length < 5 || reason.length > 500)
+            return toast("取消申请无效，请重新核对项目、权限和原因");
+          extra = { applicantCode: employee.code, projectOwner: projectCurrentOwner(project) };
+        }
         if (!template) return toast("审批事项暂不可用");
         const now = recordCreatedAt();
         const id = Math.max(0, ...approvals.map((item) => Number(item.id) || 0)) + 1;
@@ -22088,15 +22120,34 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return true;
       }
 
-      function syncWecomProjectAmountResult({ code, status, operator, time, comment = "" }) {
-        const approval = approvals.find((item) => item.code === code && item.templateKey === "project-settlement");
+      function syncWecomProjectAmountResult(result) {
+        return syncWecomProjectResult(result, "project-settlement", applyApprovedProjectAmount);
+      }
+      function syncWecomProjectCancellationResult(result) {
+        return syncWecomProjectResult(result, "project-cancel", applyApprovedProjectCancellation);
+      }
+      function applyApprovedProjectCancellation(approval) {
+        if (approval.effectiveAt) return true;
+        const project = projectById(approval.targetId);
+        if (!project || isProjectDeleted(project) || project.stage !== "已立项" ||
+            !marketVpEmployeePermission(approval.applicantCode, "projects.edit")) {
+          recordApprovalBusinessFailure(approval, "项目状态或申请人权限已变化", "审批已通过，项目取消失败");
+          return false;
+        }
+        applyProjectCancellation(project, approval.reason, approval.applicant);
+        approval.effectiveAt = project.cancelledAt;
+        approval.status = "approved";
+        return true;
+      }
+      function syncWecomProjectResult({ code, status, operator, time, comment = "" }, templateKey, applyResult) {
+        const approval = approvals.find((item) => item.code === code && item.templateKey === templateKey);
         if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
         if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status;
         approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
         Object.assign(approval, { status, currentAssignees: [], decidedBy: operator,
           decidedAt: time, updatedAt: time, decisionComment: comment });
         if (operator) approval.handledBy = [...new Set([...(approval.handledBy || []), operator])];
-        return status === "approved" ? applyApprovedProjectAmount(approval) : true;
+        return status === "approved" ? applyResult(approval) : true;
       }
       function applyApprovedProjectAmount(approval) {
         if (approval.effectiveAt) return true;
@@ -22737,7 +22788,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const previousBusinessError = approval.businessError;
         const retryStartedAt = recordCreatedAt();
         approval.businessError = "";
-        if (approval.templateKey === "project-settlement") {
+        if (approval.templateKey === "project-cancel") {
+          applyApprovedProjectCancellation(approval);
+        } else if (approval.templateKey === "project-settlement") {
           applyApprovedProjectAmount(approval);
         } else if (approval.templateKey === "maintenance-cancel" || (approval.changeType === "取消" && approval.targetTaskId)) {
           applyApprovedMaintenanceCancellation(approval);
@@ -27375,7 +27428,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!select) return;
         const customerId = $("#pfCustomer")?.value || "", owner = $("#pfOwner")?.value || "";
         const selected = select.value;
-        const needsOwner = projectCreateCustomerIsPlatform(customerId) && currentUser.fullAccess && !employees.some(item => item.code === owner && validEcosystemEmployee(item));
+        const needsOwner = projectCreateCustomerIsPlatform(customerId) && canCreateCompanyProjects() && !employees.some(item => item.code === owner && validEcosystemEmployee(item));
         const candidates = projectCustomerOpportunityCandidates(customerId, owner);
         const placeholder = !customerId ? "请先选择客户公司" : needsOwner ? "请先选择生态合作员" : candidates.length ? "请选择所属商机" : "该客户暂无已中选、未立项商机，请先完成商机中选";
         select.innerHTML = `<option value="">${placeholder}</option>` + candidates.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}（${escapeHtml(item.id)}）</option>`).join("");
@@ -27967,7 +28020,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         toast("保存成功");
       }
       function handleProjectFormSubmit(editing, confirmedDifferences = null) {
-        if (!editing && !hasOperationPermission("projects.create")) return;
+        if (!editing && !canStartProjectCreation()) return;
         const project = editing ? projectById(selectedProjectId) : null;
         if (editing) {
           normalizeProjectLifecycle(project);
@@ -28031,6 +28084,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           errors.pfName = "项目名称已存在，请修改后重试";
 
         let owner = "";
+        let ecosystemOwnerCode = "";
         let liveCustomer = null;
         if (!editing) {
           liveCustomer = (platformCustomer ? platformCompanies : customers).find((item) => item.id === customerId);
@@ -28039,10 +28093,13 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             else return;
           }
           if (platformCustomer) {
-            const employee = currentUser.fullAccess
+            const employee = canCreateCompanyProjects()
               ? employees.find(item => item.code === $("#pfOwner")?.value)
               : currentEcosystemEmployee();
-            if (validEcosystemEmployee(employee)) owner = employee.name;
+            if (validEcosystemEmployee(employee)) {
+              owner = employee.name;
+              ecosystemOwnerCode = employee.code;
+            }
             else errors.pfOwner = "请选择有效生态合作员作为项目负责人";
           } else owner = liveCustomer ? resolveProjectOwner(liveCustomer) : "";
           if (liveCustomer && !owner && !platformCustomer)
@@ -28298,8 +28355,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             createdAt: projectNow(),
             ownerSnapshot: owner,
             ...(resourceType === "平台师资合作" ? {
-              ownerSnapshotId: currentUser.fullAccess ? $("#pfOwner").value : currentEcosystemEmployee().code,
-              currentOwnerId: currentUser.fullAccess ? $("#pfOwner").value : currentEcosystemEmployee().code,
+              ownerSnapshotId: ecosystemOwnerCode,
+              currentOwnerId: ecosystemOwnerCode,
               currentOwner: owner,
             } : {}),
             customerSnapshot: liveCustomer
@@ -29173,16 +29230,28 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           if (el) el.textContent = "取消原因需填写 5-500 字";
           return;
         }
+        if (marketVpProjectPermission("projects.edit")) {
+          return submitBusinessApproval({
+            templateKey: "project-cancel", title: `取消项目 · ${project.name}`,
+            formData: { projectId: project.id, reason }, reason,
+            targetObject: `项目 · ${project.name}`, targetKind: "project", targetId: project.id,
+          });
+        }
+        applyProjectCancellation(project, reason, currentUser.name);
+        closeOverlay();
+        renderPage();
+      }
+      function applyProjectCancellation(project, reason, operator) {
         const oldStage = project.stage;
         const operationTime = projectNow();
         project.cancelReason = reason;
         project.cancelledOwner = projectCurrentOwner(project);
-        project.cancelledBy = currentUser.name;
+        project.cancelledBy = operator;
         project.cancelledAt = operationTime;
         project.stage = "已取消";
         project.todos = [];
         const historyEvent = createProjectHistoryEvent(project, "取消项目", {
-          reason,
+          operator, reason,
           time: operationTime,
         });
         appendProjectHistoryChange(
@@ -29194,8 +29263,6 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         );
         appendProjectHistoryFact(historyEvent, "触发摘要", "有权人确认取消");
         commitProjectHistoryEvent(historyEvent);
-        closeOverlay();
-        renderPage();
       }
       function openProjectCancelModal() {
         const project = projectById(selectedProjectId);
@@ -29206,7 +29273,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           `<div class="modal-head project-modal-head"><div class="modal-title">确认取消项目</div><button class="icon-btn close" data-close>×</button></div>` +
             '<form id="projectCancelForm" class="project-config-form"><div class="modal-body project-modal-body">' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>取消原因</label><textarea class="input" id="projectCancelReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-cancelReason"></div></div>' +
-            '</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">确认</button></div></form>',
+            `</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${marketVpProjectPermission("projects.edit") ? "提交审批" : "确认"}</button></div></form>`,
         );
         $("#projectCancelForm").onsubmit = (event) => {
           event.preventDefault();
@@ -31027,7 +31094,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           salesNavigate("project-create");
           $("#pfCustomer").value = latest.customerId;
           refreshProjectFormDynamics();
-          if (latest.owner && currentUser.fullAccess) $("#pfOwner").value = latest.owner;
+          if (latest.owner && canCreateCompanyProjects()) $("#pfOwner").value = latest.owner;
           refreshProjectFormDynamics();
           $("#pfOpportunity").value = item.id;
           refreshProjectFormDynamics();
@@ -35291,6 +35358,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           "sales.view", "opportunities.view", "opportunities.create", "sales-targets.manage",
         ],
         市场副总: [
+          "projects.create", "projects.edit",
           "dashboard.view", "customers.view", "customers.create_contact", "customers.edit_contact",
           "customers.transfer_contact", "tasks.view", "tasks.publish_campaign", "tasks.create_record", "tasks.complete", "tasks.adjust",
           "employees.view", "employees.view_changes", "regions.view", "regions.edit", "regions.batch_assign", "settings.view", "projects.view",
@@ -35433,7 +35501,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           const historicalFields = roleFieldPermissions[template.name].filter(key => !receivesM11ReadonlyConfig || !key.startsWith("teacher_"));
           const historicalAttachments = roleAttachmentPermissions[template.name].filter(key => !receivesM11ReadonlyConfig || !key.startsWith("teacher_"));
           const m11CreatePermissions = template.permissions.filter((key) => !receivesM11ReadonlyConfig || key !== "teachers");
-          const m11CreateOperations = roleOperationPermissions[template.name].filter((key) => !receivesM11ReadonlyConfig || !key.startsWith("teachers."));
+          const m11CreateOperations = roleOperationPermissions[template.name].filter((key) =>
+            (!receivesM11ReadonlyConfig || !key.startsWith("teachers.")) &&
+            (template.name !== "市场副总" || !projectActionOperationKeys.includes(key)));
           const priorM11Permissions = receivesM11ReadonlyConfig
             ? m11CreatePermissions.filter(
                 (permission) => !configPageKeys.includes(permission),

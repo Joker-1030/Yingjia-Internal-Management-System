@@ -704,7 +704,7 @@
           salesNavigate("project-create");
           $("#pfCustomer").value = latest.customerId;
           refreshProjectFormDynamics();
-          if (latest.owner && currentUser.fullAccess) $("#pfOwner").value = latest.owner;
+          if (latest.owner && canCreateCompanyProjects()) $("#pfOwner").value = latest.owner;
           refreshProjectFormDynamics();
           $("#pfOpportunity").value = item.id;
           refreshProjectFormDynamics();

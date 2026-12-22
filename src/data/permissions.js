@@ -307,6 +307,7 @@
           "sales.view", "opportunities.view", "opportunities.create", "sales-targets.manage",
         ],
         市场副总: [
+          "projects.create", "projects.edit",
           "dashboard.view", "customers.view", "customers.create_contact", "customers.edit_contact",
           "customers.transfer_contact", "tasks.view", "tasks.publish_campaign", "tasks.create_record", "tasks.complete", "tasks.adjust",
           "employees.view", "employees.view_changes", "regions.view", "regions.edit", "regions.batch_assign", "settings.view", "projects.view",
@@ -449,7 +450,9 @@
           const historicalFields = roleFieldPermissions[template.name].filter(key => !receivesM11ReadonlyConfig || !key.startsWith("teacher_"));
           const historicalAttachments = roleAttachmentPermissions[template.name].filter(key => !receivesM11ReadonlyConfig || !key.startsWith("teacher_"));
           const m11CreatePermissions = template.permissions.filter((key) => !receivesM11ReadonlyConfig || key !== "teachers");
-          const m11CreateOperations = roleOperationPermissions[template.name].filter((key) => !receivesM11ReadonlyConfig || !key.startsWith("teachers."));
+          const m11CreateOperations = roleOperationPermissions[template.name].filter((key) =>
+            (!receivesM11ReadonlyConfig || !key.startsWith("teachers.")) &&
+            (template.name !== "市场副总" || !projectActionOperationKeys.includes(key)));
           const priorM11Permissions = receivesM11ReadonlyConfig
             ? m11CreatePermissions.filter(
                 (permission) => !configPageKeys.includes(permission),

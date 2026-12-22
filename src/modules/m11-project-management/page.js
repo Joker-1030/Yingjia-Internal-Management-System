@@ -1485,7 +1485,7 @@
           ["系统计算天数", `${projectCalculatedDays(project)} 天`],
           ["项目确认天数", `${project.days} 天`],
           ["资源类型", project.resourceType],
-          ["合作形式", project.cooperation],
+          ["合作形式", projectCooperationLabel(project.cooperation)],
           ...(project.resourceType === "框架服务" ? [
             ["框架编号", framework?.code || "—"],
             ["框架名称", framework?.name || "—"],
@@ -2053,18 +2053,24 @@
         );
       }
       const PROJECT_RESOURCE_COOPERATION = {
-        "采购包课程": ["独立交付"],
+        "采购包课程": ["独立交付", "走账合作"],
         "平台师资合作": ["师资合作"],
-        "框架服务": ["独立交付"],
-        "独立项目": ["独立交付"],
+        "框架服务": ["独立交付", "走账合作"],
+        "独立项目": ["独立交付", "走账合作"],
       };
-      function projectCooperationOptions(resource, project = null) {
-        const options = PROJECT_RESOURCE_COOPERATION[resource] || [];
-        // 已有走账项目开始前编辑时沿用原有资源范围。
-        if (project?.cooperation === "走账合作" &&
-            ["采购包课程", "独立项目"].includes(resource))
-          return [...options, project.cooperation];
-        return options;
+      function projectCooperationOptions(resource) {
+        return PROJECT_RESOURCE_COOPERATION[resource] || [];
+      }
+      // 兼容存量项目的走账合作存储值。
+      function projectCooperationLabel(value, option = false) {
+        if (value === "走账合作") return option ? "平台合作（选平台公司）" : "平台合作";
+        if (value === "独立交付" && option) return "独立交付（不涉及平台公司）";
+        return value;
+      }
+      function projectCompanyOptionLabel(company, cooperation) {
+        return escapeHtml(cooperation === "走账合作"
+          ? [company.name, formatConfigPercent(company.managementFeeRate), company.remarks || "—"].join(" ｜ ")
+          : company.name + "（" + company.id + "）");
       }
       function projectResourceTypes(type) {
         if (type === "培训项目") return ["采购包课程", "平台师资合作", "框架服务", "独立项目"];
@@ -2306,7 +2312,7 @@
         const cooperationOptions = `<option value="">请选择合作形式</option>${projectCooperationOptions(resourceType, project)
           .map(
             (item) =>
-              `<option value="${item}" ${cooperation === item ? "selected" : ""}>${item}</option>`,
+              `<option value="${item}" ${cooperation === item ? "selected" : ""}>${projectCooperationLabel(item, true)}</option>`,
           )
           .join("")}`;
         const packageOptions = `<option value="">请选择采购包</option>${packageCandidates
@@ -2335,7 +2341,7 @@
         const companyOptions = `<option value="">请选择平台公司</option>${companyCandidates
           .map(
             (company) =>
-              `<option value="${company.id}" ${project?.companyId === company.id ? "selected" : ""}>${escapeHtml(company.name)}（${escapeHtml(company.id)}）</option>`,
+              `<option value="${company.id}" ${project?.companyId === company.id ? "selected" : ""}>${projectCompanyOptionLabel(company, cooperation)}</option>`,
           )
           .join("")}`;
         const initialManagementFeeRate =
@@ -2424,12 +2430,12 @@
           projectFormFieldHtml(
             "pfCompany",
             "平台公司",
-            `<select class="input" id="pfCompany">${companyOptions}</select>`,
+            `<select class="input" id="pfCompany">${companyOptions}</select>`, true,
           ) +
           projectFormFieldHtml(
             "pfManagementFeeRate",
             "管理费比例（%）",
-            `<input class="input" id="pfManagementFeeRate" value="${initialManagementFeeRate === null ? "—" : Number(initialManagementFeeRate).toFixed(2)}" disabled>`,
+            `<input class="input" id="pfManagementFeeRate" type="number" min="0" max="100" step="0.01" placeholder="请先选择平台公司" value="${initialManagementFeeRate === null ? "" : Number(initialManagementFeeRate).toFixed(2)}">`, true,
           ) +
           projectFormFieldHtml(
             "pfUnitPrice",

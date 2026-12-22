@@ -9,7 +9,7 @@
           creditCode: "91370100MA3C5X7N2P",
           managementFeeRate: 10,
           cooperationPay: 1500,
-          remarks: "可提供走账合作及师资合作服务",
+          remarks: "可提供平台合作及师资合作服务",
           status: "正常",
         },
         {
@@ -36,7 +36,7 @@
           creditCode: "",
           managementFeeRate: 6.5,
           cooperationPay: null,
-          remarks: "仅开展走账合作",
+          remarks: "仅开展平台合作",
           status: "正常",
         },
         {

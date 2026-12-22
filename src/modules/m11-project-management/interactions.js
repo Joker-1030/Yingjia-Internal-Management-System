@@ -1179,7 +1179,7 @@
         const cooperations = projectCooperationOptions(resource);
         const fixedCooperation = resource === "平台师资合作" ? "师资合作" : "";
         const cooperation = fixedCooperation || (cooperations.includes(cooperationSelect.value) ? cooperationSelect.value : resource === "独立项目" ? "独立交付" : "");
-        cooperationSelect.innerHTML = '<option value="">请选择合作形式</option>' + cooperations.map(item => `<option value="${item}">${item}</option>`).join("");
+        cooperationSelect.innerHTML = '<option value="">请选择合作形式</option>' + cooperations.map(item => `<option value="${item}">${projectCooperationLabel(item, true)}</option>`).join("");
         cooperationSelect.value = cooperation;
         cooperationSelect.disabled = !resource || Boolean(fixedCooperation);
         if (resource !== "采购包课程" || (oldResource && oldResource !== resource)) {
@@ -1202,7 +1202,7 @@
         const original = project && !projectFormResourceChanged(project)
           ? platformCompanies.find(company => company.id === project.companyId) : null;
         const candidates = platformCompanies.filter(company => platformCompanySupports(company, cooperation) || company === original);
-        select.innerHTML = '<option value="">请选择平台公司</option>' + candidates.map(company => `<option value="${escapeHtml(company.id)}">${escapeHtml(company.name)}（${escapeHtml(company.id)}）</option>`).join("");
+        select.innerHTML = '<option value="">请选择平台公司</option>' + candidates.map(company => `<option value="${escapeHtml(company.id)}">${projectCompanyOptionLabel(company, cooperation)}</option>`).join("");
         select.value = candidates.some(company => company.id === selected) ? selected : "";
       }
       function projectFormResourceChanged(project) {
@@ -1237,20 +1237,17 @@
           currentPage === "project-edit" ? projectById(selectedProjectId) : null;
         const resourceChanged = projectFormResourceChanged(editingProject);
         const company = platformCompanies.find((item) => item.id === companyId);
-        const feeRate =
-          cooperation === "走账合作"
-            ? editingProject &&
-              !resourceChanged &&
-              editingProject.snapshot?.managementFeeRate != null
-              ? editingProject.snapshot.managementFeeRate
-              : company?.managementFeeRate
-            : null;
-        const feeRateInput = $("#pfManagementFeeRate");
-        if (feeRateInput)
-          feeRateInput.value =
-            feeRate === null || feeRate === undefined
-              ? "—"
-              : Number(feeRate).toFixed(2);
+        const feeInput = $("#pfManagementFeeRate");
+        const platformId = cooperation === "走账合作" ? companyId : "";
+        if (feeInput.dataset.platformId !== platformId) {
+          const rate = platformId && editingProject && !resourceChanged
+            ? editingProject.snapshot?.managementFeeRate : company?.managementFeeRate;
+          feeInput.value = platformId && rate != null ? Number(rate).toFixed(2) : "";
+          feeInput.dataset.platformId = platformId;
+        }
+        feeInput.disabled = !platformId;
+        const feeRate = platformId && platformCompanyFeeValid(feeInput.value, "managementFeeRate")
+          ? Number(feeInput.value) : null;
         let unitPrice = null;
         if (editingProject && !resourceChanged && editingProject.snapshot) {
           unitPrice = editingProject.snapshot.unitPrice;
@@ -1271,7 +1268,7 @@
           $("#pfAmount").value = unitPrice != null && days ? wanMoneyInput(round2(unitPrice * days)) : "";
         }
         const amount = parseWanMoney($("#pfAmount").value.trim());
-        if (Number.isFinite(amount)) {
+        if (Number.isFinite(amount) && (cooperation !== "走账合作" || feeRate != null)) {
           let settlement = amount;
           if (cooperation === "走账合作" && feeRate != null) {
             settlement = round2(amount * (1 - feeRate / 100));
@@ -1421,8 +1418,8 @@
           appendProjectHistoryChange(
             event,
             "合作形式",
-            project.cooperation || "未填写",
-            payload.cooperation || "未填写",
+            projectCooperationLabel(project.cooperation) || "未填写",
+            projectCooperationLabel(payload.cooperation) || "未填写",
           );
         if ((project.frameworkId || "") !== (payload.frameworkId || ""))
           appendProjectHistoryChange(event, "框架", projectFrameworkLabel(project.frameworkSnapshot), projectFrameworkLabel(payload.frameworkSnapshot));
@@ -1858,6 +1855,9 @@
             }
           }
         }
+        const rateValue = $("#pfManagementFeeRate").value;
+        if (cooperation === "走账合作" && effCompanyId && !platformCompanyFeeValid(rateValue, "managementFeeRate"))
+          errors.pfManagementFeeRate = "请填写0～100的管理费比例，最多两位小数";
         if (["师资合作", "走账合作"].includes(cooperation)) {
           if (!effCompanyId) errors.pfCompany = "请选择平台公司";
           else {
@@ -1981,7 +1981,6 @@
             taxedPrice: resourceType === "采购包课程" && direction ? direction.taxedPrice : null,
             taxRate: resourceType === "采购包课程" && direction ? projectDirectionTaxRate(direction) : null,
             cooperationPay: company && resourceType === "平台师资合作" ? company.cooperationPay : null,
-            managementFeeRate: company && cooperation === "走账合作" ? company.managementFeeRate : null,
             unitPrice,
           };
         } else {
@@ -1990,7 +1989,6 @@
             taxedPrice: null,
             taxRate: null,
             cooperationPay: null,
-            managementFeeRate: company && cooperation === "走账合作" ? company.managementFeeRate : null,
             unitPrice: null,
           };
         }
@@ -2006,12 +2004,8 @@
         const calculatedDays = naturalDayCount(startTime, endTime);
         const projectAmount =
           type === "培训项目" && ["采购包课程", "平台师资合作"].includes(resourceType) ? round2(unitPrice * days) : round2(amount);
-        const feeRate =
-          cooperation === "走账合作"
-            ? preserveExistingSnapshot && project.snapshot?.managementFeeRate != null
-              ? project.snapshot.managementFeeRate
-              : company?.managementFeeRate
-            : null;
+        const feeRate = cooperation === "走账合作" ? Number(rateValue) : null;
+        snapshot.managementFeeRate = feeRate;
         const settlementAmount =
           cooperation === "走账合作" && feeRate != null
             ? round2(projectAmount * (1 - feeRate / 100))
@@ -2719,7 +2713,7 @@
           ["客户名称", projectAmountConfirmationCustomerName(project)],
           ["项目类型", project?.type || "—"],
           ["资源类型", project?.resourceType || "—"],
-          ["合作形式", project?.cooperation || "—"],
+          ["合作形式", projectCooperationLabel(project?.cooperation) || "—"],
         ];
         if (project?.cooperation === "走账合作") {
           fields.push(["平台公司名称", projectAmountConfirmationPlatformCompanyName(project)]);
@@ -2810,7 +2804,7 @@
               customerName: projectAmountConfirmationCustomerName(project),
               projectType: project.type,
               resourceType: project.resourceType,
-              cooperation: project.cooperation,
+              cooperation: projectCooperationLabel(project.cooperation),
               ...(project.cooperation === "走账合作" ? {
                 platformCompanyName: projectAmountConfirmationPlatformCompanyName(project),
                 managementFeeRate: reference.managementFeeRate == null ? "" : String(reference.managementFeeRate),
@@ -3078,7 +3072,7 @@
           ["项目类型", project.type],
           ["开始时间", project.startTime],
           ["结束时间", project.endTime],
-          ["合作形式", project.cooperation],
+          ["合作形式", projectCooperationLabel(project.cooperation)],
           ...(project.cooperation === "走账合作" ? [["管理费比例", formatConfigPercent(project.snapshot?.managementFeeRate)]] : []),
           ["项目金额（含税，万元）", formatProjectAmount(project.amount)],
           ["结账金额（含税，万元）", formatProjectAmount(project.settlementAmount)],
@@ -3093,7 +3087,7 @@
             '<section class="project-termination-current" aria-label="本次中止结算"><h3>本次中止结算</h3>' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>是否涉及金额结算</label><div class="choice-grid"><label class="check-row"><input type="radio" name="projectTerminationSettlement" value="yes"><span>是</span></label><label class="check-row"><input type="radio" name="projectTerminationSettlement" value="no"><span>否</span></label></div><div class="field-error" id="err-terminationSettlement"></div></div>' +
             '<div class="form-group" id="projectTerminationAmountGroup" style="display:none"><label class="form-label" for="projectTerminationAmount"><span class="required-marker" aria-hidden="true">*</span>项目金额（含税，万元）</label><input class="input" id="projectTerminationAmount" type="number" min="0.000001" step="0.000001" value=""><div class="field-error" id="err-terminationAmount"></div></div>' +
-            '<div class="form-group" id="projectTerminationCheckoutGroup" style="display:none"><label class="form-label">结账金额（含税，万元）</label><div class="input readonly" id="projectTerminationCheckoutAmount">—</div><div class="list-sub">非走账项目等于项目金额；走账项目扣除管理费</div></div>' +
+            '<div class="form-group" id="projectTerminationCheckoutGroup" style="display:none"><label class="form-label">结账金额（含税，万元）</label><div class="input readonly" id="projectTerminationCheckoutAmount">—</div><div class="list-sub">平台合作按项目费率扣除管理费，其他合作形式的结账金额等于项目金额</div></div>' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>中止原因</label><textarea class="input" id="projectTerminationReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-terminationReason"></div></div>' +
             '</section></div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>',
         );
@@ -3199,7 +3193,7 @@
             $("#pfCooperation").innerHTML =
               '<option value="">请选择合作形式</option>' +
               projectCooperationOptions(resourceType, editingProject)
-                .map((item) => `<option value="${item}">${item}</option>`)
+                .map((item) => `<option value="${item}">${projectCooperationLabel(item, true)}</option>`)
                 .join("");
             $("#pfCooperation").value = fixedCooperation || (resourceType === "独立项目" ? "独立交付" : "");
             $("#pfCooperation").disabled = !resourceType || Boolean(fixedCooperation);
@@ -3227,6 +3221,7 @@
           cooperationSelect.onchange = refreshProjectFormDynamics;
         const amountInput = $("#pfAmount");
         if (amountInput) amountInput.oninput = refreshProjectFormAmounts;
+        $("#pfManagementFeeRate").oninput = refreshProjectFormAmounts;
         ["#pfDirection", "#pfCompany"].forEach((selector) => {
           const el = $(selector);
           if (el) el.onchange = () => { refreshProjectFormAmounts(); refreshProjectTeacherCandidates(); };

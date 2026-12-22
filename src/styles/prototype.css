@@ -6428,3 +6428,32 @@
 @media(max-width:900px) { .finance-category-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.finance-stat-kpis { gap:8px; }.finance-stat-kpis section { padding:14px; } }
 @media(max-width:600px) { .finance-stat-kpis { grid-template-columns:1fr; }.finance-allocation-fields { grid-template-columns:1fr; } }
 .project-finance-statistics .finance-query-table { min-width:0; }
+
+/* 老师推荐商机 */
+#recommendForm .modal-body {display:flex;flex-direction:column;gap:16px}
+#recommendForm .modal-body>* {flex:none}
+#recommendForm .tabs {margin:0}
+.rec-results:not(:empty) {max-height:154px;overflow:auto;border:1px solid #dce3ec;border-radius:8px;margin-top:6px}
+.rec-results button {border:none;background:white;display:block;width:100%;color:inherit;text-align:left;padding:10px 12px;font:inherit;cursor:pointer}
+.rec-results button+button {border-top:1px solid #edf1f6}
+.rec-results button:hover,.rec-results button:focus {background:#eef5ff}
+.rec-results small {display:block;margin-top:4px;color:#617187}
+.rec-results p {padding:8px}
+.rec-selected {padding:14px;background:#f4f7fb;display:grid;gap:10px;border-radius:8px;justify-items:start}
+.rec-file {display:flex;align-items:center;gap:8px;margin-top:8px}
+.rec-file span {flex:1;min-width:0;overflow-wrap:anywhere}
+.rec-preview {border:0;border-radius:12px;padding:0;width:min(740px,94vw);color:inherit}
+.rec-preview::backdrop {background:#12233575}
+.rec-preview :is(img,iframe) {width:100%;max-height:60vh;object-fit:contain;border:0}
+.rec-preview iframe {height:60vh}
+#recommendForm .modal-body {gap:12px}
+#recommendForm .form-group {margin:0}
+#recommendForm .field-error:empty {display:none}
+#recommendForm .form-label {margin-bottom:5px}
+#recommendForm .tabs {margin-top:-10px}
+#recommendForm .rec-results {max-height:130px}
+#recommendForm textarea.input {min-height:76px}
+#recommendForm .rec-selected {grid-template-columns:1fr auto;align-items:center;gap:5px 12px}
+.rec-selected .detail-item {grid-column:1}
+.rec-selected button {grid-column:2;grid-row:1}
+.rec-attachment-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}

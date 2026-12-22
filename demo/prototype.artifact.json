@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-17T09:11:30.534Z",
+  "generatedAt": "2026-12-22T02:46:40.072Z",
   "generator": "scripts/build-prototype.mjs",
   "buildCommand": "node scripts/build-prototype.mjs",
   "sourceRoot": "src",
   "entry": "src/prototype.html",
-  "sourceDigest": "58628f14307afaf05c07330ac52527aa225c2d769201701b1bde45aaec494c8f",
+  "sourceDigest": "fa49bab4c8e20a27280ac75556d113dd9042b4401f7015304f935b2c6cd55464",
   "sourceFiles": [
     {
       "path": "src/app.js",
@@ -429,8 +429,8 @@
     },
     {
       "path": "src/modules/m12-sales-opportunity/page.js",
-      "sha256": "ac2f4e5608f4ef286576f73e2524610a5395a6773bfd9cfcd54ad3135bbc46f6",
-      "bytes": 115475
+      "sha256": "ddab6f99fa1143cb187d08b09036c40e8f211c62da5bd2af621e7ccebbce7d17",
+      "bytes": 115612
     },
     {
       "path": "src/modules/m12-sales-opportunity/results.js",
@@ -459,8 +459,8 @@
     },
     {
       "path": "src/modules/m13-teacher-management/work.js",
-      "sha256": "1ddfdf948992826dc88fc3022824da39e1c34f86c2278696b6f5f535eae934a1",
-      "bytes": 26947
+      "sha256": "5f42766974d80c625ae13008ea0cda27b5a19004b158c50267107eafddb78966",
+      "bytes": 36749
     },
     {
       "path": "src/prototype.html",
@@ -469,8 +469,8 @@
     },
     {
       "path": "src/styles/prototype.css",
-      "sha256": "714ecebc22ff715f6c36fdc62f980c89e48b0a11a25ddaf7068b17b73be5c6d2",
-      "bytes": 235993
+      "sha256": "d9bfb675945de9c907563e8c56220efe87fbe2c1cceb999dff469d82557cf45f",
+      "bytes": 237741
     }
   ],
   "artifactInputs": [
@@ -555,8 +555,8 @@
   ],
   "artifact": {
     "path": "demo/prototype.html",
-    "sha256": "852e02e065776e86059443a2a83191e79774d1f9af93c40ef48bd209d37dea05",
-    "bytes": 3633133
+    "sha256": "4ccb7de72fd219d0a274b8e0eb34da34661ccb11b6d68ae8221c20cdc244b0d9",
+    "bytes": 3644820
   },
   "legacyBridge": false,
   "architecture": "lightweight-modular",

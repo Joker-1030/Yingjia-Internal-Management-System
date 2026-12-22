@@ -1248,7 +1248,7 @@
           item.stage === "中选" ? salesField("成交金额（含税，万元）", salesMoney(item.expectedContractAmount)) : "",
           isEcosystemOpportunity(item) ? "" : salesField("商机关键人", item.keyPeople.join("、") || "—", "full"),
           salesField("商机需求描述", item.requirement, "full"),
-          (item.teacherSources || []).length ? salesField("老师推荐来源", item.teacherSources.map(s => { const sourceProject = projectById(s.projectId); const projectLabel = sourceProject?.deletedAt ? `${s.projectId}（已删除关联）` : (sourceProject?.name || s.projectId); return escapeHtml(teacherName(teacherById(s.teacherId))) + " · " + escapeHtml(projectLabel) + " · " + s.recommendationId; }).join("<br>"), "full") : "",
+          (item.teacherSources || []).length ? salesField("老师推荐来源", item.teacherSources.map(s => { const sourceProject = projectById(s.projectId); const projectLabel = sourceProject?.deletedAt ? `${s.projectId}（已删除关联）` : (sourceProject?.name || s.projectId); return escapeHtml(teacherName(teacherById(s.teacherId))) + " · " + escapeHtml(projectLabel || "—") + " · " + s.recommendationId + recommendationFilesHtml(teacherRecommendations.find(r => r.id === s.recommendationId && r.opportunityId === item.id),item.id); }).join("<br>"), "full") : "",
           supportContext ? "" : salesField("创建信息", `${item.createdDate} · ${item.createdBy}`),
           supportContext ? "" : salesField("最近更新时间", item.updatedAt),
         ];

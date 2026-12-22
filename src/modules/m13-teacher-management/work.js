@@ -41,7 +41,7 @@
       }
       function teacherRecommendationMatchesFilters(x,f) {
         const day=String(x.createdAt || '').slice(0,10);
-        return (!f.code || x.id===f.code) && listFilterContains(projectById(x.projectId)?.name,f.projectName) &&
+        return (!f.code || x.id===f.code) && listFilterContains(projectById(x.projectId)?.name||'',f.projectName) &&
           (!f.customer || String(x.customerId)===f.customer) && (!f.teacher || x.teacherId===f.teacher) && (!f.type || x.type===f.type) &&
           (!f.receiver || teacherRecommendationOwner(x).owner?.name===f.receiver) && (!f.status || x.status===f.status) &&
           (!f.from || Boolean(day && day>=f.from)) && (!f.to || Boolean(day && day<=f.to));
@@ -93,30 +93,179 @@
           ['teacher','推荐老师',[...new Map(all.map(x=>[x.teacherId,teacherName(teacherById(x.teacherId))])).entries()]],
           ['type','类型',listFilterOptions(all.map(x=>x.type))],['receiver','当前接收人',listFilterOptions(all.map(x=>teacherRecommendationOwner(x).owner?.name))],
           ['status','状态',listFilterOptions(all.map(x=>x.status))],['from','创建日期起','date'],['to','创建日期止','date']]);
-        return pageHead(personal?'我的推荐':'老师推荐','跟踪推荐需求及处理进展。')+(!personal?teacherRecommendationTabs():'')+`<section class="panel">${filters}<div class="table-wrap"><table data-paged-table="teacher-recommendations"><thead><tr><th>推荐编号</th><th>来源项目</th><th>客户公司</th><th>推荐老师</th><th>类型</th><th>当前接收人</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows.map(x=>`<tr data-page-row><td>${x.id}</td><td>${escapeHtml(projectById(x.projectId)?.name)}</td><td>${escapeHtml(teacherRecommendationCustomer(x)?.name)}</td><td>${escapeHtml(teacherName(teacherById(x.teacherId)))}</td><td>${escapeHtml(x.type)}</td><td>${escapeHtml(teacherRecommendationOwner(x).owner?.name||'待配置负责人')}</td><td><span class="tag ${x.status==='已转商机'?'green':x.status==='待确认'?'yellow':''}">${x.status}</span></td><td><button class="btn btn-sm" data-recommend-open="${x.id}">${teacherCanHandleRecommendation(x)?'处理':'查看'}</button>${teacherIsSelf(teacherById(x.teacherId))&&x.status==='待确认'?` <button class="btn btn-sm" data-recommend-edit="${x.id}">修改</button>`:''}</td></tr>`).join('')||`<tr data-empty-row><td colspan="8"><div class="empty">${all.length?'未找到符合条件的推荐':'暂无推荐记录'}</div></td></tr>`}</tbody></table></div>${tablePagination('teacher-recommendations')}</section>`;
+        return pageHead(personal?'我的推荐':'老师推荐','跟踪推荐需求及处理进展。',personal?'<button class="btn btn-primary" data-recommend-create="">推荐商机</button>':'')+(!personal?teacherRecommendationTabs():'')+`<section class="panel">${filters}<div class="table-wrap"><table data-paged-table="teacher-recommendations"><thead><tr><th>推荐编号</th><th>来源项目</th><th>客户公司</th><th>推荐老师</th><th>类型</th><th>当前接收人</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows.map(x=>`<tr data-page-row><td>${x.id}</td><td>${escapeHtml(projectById(x.projectId)?.name||"—")}</td><td>${escapeHtml(teacherRecommendationCustomer(x)?.name)}</td><td>${escapeHtml(teacherName(teacherById(x.teacherId)))}</td><td>${escapeHtml(x.type)}</td><td>${escapeHtml(teacherRecommendationOwner(x).owner?.name||'待配置负责人')}</td><td><span class="tag ${x.status==='已转商机'?'green':x.status==='待确认'?'yellow':''}">${x.status}</span></td><td><button class="btn btn-sm" data-recommend-open="${x.id}">${teacherCanHandleRecommendation(x)?'处理':'查看'}</button>${teacherIsSelf(teacherById(x.teacherId))&&x.status==='待确认'?` <button class="btn btn-sm" data-recommend-edit="${x.id}">修改</button>`:''}</td></tr>`).join('')||`<tr data-empty-row><td colspan="8"><div class="empty">${all.length?'未找到符合条件的推荐':'暂无推荐记录'}</div></td></tr>`}</tbody></table></div>${tablePagination('teacher-recommendations')}</section>`;
       }
+      function recommendationProjectAllowed(p,t) {
+        return Boolean(p && t && !isProjectDeleted(p) && teacherProjectIds(p).includes(t.id) &&
+          ['已立项','进行中','已交付','已完成'].includes(computeProjectStageAndTodos(p).stage));
+      }
+
+      function recommendationFilesHtml(x, opportunityId='') {
+        if (!x?.files?.length || !teacherCanViewRecommendation(x)) return '';
+        return x.files.map((f,i)=>`<div class="rec-file">
+          <span>${escapeHtml(f.name)} · ${formatFileSize(f.size)}</span>
+          <button type="button" class="btn btn-sm" data-rec-preview="${x.id}" data-index="${i}" data-source="${opportunityId}">预览</button>
+          <button type="button" class="btn btn-sm" data-rec-download="${x.id}" data-index="${i}" data-source="${opportunityId}">下载</button>
+        </div>`).join('');
+      }
+
+      function bindRecommendationFiles(container) {
+        container.querySelectorAll('[data-rec-preview],[data-rec-download]').forEach(button=>{
+          const actor=currentUser;
+          const {recPreview,recDownload,index,source}=button.dataset;
+          const x=teacherRecommendations.find(row=>row.id===(recPreview||recDownload));
+          const file=x?.files?.[Number(index)];
+          const read=()=>{
+            if (!file || actor!==currentUser || !teacherRecommendations.includes(x) ||
+              !teacherCanViewRecommendation(x) || !x.files.includes(file)) return null;
+            if (source) {
+              const item=opportunitySelected();
+              if (!item || item.id!==source || isSupportOpportunityDetail(item) || x.opportunityId!==source ||
+                !item.teacherSources?.some(s=>s.recommendationId===x.id)) return null;
+            }
+            return teacherResumeFiles.get(file.id);
+          };
+          button.onclick=()=>{
+            const blob=read();
+            if(!blob)return toast('附件已变更或无权访问');
+            if(recDownload)return teacherDownload(blob,file.name);
+            const panel=document.createElement('dialog');
+            panel.className='rec-preview';
+            panel.innerHTML=`<div class="modal-head"><b>推荐附件</b><button class="btn" type="button">关闭</button></div>
+              <div class="modal-body"><b>${escapeHtml(file.name)}</b><p>${escapeHtml(fileExtension(file.name).slice(1).toUpperCase())} · ${formatFileSize(file.size)} · 上传人 ${escapeHtml(teacherName(teacherById(x.teacherId)))}</p></div>
+              <div class="modal-foot"><button class="btn btn-primary" type="button">下载原件</button></div>`;
+            const url=URL.createObjectURL(blob);
+            const body=panel.querySelector('.modal-body');
+            if(file.type.startsWith('image/')||file.type==='application/pdf'){
+              const preview=document.createElement(file.type==='application/pdf'?'iframe':'img');
+              preview.src=url;preview.title=file.name;body.append(preview);
+            }else body.append('请下载原件后使用办公软件查看。');
+            panel.querySelector('button').onclick=()=>panel.close();
+            panel.querySelector('.modal-foot button').onclick=()=>{
+              const current=read();
+              if(current)teacherDownload(current,file.name);else panel.close();
+            };
+            panel.onclose=()=>{URL.revokeObjectURL(url);panel.remove();};
+            document.body.append(panel);panel.showModal();
+          };
+        });
+      }
+
       function teacherSaveRecommendation(projectId,draft,id='',version=0){
-        const before=id?teacherRecommendations.find(x=>x.id===id):null,p=projectById(projectId),t=teacherWorkSelf();
-        if(!t||!p||!teacherProjectIds(p).includes(t.id)||!['已交付','已完成'].includes(computeProjectStageAndTodos(p).stage))return {error:'仅可推荐本人参与的已交付或已完成项目客户需求'};
-        if(id&&(!before||before.teacherId!==t.id||before.projectId!==projectId||before.status!=='待确认'||before.version!==version))return {error:'推荐状态已变化，请重新打开'};
-        if(!['培训商机','AI 项目商机'].includes(draft.type)||!draft.description.trim())return {error:'请选择商机类型并填写需求描述'};
-        const c=customers.find(c=>c.id===p.customerId);if(!c||!salesOwnerMatchForCustomer(c).ok)return {error:'当前客户责任未配置，暂不能提交推荐'};
-        const now=salesSupportNow(),x=before||{id:`TJ202611${String(teacherRecommendations.length+1).padStart(4,'0')}`,teacherId:t.id,projectId,customerId:c.id,status:'待确认',history:[],createdAt:now,version:0};
-        Object.assign(x,{type:draft.type,description:draft.description.trim(),version:x.version+1});x.history.push({time:now,actor:currentUser.name,action:before?'修改推荐':'提交推荐',type:x.type,description:x.description});if(!before)teacherRecommendations.push(x);return {recommendation:x};
+        const before=id?teacherRecommendations.find(x=>x.id===id):null,t=teacherWorkSelf();
+        const p=projectById(projectId);
+        if(!t || !teacherWorkRoleAllowed('老师'))return {error:'无权提交推荐'};
+        if(projectId && (!recommendationProjectAllowed(p,t)||p.customerId!==draft.customerId))
+          return {error:'项目或客户已变更，请重新选择本人参与的有效项目'};
+        if(id&&(!before||before.teacherId!==t.id||before.projectId!==projectId||before.customerId!==draft.customerId||before.status!=='待确认'||before.version!==version))
+          return {error:'推荐状态已变化，请重新打开'};
+        if(!['培训商机','AI 项目商机'].includes(draft.type)||!draft.description.trim())return {error:'请选择商机类型并填写商机详情'};
+        const c=customers.find(c=>c.id===draft.customerId&&!c.archived);
+        if(!c||!salesOwnerMatchForCustomer(c).ok)return {error:'当前客户不可用或责任未配置，暂不能提交推荐'};
+        const now=salesSupportNow(),x=before||{id:`TJ${now.slice(0,7).replace('-','')}${String(teacherRecommendations.length+1).padStart(4,'0')}`,teacherId:t.id,projectId,customerId:c.id,status:'待确认',history:[],createdAt:now,version:0};
+        Object.assign(x,{type:draft.type,description:draft.description.trim(),files:draft.files||[],version:x.version+1});
+        x.history.push({time:now,actor:currentUser.name,action:before?'修改推荐':'提交推荐',type:x.type,description:x.description,files:x.files.slice()});
+        if(!before)teacherRecommendations.push(x);
+        return {recommendation:x};
       }
-      function openTeacherRecommendationForm(projectId,id=''){
-        const t=teacherWorkSelf(),p=projectById(projectId),x=id?teacherRecommendations.find(x=>x.id===id):null;
-        if(!t||!p||!teacherProjectIds(p).includes(t.id)||!['已交付','已完成'].includes(computeProjectStageAndTodos(p).stage)||x&&(x.teacherId!==t.id||x.status!=='待确认'))return toast('无权维护推荐');
-        const actor=currentUser,version=x?.version||0;openModal(`<div class="modal-head"><div class="modal-title">${x?'修改推荐':'推荐商机'}</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div><form id="recommendForm"><div class="modal-body"><div class="detail-grid">${teacherInfoHtml('来源项目',p.name)}${teacherInfoHtml('客户公司',customers.find(c=>c.id===p.customerId)?.name)}</div><label class="form-group"><span class="form-label">商机类型 *</span><select class="input" id="recommendType"><option value="">请选择</option>${['培训商机','AI 项目商机'].map(type=>`<option ${x?.type===type?'selected':''}>${type}</option>`).join('')}</select></label><label class="form-group"><span class="form-label">需求描述 *</span><textarea class="input" id="recommendDescription" rows="5">${escapeHtml(x?.description||'')}</textarea></label><div class="field-error" id="recommendError"></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary">提交推荐</button></div></form>`);
-        $('#recommendForm').onsubmit=e=>{e.preventDefault();if(currentUser!==actor)return;const result=teacherSaveRecommendation(projectId,{type:$('#recommendType').value,description:$('#recommendDescription').value},id,version);if(result.error)return $('#recommendError').textContent=result.error;closeAllOverlays();renderPage();toast('推荐已提交');};
+
+      function openTeacherRecommendationForm(projectId='',id=''){
+        const t=teacherWorkSelf(),x=id?teacherRecommendations.find(row=>row.id===id):null;
+        if(!t||!teacherWorkRoleAllowed('老师')||(id&&(!x||x.teacherId!==t.id||x.status!=='待确认'))||
+          (projectId&&!recommendationProjectAllowed(projectById(projectId),t)))return toast('无权维护推荐');
+        const actor=currentUser,version=x?.version||0,locked=Boolean(id||projectId);
+        let mode=x&&!x.projectId?'company':'project',selected=locked?(projectId?projectById(projectId):teacherRecommendationCustomer(x)):null;
+        let uploads=[...(x?.files||[])],busy=false,sourceCustomer;
+        openModal(`<div class="modal-head"><div class="modal-title">${x?'修改推荐':'推荐商机'}</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div>
+          <form id="recommendForm"><div class="modal-body">
+          ${locked?'':'<div class="tabs"><button class="tab" type="button" data-rec-mode="project">按项目推荐</button><button class="tab" type="button" data-rec-mode="company">按客户公司推荐</button></div>'}
+          <div id="recOrigin"></div>
+          <label class="form-group"><span class="form-label">商机类型 *</span><select class="input" id="recommendType" required><option value="">请选择商机类型</option>
+          ${['培训商机','AI 项目商机'].map(type=>`<option ${x?.type===type?'selected':''}>${type}</option>`).join('')}</select></label>
+          <label class="form-group"><span class="form-label">商机详情 *</span><textarea class="input" id="recommendDescription" required rows="3" placeholder="请描述客户需求、应用场景等信息">${escapeHtml(x?.description||'')}</textarea></label>
+          <div class="form-group"><div class="rec-attachment-head"><span class="form-label">推荐附件（选填）</span><button type="button" id="recAdd" class="btn btn-sm">＋ 添加附件</button></div><input hidden type="file" multiple id="recommendFiles" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx">
+          <small class="list-sub">图片、PDF、Word、Excel、PPT · 最多 9 个，单个 20 MB，单次合计 100 MB</small><div id="recFileList"></div></div>
+          <div class="field-error" role="alert" id="recommendError"></div></div>
+          <div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${x?'保存修改':'提交推荐'}</button></div></form>`);
+        const form=$('#recommendForm'),origin=$('#recOrigin'),error=$('#recommendError'),input=$('#recommendFiles');
+        const drawSource=()=>{
+          const byProject=mode==='project';
+          form.querySelectorAll('[data-rec-mode]').forEach(b=>{
+            b.classList.toggle('active',b.dataset.recMode===mode);
+            b.setAttribute('aria-pressed',String(b.dataset.recMode===mode));
+            b.onclick=()=>{if(mode!==b.dataset.recMode){mode=b.dataset.recMode;selected=null;error.textContent='';drawSource();}};
+          });
+          if(selected){
+            sourceCustomer=byProject?selected.customerId:selected.id;
+            const company=byProject?customers.find(c=>c.id===selected.customerId):selected;
+            origin.innerHTML=`<div class="rec-selected">${byProject?teacherInfoHtml('来源项目',selected.name+' · '+selected.id):''}
+              ${teacherInfoHtml('客户公司',company?.name||selected.customerSnapshot?.name||'—')}
+              ${locked?'':'<button type="button" class="btn btn-sm">重新选择</button>'}</div>`;
+            if(!locked)origin.querySelector('button').onclick=()=>{selected=null;drawSource();};
+            return;
+          }
+          origin.innerHTML=`<label class="form-group"><span class="form-label">${byProject?'来源项目':'客户公司'} *</span>
+            <input class="input" type="search" autocomplete="off" id="recSearch" placeholder="${byProject?'搜索参与的项目名称或编号':'请输入客户公司名称搜索'}"></label>
+            <div class="rec-results"></div>`;
+          const search=$('#recSearch'),results=origin.querySelector('.rec-results');
+          search.oninput=()=>{
+            const key=search.value.trim().toLowerCase();
+            if(!byProject&&!key){results.replaceChildren();return;}
+            const rows=byProject?projects.filter(p=>recommendationProjectAllowed(p,t)&&(p.name+' '+p.id).toLowerCase().includes(key)):
+              customers.filter(c=>!c.archived&&c.name.toLowerCase().includes(key));
+            results.innerHTML=rows.map(row=>`<button type="button">${escapeHtml(row.name)}${byProject?`<small>${row.id} · ${computeProjectStageAndTodos(row).stage}</small>`:''}</button>`).join('') ||
+              `<p class="list-sub">${byProject?'暂无符合条件的参与项目':'未找到客户公司，请联系市场人员先建立客户档案。'}</p>`;
+            results.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{selected=rows[i];error.textContent='';drawSource();});
+          };
+          search.oninput();
+        };
+        drawSource();
+        const drawFiles=()=>{
+          const list=$('#recFileList');
+          list.innerHTML=uploads.map(f=>`<div class="rec-file"><span>${escapeHtml(f.name)} · ${formatFileSize(f.size)}</span><button type="button" class="btn btn-sm">移除</button></div>`).join('');
+          list.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(!busy){uploads.splice(i,1);error.textContent='';drawFiles();}});
+        };
+        drawFiles();
+        $('#recAdd').onclick=()=>{if(!busy)input.click();};
+        input.onchange=()=>{
+          const files=[...input.files];input.value='';
+          uploads.push(...files);drawFiles();error.textContent='';
+        };
+        form.onsubmit=async e=>{
+          e.preventDefault();
+          if(busy||currentUser!==actor)return;
+          if(!selected)return error.textContent=mode==='project'?'请选择来源项目':'请从搜索结果选择客户公司';
+          const fresh=uploads.filter(f=>f instanceof File);
+          if(uploads.length>9||fresh.reduce((n,f)=>n+f.size,0)>100*1024*1024)return error.textContent='最多 9 个附件，单次上传不超过 100 MB';
+          busy=true;
+          const controls=[...form.querySelectorAll('input,textarea,select,button:not([data-close])')];
+          controls.forEach(c=>c.disabled=true);
+          try{
+            for(const f of fresh){
+              if(f.size>20*1024*1024)return error.textContent='单个附件不能超过 20 MB';
+              const v=await validateProjectFile(f,{kinds:['image','document']});
+              if(!v.ok)return error.textContent=f.name+'：'+v.reason;
+            }
+            if(form!==$('#recommendForm')||actor!==currentUser)return;
+            const files=uploads.map((f,i)=>f instanceof File?{id:`TJ-F-${Date.now()}-${i}`,name:f.name,type:f.type,size:f.size}:f);
+            const result=teacherSaveRecommendation(mode==='project'?selected.id:'',{
+              customerId:sourceCustomer,type:$('#recommendType').value,
+              description:$('#recommendDescription').value,files},id,version);
+            if(result.error)return error.textContent=result.error;
+            uploads.forEach((f,i)=>{if(f instanceof File)teacherResumeFiles.set(files[i].id,f);});
+            closeAllOverlays();renderPage();toast(x?'推荐已更新':'推荐已提交');
+          }catch(err){error.textContent='提交失败，请检查附件后重试';console.error(err);}
+          finally{busy=false;controls.forEach(c=>c.disabled=false);}
+        };
       }
       function openTeacherRecommendation(id) {
         const x = teacherRecommendations.find(item => item.id === id);
         if (!teacherCanViewRecommendation(x)) return toast('无权查看该推荐');
         const o = opportunities.find(item => item.id === x.opportunityId), p = projectById(x.projectId);
         const version = x.version, actor = currentUser, handle = teacherCanHandleRecommendation(x);
-        openModal(`<div class="modal-head"><div class="modal-title">老师推荐详情</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div><div class="modal-body"><div class="detail-grid">${teacherInfoHtml('来源项目',p?.name ? `${p.name}${p.deletedAt ? '（已删除关联）' : ''}` : '—')}${teacherInfoHtml('推荐老师',teacherName(teacherById(x.teacherId)))}${teacherInfoHtml('客户公司',teacherRecommendationCustomer(x)?.name)}${teacherInfoHtml('类型',x.type)}${teacherInfoHtml('状态',x.status)}${teacherInfoHtml('当前接收人',teacherRecommendationOwner(x).owner?.name)}${teacherInfoHtml('需求描述',x.description)}${teacherInfoHtml('创建时间',x.createdAt)}${x.reason?teacherInfoHtml('关闭原因',x.reason):''}${o?teacherInfoHtml('创建的商机',`${o.id} · ${o.name}`)+teacherInfoHtml('商机阶段',salesStageLabel(o.stage))+teacherInfoHtml('中选金额（含税，万元）',o.stage==='中选'?salesMoney(o.expectedContractAmount):'—'):''}</div>${o?`<div class="section-title">关联项目执行情况</div>${projects.filter(p=>p.opportunityId===o.id).map(p=>`<div class="teacher-channel-card">${escapeHtml(p.name)}${p.deletedAt ? '（已删除关联）' : ''} · ${computeProjectStageAndTodos(p).stage}${!p.deletedAt && projectIsVisibleToCurrentUser(p)?` <button class="btn btn-sm" data-project-open="${p.id}">项目详情</button>`:''}</div>`).join('')||'<p class="list-sub">尚未立项</p>'}`:''}<div class="field-error" id="recommendDetailError"></div></div>${handle?`<div class="modal-foot"><button class="btn" id="recommendClose">关闭推荐</button><button class="btn btn-primary" id="recommendConvert">创建商机</button></div>`:''}`);
+        openModal(`<div class="modal-head"><div class="modal-title">老师推荐详情</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div><div class="modal-body"><div class="detail-grid">${teacherInfoHtml('来源项目',p?.name ? `${p.name}${p.deletedAt ? '（已删除关联）' : ''}` : '—')}${teacherInfoHtml('推荐老师',teacherName(teacherById(x.teacherId)))}${teacherInfoHtml('客户公司',teacherRecommendationCustomer(x)?.name)}${teacherInfoHtml('类型',x.type)}${teacherInfoHtml('状态',x.status)}${teacherInfoHtml('当前接收人',teacherRecommendationOwner(x).owner?.name)}${teacherInfoHtml('商机详情',x.description)}${teacherInfoHtml('创建时间',x.createdAt)}${x.reason?teacherInfoHtml('关闭原因',x.reason):''}${o?teacherInfoHtml('创建的商机',`${o.id} · ${o.name}`)+teacherInfoHtml('商机阶段',salesStageLabel(o.stage))+teacherInfoHtml('中选金额（含税，万元）',o.stage==='中选'?salesMoney(o.expectedContractAmount):'—'):''}</div><div class="section-title">推荐附件</div>${recommendationFilesHtml(x)||'<p class="list-sub">暂无附件</p>'}${o?`<div class="section-title">关联项目执行情况</div>${projects.filter(p=>p.opportunityId===o.id).map(p=>`<div class="teacher-channel-card">${escapeHtml(p.name)}${p.deletedAt ? '（已删除关联）' : ''} · ${computeProjectStageAndTodos(p).stage}${!p.deletedAt && projectIsVisibleToCurrentUser(p)?` <button class="btn btn-sm" data-project-open="${p.id}">项目详情</button>`:''}</div>`).join('')||'<p class="list-sub">尚未立项</p>'}`:''}<div class="field-error" id="recommendDetailError"></div></div>${handle?`<div class="modal-foot"><button class="btn" id="recommendClose">关闭推荐</button><button class="btn btn-primary" id="recommendConvert">创建商机</button></div>`:''}`);
         $('#modalLayer .modal').classList.add('teacher-profile-modal');
+        bindRecommendationFiles($("#modalLayer"));
         bindProjectEvents();
         const check = () => currentUser === actor && teacherCanHandleRecommendation(x) && version === x.version;
         if (handle) {
@@ -160,6 +309,7 @@
         ...teacherRecaps.filter(x=>x.status==='待填写'&&teacherIsSelf(teacherById(x.teacherId))).map(x=>({icon:'复',title:'授课复盘待填写',detail:projectById(x.projectId)?.name||'',recapProjectId:x.projectId,teacherId:x.teacherId,category:'teacher-work',due:'',createdAt:x.createdAt||'',sortId:x.id,tone:'yellow',command:'填写'})),
         ...teacherRecommendations.filter(x=>x.status==='待确认'&&teacherRecommendationOwner(x).owner?.name===currentUser.name&&teacherCanHandleRecommendation(x)).map(x=>({icon:'荐',title:'老师推荐待确认',detail:teacherName(teacherById(x.teacherId))+' · '+teacherRecommendationCustomer(x)?.name,recommendationId:x.id,category:'teacher-work',due:'',createdAt:x.createdAt,sortId:x.id,tone:'yellow',command:'处理'}))];}
       function bindTeacherWorkEvents(){
+        bindRecommendationFiles($("#content"));
         for(const [id,key,table,pairs] of [['recapListFilters','recaps','m13-recaps',[['start','end']]],['recommendationListFilters','recommendations','teacher-recommendations',[['from','to']]]]){
           const set=values=>{teacherWorkListFilters(key);teacherWorkFilterState[key]=values;if(unifiedTablePaginationStates[table])unifiedTablePaginationStates[table].page=1;};
           bindListFilterForm(id,set,()=>set({}),pairs);

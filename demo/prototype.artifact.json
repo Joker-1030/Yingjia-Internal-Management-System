@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T06:13:27.423Z",
+  "generatedAt": "2026-12-23T06:13:02.044Z",
   "generator": "scripts/build-prototype.mjs",
   "buildCommand": "node scripts/build-prototype.mjs",
   "sourceRoot": "src",
   "entry": "src/prototype.html",
-  "sourceDigest": "901c4addc3a2eb64241758eeb0ccaf243e2f24ae853100c0193585a77a5ef674",
+  "sourceDigest": "f78fb7c606cf4e7701d027c5544f08cea2ee803a73f4616f2fc06ea86cbfd6d2",
   "sourceFiles": [
     {
       "path": "src/app.js",
@@ -19,8 +19,8 @@
     },
     {
       "path": "src/data/approvals.js",
-      "sha256": "d071616984587d7320cd9ef06d9cef03124fa984602822a38e64ffee6fd0126a",
-      "bytes": 23027
+      "sha256": "49966cb75eb7f91501d4b656aaa43564c8cc00e3a5b30f3235173608cb62d45c",
+      "bytes": 23202
     },
     {
       "path": "src/data/archive.js",
@@ -179,8 +179,8 @@
     },
     {
       "path": "src/modules/_app-shell/runtime.js",
-      "sha256": "c398a7d82e6c0e6e22171bcb0401d43b2372eb674c559e5eb7edacbeaa4e3a68",
-      "bytes": 115650
+      "sha256": "147c1bb54703b243e082fe9c3a8cfe7c9ed59087f77c92452a8686ac0d3f390f",
+      "bytes": 115657
     },
     {
       "path": "src/modules/_app-shell/state.js",
@@ -224,8 +224,8 @@
     },
     {
       "path": "src/modules/m02-customer-operations/details.js",
-      "sha256": "0f2dcf4eb8a2d40886dffe43fa545e3069012a71f6a256685ded2254851d8592",
-      "bytes": 81211
+      "sha256": "e433d02c15612768c42f1ea003ef9d618369c39bc0625585c671c206de06b9ca",
+      "bytes": 81475
     },
     {
       "path": "src/modules/m02-customer-operations/module.json",
@@ -254,8 +254,8 @@
     },
     {
       "path": "src/modules/m03-maintenance/details.js",
-      "sha256": "bc672d1e0509d994db45c955da32616748adffe2cce5658f60ddb149476e4a8b",
-      "bytes": 56446
+      "sha256": "bf8870adb20505899917ffc5b7d3a5598fb27abfdfee3a48489b673c354387d3",
+      "bytes": 56544
     },
     {
       "path": "src/modules/m03-maintenance/module.json",
@@ -274,8 +274,8 @@
     },
     {
       "path": "src/modules/m04-approvals/interactions.js",
-      "sha256": "fc8660e5f345dced7f15a40cf4c68957d932b1f429f89630511c194169665673",
-      "bytes": 97958
+      "sha256": "c497318401a26a767fd1015e3a0d7ca44d8f616d57c0d2088698455189bbd862",
+      "bytes": 101483
     },
     {
       "path": "src/modules/m04-approvals/module.json",
@@ -284,8 +284,8 @@
     },
     {
       "path": "src/modules/m04-approvals/page.js",
-      "sha256": "5879b6fb4b306b5829df1f0172ff365e2565a02ebc894887e94cb2ab0fc229b7",
-      "bytes": 9156
+      "sha256": "d3802321eeb69b06c69fe356ee8d263ccf1cb41683a22b4c28cdf6b3dbed1bd2",
+      "bytes": 9292
     },
     {
       "path": "src/modules/m04-approvals/presentation.js",
@@ -344,8 +344,8 @@
     },
     {
       "path": "src/modules/m08-regions/interactions.js",
-      "sha256": "4d06a3283c6e2039c4df4ca1258cf2a08325adf88797acace1e935cc52f9b039",
-      "bytes": 86825
+      "sha256": "1de014b6a4f52da3687368fe3e1d5f00eb3f7761cd3c3cd76ea51b7b29a9f245",
+      "bytes": 88687
     },
     {
       "path": "src/modules/m08-regions/module.json",
@@ -404,8 +404,8 @@
     },
     {
       "path": "src/modules/m11-project-management/interactions.js",
-      "sha256": "f55176a7b43eada30d542a19520f859b0c0d166148ce47a71ce82fae02cd2557",
-      "bytes": 186491
+      "sha256": "bcd43ff89d23ba8bddf18b6b58a45b50cbb5de89ec35b526b31fea06bbd16cb2",
+      "bytes": 187767
     },
     {
       "path": "src/modules/m11-project-management/module.json",
@@ -414,8 +414,8 @@
     },
     {
       "path": "src/modules/m11-project-management/page.js",
-      "sha256": "7f8607ec612cb047fb716f27ecf753d28ccf27d7fde5d5aa6479cb26ff0ea329",
-      "bytes": 158152
+      "sha256": "db5c5ad5ebfdc020f400fcd8c86fc774017a7b5326ca0d1c1100db700eaa52ef",
+      "bytes": 158140
     },
     {
       "path": "src/modules/m12-sales-opportunity/interactions.js",
@@ -469,8 +469,8 @@
     },
     {
       "path": "src/styles/prototype.css",
-      "sha256": "d9bfb675945de9c907563e8c56220efe87fbe2c1cceb999dff469d82557cf45f",
-      "bytes": 237741
+      "sha256": "8ef488e9bdcdb698cf070223339bb2844439f5ee04a47ac4075ce6311893f3d0",
+      "bytes": 239736
     }
   ],
   "artifactInputs": [
@@ -555,8 +555,8 @@
   ],
   "artifact": {
     "path": "demo/prototype.html",
-    "sha256": "62411f4b81eb65e9751096c5660ea59614bb49030288a5b4fc58ffd352467e3e",
-    "bytes": 3649956
+    "sha256": "f6522f4ad5b5428fae49cca563fd6bbc924a571931eb31b43f602733c365c4d9",
+    "bytes": 3659282
   },
   "legacyBridge": false,
   "architecture": "lightweight-modular",

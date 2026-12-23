@@ -562,24 +562,25 @@
           return toast("地市交接仅当前负责 PM 本人可发起；区域总监和管理员请使用直接调整");
         if (!hasOperationPermission("regions.handover"))
           return toast("当前角色无权发起地市负责人交接");
-        const c = cityOwners.find((x) => x.id === id);
+        const quick = id === null;
+        const c = quick ? cityOwners.find(o => o.pm === currentUser.name && !pendingCityHandover(o.id)) : city;
         if (!c) return toast("该地市尚未配置负责人");
-        const region = centerForCityOwner(c);
+        let region = quick ? null : centerForCityOwner(c);
         if (c.pm !== currentUser.name)
           return toast("PM 只能发起本人当前负责地市的交接");
         const existing = pendingCityHandover(c.id);
         if (existing)
           return toast(`该地市已有未结束交接 ${existing.code}，不能重复发起`);
-        const pms = regionPmEmployees(region).filter(
+        const pms = (region ? regionPmEmployees(region) : []).filter(
           (employee) => employee.name !== c.pm,
         );
         const sameOwnerCities = cityOwners.filter(
           (owner) =>
-            owner.pm === c.pm && centerForCityOwner(owner)?.id === region?.id,
+            owner.pm === c.pm && (quick ? !pendingCityHandover(owner.id) : centerForCityOwner(owner)?.id === region?.id),
         );
-        if (!pms.length) return toast("该区域暂无其他在职 PM 可接收交接");
+        if (!quick && !pms.length) return toast("该区域暂无其他在职 PM 可接收交接");
         openModal(
-          `<div class="modal-head"><div class="modal-title">发起地市责任交接</div><button class="icon-btn close" data-close>×</button></div><form id="cityHandover"><div class="modal-body"><div class="role-note">原 PM：${c.pm}<br>每次可交接 1-50 个本人负责地市；审批中及计划生效前仍由原 PM 负责。</div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接地市</label><div class="choice-grid" id="handoverCityChoices">${sameOwnerCities.map((owner) => { const pending = pendingCityHandover(owner.id); return `<label class="choice-item ${pending ? "is-disabled" : ""}"><input class="assignment-check" type="checkbox" value="${owner.id}" ${owner.id === c.id ? "checked" : ""} ${pending ? "disabled" : ""}><span>${owner.province} · ${owner.city}${pending ? ` · 未结束交接（${pending.code}）` : ""}</span></label>`; }).join("")}</div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>目标 PM</label><select class="input" id="targetCityPm">${pms.map((employee) => `<option value="${employee.name}">${employee.name} · ${employee.code}</option>`).join("")}</select></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>计划生效日期</label><input class="input" id="cityHandoverDate" type="date" min="${DEMO_TODAY}" max="${addDays(DEMO_TODAY, 90)}" value="${DEMO_TODAY}" required></div><div class="form-group full"><label class="form-label">影响摘要</label><div id="cityHandoverImpact"></div></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接原因 <span class="panel-sub">5-500 字</span></label><textarea class="input" id="cityReason" minlength="5" maxlength="500" required placeholder="说明交接原因"></textarea></div></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">下一步：确认申请</button></div></form>`,
+          `<div class="modal-head"><div class="modal-title">发起地市责任交接</div><button class="icon-btn close" data-close>×</button></div><form id="cityHandover"><div class="modal-body ap-application"><h3>提交申请</h3><div class="role-note">原 PM：${c.pm}<br>每次可交接 1-50 个同一区域本人负责地市；审批中及计划生效前仍由原 PM 负责。</div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接地市</label><div class="choice-grid" id="handoverCityChoices">${sameOwnerCities.map((owner) => { const pending = pendingCityHandover(owner.id); return `<label class="choice-item ${pending ? "is-disabled" : ""}"><input class="assignment-check" type="checkbox" value="${owner.id}" ${!quick && owner.id === c.id ? "checked" : ""} ${pending ? "disabled" : ""}><span>${owner.province} · ${owner.city}${pending ? ` · 未结束交接（${pending.code}）` : ""}</span></label>`; }).join("")}</div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>目标 PM</label><select class="input" id="targetCityPm">${pms.map((employee) => `<option value="${employee.name}">${employee.name} · ${employee.code}</option>`).join("")}</select></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>计划生效日期</label><input class="input" id="cityHandoverDate" type="date" min="${DEMO_TODAY}" max="${addDays(DEMO_TODAY, 90)}" value="${DEMO_TODAY}" required></div><div class="form-group full"><label class="form-label">影响摘要</label><div id="cityHandoverImpact"></div></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接原因 <span class="panel-sub">5-500 字</span></label><textarea class="input" id="cityReason" minlength="5" maxlength="500" required placeholder="说明交接原因"></textarea></div></div><div id="handoverRoute"></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">下一步：确认申请</button></div></form>`,
         );
         if (draft) {
           document.querySelectorAll("#handoverCityChoices input").forEach((input) => {
@@ -595,6 +596,23 @@
           );
         const refreshImpact = () => {
           const selected = selectedOwnerIds();
+          if (quick) {
+            const first = sameOwnerCities.find(o => o.id === selected[0]);
+            region = first ? centerForCityOwner(first) : null;
+            document.querySelectorAll("#handoverCityChoices input").forEach(input => {
+              const owner = sameOwnerCities.find(o => o.id === Number(input.value));
+              input.disabled = !!region && centerForCityOwner(owner)?.id !== region.id;
+            });
+            const target = $("#targetCityPm");
+            const previous = target.value || draft?.targetPm;
+            const choices = region ? regionPmEmployees(region).filter(e => e.name !== c.pm) : [];
+            target.innerHTML = `<option value="">${!region ? "请先选择地市" : choices.length ? "请选择目标 PM" : "该区域暂无其他在职 PM"}</option>` +
+              choices.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)} · ${escapeHtml(e.code)}</option>`).join("");
+            target.value = choices.some(e => e.name === previous) ? previous : "";
+            target.disabled = !choices.length;
+            draft = null;
+          }
+          $("#handoverRoute").innerHTML = approvalPeopleHtml("city-handover","",null,{sourceRegionId:region?.id});
           $("#cityHandoverImpact").innerHTML = renderResponsibilityHandoverItems(cityHandoverItems(selected), true);
         };
         $("#handoverCityChoices").onchange = (changeEvent) => {
@@ -615,6 +633,9 @@
           const reason = $("#cityReason").value.trim();
           if (!cityIds.length || cityIds.length > 50)
             return toast("请选择 1-50 个同一原 PM 的地市");
+          if (!region || owners.length !== cityIds.length || owners.some(o => centerForCityOwner(o)?.id !== region.id) ||
+              !regionPmEmployees(region).some(e => e.name === targetPm && e.name !== c.pm))
+            return toast("请选择同一区域的地市及有效接收 PM");
           if (owners.some((owner) => owner.pm !== c.pm))
             return toast("所选地市负责人已变化，请刷新后重新选择");
           const conflicting = cityIds.map(pendingCityHandover).find(Boolean);
@@ -633,7 +654,7 @@
             impactSnapshot: cityHandoverImpact(cityIds),
           };
           openModal(
-            `<div class="modal-head"><div class="modal-title">确认地市责任交接</div><button class="icon-btn close" data-close>×</button></div><div class="modal-body"><div class="role-note danger-note"><strong>请核对交接范围</strong><br>地市：${owners.map((owner) => owner.city).join("、")}<br>${c.pm} → ${targetPm}<br>计划生效：${plannedEffectiveDate}<br>提交后进入企业微信审批，审批通过后按计划日期生效。</div>${renderResponsibilityHandoverItems(cityHandoverItems(cityIds), true)}</div><div class="modal-foot"><button class="btn" type="button" id="backCityHandover">返回修改</button><button class="btn btn-primary" type="button" id="confirmCityHandover">提交审批</button></div>`,
+            `<div class="modal-head"><div class="modal-title">确认地市责任交接</div><button class="icon-btn close" data-close>×</button></div><div class="modal-body"><div class="role-note danger-note"><strong>请核对交接范围</strong><br>地市：${owners.map((owner) => owner.city).join("、")}<br>${c.pm} → ${targetPm}<br>计划生效：${plannedEffectiveDate}<br>提交后进入企业微信审批，审批通过后按计划日期生效。</div>${renderResponsibilityHandoverItems(cityHandoverItems(cityIds), true)}${approvalPeopleHtml("city-handover","",null,{sourceRegionId:region.id})}</div><div class="modal-foot"><button class="btn" type="button" id="backCityHandover">返回修改</button><button class="btn btn-primary" type="button" id="confirmCityHandover">提交审批</button></div>`,
           );
           $("#backCityHandover").onclick = () => openCityHandover(id, { cityIds, targetPm, plannedEffectiveDate, reason });
           $("#confirmCityHandover").onclick = () => commitCityHandover(payload);

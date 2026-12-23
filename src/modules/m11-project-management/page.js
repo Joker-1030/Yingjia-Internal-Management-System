@@ -1128,10 +1128,9 @@
         const quickAction = hasOperationPermission("projects.payment-record") ? '<button class="btn btn-primary" id="projectPaymentQuickRegister" type="button">快捷登记回款</button>' : "";
         return `<div class="project-page project-payment-page">${pageHead("项目财务", "查看项目收支与毛利润，登记回款和实际支付。", quickAction)}${projectFinanceWorkspaceTabs()}<section class="panel project-payment-panel"><div class="tabs" role="tablist" aria-label="项目回款状态"><button class="tab ${projectPaymentTab === "pending" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "pending"}" data-project-payment-tab="pending">待回款（${pendingProjects.length}）</button><button class="tab ${projectPaymentTab === "completed" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "completed"}" data-project-payment-tab="completed">已全部回款（${completedProjects.length}）</button></div><div class="table-wrap project-table-wrap"><table class="project-table project-finance-table"><thead><tr><th>项目</th><th>客户公司</th><th>负责人</th><th>最终项目金额<br>（万元）</th><th>累计已回款<br>（万元）</th><th>剩余待回款<br>（万元）</th><th>已付报销<br>（万元）</th><th>已付课酬<br>（万元）</th><th>已付/扣管理费<br>（万元）</th><th>当前毛利润<br>（万元）</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section></div>`;
       }
-      function canRequestProjectExpense(project) {
-        return Boolean(project && !isProjectDeleted(project) && projectAmountConfirmationComplete(project) &&
-          ["已交付", "已完成", "已中止"].includes(project.stage) && projectIsVisibleToCurrentUser(project) &&
-          projectOperableByCurrentUser(project));
+      function canRequestProjectExpense() {
+        // DEC-281：暂缓新申请，保留财务对既有报销单的读取。
+        return false;
       }
       function canConfirmProjectAmount(project) {
         return Boolean(
@@ -1153,7 +1152,7 @@
         return projectOperableByCurrentUser(project);
       }
       function canTerminateProject(project) {
-        if (!project || project.stage !== "进行中") return false;
+        if (!project || project.stage !== "进行中" || approvals.some(a => a.templateKey === "project-terminate" && a.targetId === project.id && ["pending","paused_invalid_handler","processing_failed"].includes(a.status))) return false;
         return projectOperableByCurrentUser(project);
       }
       function canSupplementProjectMaterial(project) {

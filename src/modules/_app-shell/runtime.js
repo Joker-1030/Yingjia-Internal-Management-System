@@ -534,7 +534,7 @@
         return [];
       }
       function approvalCcUsers(approval) {
-        if (approval.ccUsers?.length) return [...approval.ccUsers];
+        if (Array.isArray(approval.ccUsers)) return [...approval.ccUsers];
         if (approval.cc?.length)
           return approval.cc
             .map((name) =>

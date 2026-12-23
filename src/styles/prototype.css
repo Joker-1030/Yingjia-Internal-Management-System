@@ -6457,3 +6457,32 @@
 .rec-selected .detail-item {grid-column:1}
 .rec-selected button {grid-column:2;grid-row:1}
 .rec-attachment-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+
+/* 审批事项与申请表内的预设流程 */
+.modal:has(.ap-menu), .modal:has(.ap-application) { width: min(760px,94vw); }
+.ap-menu section + section { margin-top: 22px; }
+.ap-menu h3 { margin: 0 0 8px; color: #586678; font-size: 14px; }
+.ap-menu button {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; border-radius: 8px; border: 1px solid #dde4ee;
+  background: white; font: inherit; color: inherit; cursor: pointer;
+}
+.ap-menu button:hover, .ap-menu button:focus-visible { color: #285eaa; background: #eff6ff; border-color: #98b7e4; }
+.ap-application > h3 { width: fit-content; margin: 0 0 22px; font-size: 16px; padding-bottom: 10px; border-bottom: 3px solid #3276da; }
+.ap-row { display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 12px; margin-bottom: 18px; }
+.ap-row label { padding-top: 9px; }
+.ap-row .input { width: 100%; }
+.ap-flow { grid-column: 1/-1; margin-top: 22px; padding-top: 18px; border-top: 1px solid #e4e8ef; }
+.ap-flow h3 { display: inline-block; margin: 0 10px 0 0; font-size: 16px; }
+.ap-step { position: relative; padding: 18px 0 0 32px; }
+.ap-step::before { content: ""; position: absolute; left: 3px; top: 22px; width: 12px; height: 12px; border-radius: 50%; background: #4578be; }
+.ap-step:has(+ .ap-step)::after { content: ""; position: absolute; left: 8px; top: 38px; bottom: -18px; width: 2px; background: #dee5ee; }
+.ap-people, .ap-person { display: flex; align-items: center; gap: 8px; }
+.ap-people { margin-top: 10px; flex-wrap: wrap; }
+.ap-person { padding: 7px 12px 7px 8px; border-radius: 6px; background: #f3f5f8; font-size: 14px; }
+.ap-person > span { border-radius: 5px; background: #dbeafe; color: #235695; width: 30px; line-height: 30px; text-align: center; }
+@media (max-width: 560px) {
+  .ap-row { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .ap-people { flex-direction: column; align-items: flex-start; }
+  .ap-people > [aria-hidden] { transform: rotate(90deg); }
+}

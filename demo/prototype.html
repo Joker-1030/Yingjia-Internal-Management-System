@@ -6474,6 +6474,35 @@
 .rec-selected .detail-item {grid-column:1}
 .rec-selected button {grid-column:2;grid-row:1}
 .rec-attachment-head {display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+
+/* 审批事项与申请表内的预设流程 */
+.modal:has(.ap-menu), .modal:has(.ap-application) { width: min(760px,94vw); }
+.ap-menu section + section { margin-top: 22px; }
+.ap-menu h3 { margin: 0 0 8px; color: #586678; font-size: 14px; }
+.ap-menu button {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; border-radius: 8px; border: 1px solid #dde4ee;
+  background: white; font: inherit; color: inherit; cursor: pointer;
+}
+.ap-menu button:hover, .ap-menu button:focus-visible { color: #285eaa; background: #eff6ff; border-color: #98b7e4; }
+.ap-application > h3 { width: fit-content; margin: 0 0 22px; font-size: 16px; padding-bottom: 10px; border-bottom: 3px solid #3276da; }
+.ap-row { display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 12px; margin-bottom: 18px; }
+.ap-row label { padding-top: 9px; }
+.ap-row .input { width: 100%; }
+.ap-flow { grid-column: 1/-1; margin-top: 22px; padding-top: 18px; border-top: 1px solid #e4e8ef; }
+.ap-flow h3 { display: inline-block; margin: 0 10px 0 0; font-size: 16px; }
+.ap-step { position: relative; padding: 18px 0 0 32px; }
+.ap-step::before { content: ""; position: absolute; left: 3px; top: 22px; width: 12px; height: 12px; border-radius: 50%; background: #4578be; }
+.ap-step:has(+ .ap-step)::after { content: ""; position: absolute; left: 8px; top: 38px; bottom: -18px; width: 2px; background: #dee5ee; }
+.ap-people, .ap-person { display: flex; align-items: center; gap: 8px; }
+.ap-people { margin-top: 10px; flex-wrap: wrap; }
+.ap-person { padding: 7px 12px 7px 8px; border-radius: 6px; background: #f3f5f8; font-size: 14px; }
+.ap-person > span { border-radius: 5px; background: #dbeafe; color: #235695; width: 30px; line-height: 30px; text-align: center; }
+@media (max-width: 560px) {
+  .ap-row { grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .ap-people { flex-direction: column; align-items: flex-start; }
+  .ap-people > [aria-hidden] { transform: rotate(90deg); }
+}
     </style>
   </head>
   <body>
@@ -7167,9 +7196,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           date: "2026-11-21 09:12",
           region: "山东区域",
           status: "pending",
-          current: "区域总监审批",
-          currentAssignees: ["刘庆俊"],
-          expectedApprover: "刘庆俊",
+          current: "市场副总审批",
+          currentAssignees: ["王静"],
+          expectedApprover: "王静",
+          ccUsers: ["刘总"], routeRoles: ["市场副总"],
+          flowNodes: [{ title:"市场副总审批", state:"current", expectedOperator:"王静" }],
           targetKind: "contact",
           targetId: 101,
           targetObject: "关键人 · 李雪",
@@ -7268,7 +7299,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           updatedAt: "2026-11-21 15:02",
         },
         {
-          id: 4016,
+          id: 4016, ccUsers: ["王静"],
           code: "WECOM-20261122-028",
           type: "地市责任交接",
           templateKey: "city-handover",
@@ -9201,7 +9232,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return [];
       }
       function approvalCcUsers(approval) {
-        if (approval.ccUsers?.length) return [...approval.ccUsers];
+        if (Array.isArray(approval.ccUsers)) return [...approval.ccUsers];
         if (approval.cc?.length)
           return approval.cc
             .map((name) =>
@@ -13227,6 +13258,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
 
       function canActOnApproval(approval) {
         return (
+          !["invoice","payment","project-expense"].includes(approval.templateKey) &&
           approval.status === "pending" &&
           canEmployeeAction("approvals.decide") &&
           approvalCurrentAssignees(approval).includes(currentUser.name)
@@ -13274,7 +13306,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const html = (
           pageHead(
             "审批中心",
-            "查看和发起审批",
+            "查看审批进度及抄送记录，审批处理在企业微信完成。",
             '<button class="btn btn-primary" type="button" data-action="approval-create">＋ 发起审批</button>',
           ) +
           `<section class="panel"><div class="tabs"><button class="tab ${approvalView === "pending" ? "active" : ""}" data-approval-view="pending">待我处理 <span class="tab-count">${counts.pending}</span></button><button class="tab ${approvalView === "done" ? "active" : ""}" data-approval-view="done">我已处理 <span class="tab-count">${counts.done}</span></button><button class="tab ${approvalView === "mine" ? "active" : ""}" data-approval-view="mine">我发起的 <span class="tab-count">${counts.mine}</span></button><button class="tab ${approvalView === "cc" ? "active" : ""}" data-approval-view="cc">抄送我的 <span class="tab-count">${counts.cc}</span></button></div><div class="toolbar" style="flex-wrap:wrap"><input class="input" id="approvalSearch" maxlength="100" placeholder="流程编号 / 业务对象关键词"><select aria-label="审批事项" class="input" id="approvalType"><option value="">全部审批事项</option>${types.map((type) => `<option>${type}</option>`).join("")}</select><select class="input" id="approvalApplicant"><option value="">全部申请人</option>${applicants.map((name) => `<option>${name}</option>`).join("")}</select><select class="input" id="approvalHandler"><option value="">全部当前处理人</option>${handlers.map((name) => `<option>${name}</option>`).join("")}</select><select class="input" id="approvalStatus"><option value="">全部状态</option><option value="pending">审批中</option><option value="paused_invalid_handler">处理人失效</option><option value="approved_pending_effective">已通过待生效</option><option value="approved">已通过</option><option value="rejected">已驳回</option><option value="withdrawn">已撤回</option><option value="processing_failed">已通过-业务处理失败</option></select><input class="input" id="approvalStartDate" type="date" title="发起日期起"><input class="input" id="approvalEndDate" type="date" title="发起日期止"><input class="input" id="approvalCompletedStart" type="date" title="完成日期起"><input class="input" id="approvalCompletedEnd" type="date" title="完成日期止">${filterActions('<button class="btn btn-primary" type="button" id="applyApprovalFilters">筛选</button><button class="btn" type="button" id="resetApprovalFilters">重置</button>')}</div><div class="table-wrap"><table data-paged-table="m04-approvals" style="min-width:1480px"><thead><tr><th>流程编号</th><th>审批事项</th><th>业务对象</th><th>申请人</th><th>发起时间</th><th>当前处理人</th><th>流程进度</th><th>完成时间</th><th>更新时间</th><th>操作</th></tr></thead><tbody id="approvalBody">${rows.map((a) => { const completedAt = a.decidedAt || a.rejectedAt || ""; const assignees = approvalCurrentAssignees(a); const handlerText = assignees.join("、") || a.decidedBy || a.expectedApprover || "—"; return `<tr data-page-row data-search="${a.code}${a.type}${a.title}${a.applicant}${approvalDisplayNode(a)}" data-type="${a.type}" data-applicant="${a.applicant}" data-handler="${assignees.join("|")}" data-status="${a.status}" data-date="${a.date.slice(0, 10)}" data-completed="${completedAt ? completedAt.slice(0, 10) : ""}"><td><strong>${a.code}</strong></td><td><span class="tag blue">${a.type}</span></td><td>${a.title}</td><td>${a.applicant}</td><td>${a.date}</td><td>${a.status === "paused_invalid_handler" ? `<span class="tag red">${assignees.join("、") || a.invalidHandler || "原处理人"} · 已失效</span>` : handlerText}</td><td>${approvalFlow(a)}</td><td>${completedAt || "—"}</td><td>${a.updatedAt || a.invalidatedAt || a.decidedAt || a.rejectedAt || a.date}</td><td><button class="link" data-action="approval-detail" data-id="${a.id}">查看</button></td></tr>`; }).join("") || `<tr data-empty-row><td colspan="10"><div class="empty"><div><div class="empty-icon">◇</div>当前分类暂无流程</div></div></td></tr>`}<tr data-filter-empty style="display:none"><td colspan="10"><div class="empty">未找到符合条件的审批，请调整条件或重置筛选</div></td></tr></tbody></table></div>${tablePagination("m04-approvals")}</section>`
@@ -14990,10 +15022,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const quickAction = hasOperationPermission("projects.payment-record") ? '<button class="btn btn-primary" id="projectPaymentQuickRegister" type="button">快捷登记回款</button>' : "";
         return `<div class="project-page project-payment-page">${pageHead("项目财务", "查看项目收支与毛利润，登记回款和实际支付。", quickAction)}${projectFinanceWorkspaceTabs()}<section class="panel project-payment-panel"><div class="tabs" role="tablist" aria-label="项目回款状态"><button class="tab ${projectPaymentTab === "pending" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "pending"}" data-project-payment-tab="pending">待回款（${pendingProjects.length}）</button><button class="tab ${projectPaymentTab === "completed" ? "active" : ""}" type="button" role="tab" aria-selected="${projectPaymentTab === "completed"}" data-project-payment-tab="completed">已全部回款（${completedProjects.length}）</button></div><div class="table-wrap project-table-wrap"><table class="project-table project-finance-table"><thead><tr><th>项目</th><th>客户公司</th><th>负责人</th><th>最终项目金额<br>（万元）</th><th>累计已回款<br>（万元）</th><th>剩余待回款<br>（万元）</th><th>已付报销<br>（万元）</th><th>已付课酬<br>（万元）</th><th>已付/扣管理费<br>（万元）</th><th>当前毛利润<br>（万元）</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table></div></section></div>`;
       }
-      function canRequestProjectExpense(project) {
-        return Boolean(project && !isProjectDeleted(project) && projectAmountConfirmationComplete(project) &&
-          ["已交付", "已完成", "已中止"].includes(project.stage) && projectIsVisibleToCurrentUser(project) &&
-          projectOperableByCurrentUser(project));
+      function canRequestProjectExpense() {
+        // DEC-281：暂缓新申请，保留财务对既有报销单的读取。
+        return false;
       }
       function canConfirmProjectAmount(project) {
         return Boolean(
@@ -15015,7 +15046,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return projectOperableByCurrentUser(project);
       }
       function canTerminateProject(project) {
-        if (!project || project.stage !== "进行中") return false;
+        if (!project || project.stage !== "进行中" || approvals.some(a => a.templateKey === "project-terminate" && a.targetId === project.id && ["pending","paused_invalid_handler","processing_failed"].includes(a.status))) return false;
         return projectOperableByCurrentUser(project);
       }
       function canSupplementProjectMaterial(project) {
@@ -20342,7 +20373,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const affectedNames = new Set(affectedPeople.map((person) => person.name));
         const unfinishedTasks = tasks.filter(
           (task) =>
-            affectedNames.has(task.person) &&
+            (kind === "contact" ? contactStopTask(task, obj) : affectedNames.has(task.person)) &&
             !["done", "cancelled"].includes(task.status),
         );
         const replacementDepartments =
@@ -20354,9 +20385,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
                   department.id !== obj.id,
                 )
             : [];
-        const contactRequiresApproval = kind === "contact" && !currentUser?.fullAccess;
+        const contactRequiresApproval = kind === "contact" && !approvalDirect();
         openModal(
-          `<div class="modal-head"><div class="modal-title">停用${kindName}</div><button class="icon-btn close" data-close>×</button></div><form id="stopForm"><div class="modal-body"><div class="detail-grid"><div class="detail-item"><label>对象</label><div>${obj.name}</div></div>${kind === "group" ? `<div class="detail-item"><label>集团编号</label><div>${customerGroupNumbers[obj.name]}</div></div>` : ""}<div class="detail-item"><label>当前状态</label><div>正常</div></div>${kind === "group" ? `<div class="detail-item"><label>正常客户单位</label><div>${affectedCustomers.length}</div></div><div class="detail-item"><label>正常客户部门</label><div>${customerDepartments.filter((item) => !item.archived && item.group === obj.name).length}</div></div>` : ""}${kind !== "contact" ? `<div class="detail-item"><label>有效关键人 / 任职</label><div>${affectedPeople.length}</div></div>` : ""}${kind !== "contact" ? `<div class="detail-item"><label>未完成任务</label><div>${unfinishedTasks.length}</div></div><div class="detail-item"><label>未完成任务处理</label><div>统一关闭</div></div>` : ""}</div>${kind === "group" && affectedCustomers.length ? `<label class="choice-item" style="margin-top:var(--space-4)"><input id="stopCascadeGroup" type="checkbox"><span>完整级联停用全部 ${affectedCustomers.length} 家客户单位及 ${affectedPeople.length} 名有效关键人</span></label>` : ""}${kind === "customer" && affectedPeople.length ? `<label class="choice-item" style="margin-top:var(--space-4)"><input id="stopCascade" type="checkbox"><span>完整级联停用该单位全部 ${affectedPeople.length} 名有效关键人</span></label>` : ""}${kind === "department" && affectedPeople.length ? `<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>替代客户部门</label><select class="input" id="stopReplacementDepartment"><option value="">请选择同一客户公司内的正常部门</option>${replacementDepartments.map((department) => `<option value="${department.id}">${department.name}</option>`).join("")}</select><div class="list-sub">仅迁移当前任职，历史任职保留原部门名称</div></div>` : ""}<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>停用原因</label><textarea class="input" id="stopReason" minlength="5" maxlength="500" required placeholder="请填写 5-500 字停用原因"></textarea></div><div class="role-note danger-note">${kind === "contact" && contactRequiresApproval ? `审批通过后停用，${unfinishedTasks.length} 条未完成任务将按规则关闭。` : kind === "contact" ? `确认后立即停用，${unfinishedTasks.length} 条未完成任务将按规则关闭。` : "确认后立即停用。该对象不再出现在正常列表、可选项及经营统计中，未完成任务将关闭，历史记录保留。"}</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn ${kind === "contact" && contactRequiresApproval ? "btn-primary" : "btn-danger"}" type="submit">${kind === "contact" && contactRequiresApproval ? "提交审批" : "确认停用"}</button></div></form>`,
+          `<div class="modal-head"><div class="modal-title">停用${kindName}</div><button class="icon-btn close" data-close>×</button></div><form id="stopForm"><div class="modal-body">${kind === "contact" ? `<p>${escapeNotificationHtml(obj.company)}</p>` : ""}<div class="detail-grid"><div class="detail-item"><label>对象</label><div>${obj.name}</div></div>${kind === "group" ? `<div class="detail-item"><label>集团编号</label><div>${customerGroupNumbers[obj.name]}</div></div>` : ""}<div class="detail-item"><label>当前状态</label><div>正常</div></div>${kind === "group" ? `<div class="detail-item"><label>正常客户单位</label><div>${affectedCustomers.length}</div></div><div class="detail-item"><label>正常客户部门</label><div>${customerDepartments.filter((item) => !item.archived && item.group === obj.name).length}</div></div>` : ""}${kind !== "contact" ? `<div class="detail-item"><label>有效关键人 / 任职</label><div>${affectedPeople.length}</div></div>` : ""}${kind !== "contact" ? `<div class="detail-item"><label>未完成任务</label><div>${unfinishedTasks.length}</div></div><div class="detail-item"><label>未完成任务处理</label><div>统一关闭</div></div>` : ""}</div>${kind === "group" && affectedCustomers.length ? `<label class="choice-item" style="margin-top:var(--space-4)"><input id="stopCascadeGroup" type="checkbox"><span>完整级联停用全部 ${affectedCustomers.length} 家客户单位及 ${affectedPeople.length} 名有效关键人</span></label>` : ""}${kind === "customer" && affectedPeople.length ? `<label class="choice-item" style="margin-top:var(--space-4)"><input id="stopCascade" type="checkbox"><span>完整级联停用该单位全部 ${affectedPeople.length} 名有效关键人</span></label>` : ""}${kind === "department" && affectedPeople.length ? `<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>替代客户部门</label><select class="input" id="stopReplacementDepartment"><option value="">请选择同一客户公司内的正常部门</option>${replacementDepartments.map((department) => `<option value="${department.id}">${department.name}</option>`).join("")}</select><div class="list-sub">仅迁移当前任职，历史任职保留原部门名称</div></div>` : ""}<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>停用原因</label><textarea class="input" id="stopReason" minlength="5" maxlength="500" required placeholder="请填写 5-500 字停用原因"></textarea></div><div class="role-note danger-note">${kind === "contact" && contactRequiresApproval ? `审批通过后停用，${unfinishedTasks.length} 条未完成任务将按规则关闭。` : kind === "contact" ? `确认后立即停用，${unfinishedTasks.length} 条未完成任务将按规则关闭。` : "确认后立即停用。该对象不再出现在正常列表、可选项及经营统计中，未完成任务将关闭，历史记录保留。"}</div>${contactRequiresApproval ? approvalPeopleHtml("contact-disable","contact",obj.id) : ""}</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn ${kind === "contact" && contactRequiresApproval ? "btn-primary" : "btn-danger"}" type="submit">${kind === "contact" && contactRequiresApproval ? "提交审批" : "确认停用"}</button></div></form>`,
         );
         $("#stopForm").onsubmit = (e) => {
           e.preventDefault();
@@ -20430,7 +20461,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             tasks
               .filter(
                 (task) =>
-                  task.person === person.name &&
+                  (kind === "contact" ? contactStopTask(task, person) : task.person === person.name) &&
                   !["done", "cancelled"].includes(task.status),
               )
               .forEach((task) => {
@@ -20557,7 +20588,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           taskCanPause(t) ? "<option>暂停维系至某日</option>" : ""
         }`;
         openModal(
-          `<div class="modal-head"><div class="modal-title">任务变更</div><button class="icon-btn close" data-close>×</button></div><form id="taskChangeForm"><div class="modal-body"><div class="role-note">${t.title}${t.type === "专项维系" ? "<br>专项执行项统一以专项结束日为截止日，不支持单独延期。" : ""}</div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更类型</label><select class="input" id="changeType">${changeOptions}</select>${t.type === "常规维系" ? '<div id="regularCancellationHint" class="list-sub" hidden>取消生效后，系统将于次日生成下一期常规维系任务。</div>' : ""}</div><div class="form-group" id="changeDateGroup"><label class="form-label" id="changeDateLabel"><span class="required-marker" aria-hidden="true">*</span>新截止日期</label><input class="input" id="changeDate" type="date" value="${addDays(DEMO_TODAY, 1)}" min="${addDays(DEMO_TODAY, 1)}" required><div class="list-sub" id="changeDateHint"></div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更原因</label><textarea class="input" id="changeReason" minlength="5" maxlength="500" required placeholder="请填写 5-500 字"></textarea></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
+          `<div class="modal-head"><div class="modal-title">任务变更</div><button class="icon-btn close" data-close>×</button></div><form id="taskChangeForm"><div class="modal-body"><div class="role-note">${t.title}${t.type === "专项维系" ? "<br>专项执行项统一以专项结束日为截止日，不支持单独延期。" : ""}</div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更类型</label><select class="input" id="changeType">${changeOptions}</select>${t.type === "常规维系" ? '<div id="regularCancellationHint" class="list-sub" hidden>取消生效后，系统将于次日生成下一期常规维系任务。</div>' : ""}</div><div class="form-group" id="changeDateGroup"><label class="form-label" id="changeDateLabel"><span class="required-marker" aria-hidden="true">*</span>新截止日期</label><input class="input" id="changeDate" type="date" value="${addDays(DEMO_TODAY, 1)}" min="${addDays(DEMO_TODAY, 1)}" required><div class="list-sub" id="changeDateHint"></div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>变更原因</label><textarea class="input" id="changeReason" minlength="5" maxlength="500" required placeholder="请填写 5-500 字"></textarea></div>${approvalPeopleHtml("maintenance-postpone","task",t.id)}</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${approvalDirect() ? "确认变更" : "提交审批"}</button></div></form>`,
         );
         const refreshChangeFields = () => {
           const changeType = $("#changeType").value;
@@ -21628,6 +21659,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           current: ["yellow", "正在审批"],
           upcoming: ["", "待审批"],
           rejected: ["red", "已驳回"],
+          withdrawn: ["", "已撤回"],
+          skipped: ["", "未执行"],
           invalid: ["red", "处理人失效"],
         }[node.state];
         const actualOperator = ["待处理", "—", "无法继续处理"].includes(node.actualOperator) ? "" : node.actualOperator;
@@ -21755,7 +21788,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       }
 
       function approvalCurrentEmployee() {
-        return employees.find((employee) => employee.name === currentUser?.name);
+        return employees.find(employee => currentUser?.employeeCode ? employee.code === currentUser.employeeCode : employee.name === currentUser?.name);
       }
 
       function approvalCurrentBinding() {
@@ -21765,10 +21798,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
 
       const projectExpenseCategories = ["差旅费", "住宿费", "红包", "物料费", "茶歇", "其他"];
       function projectExpenseEligible(project) {
-        return Boolean(project && !isProjectDeleted(project) &&
-          projectAmountConfirmationComplete(project) &&
-          ["已交付", "已完成", "已中止"].includes(project.stage) &&
-          projectIsVisibleToCurrentUser(project) && projectOperableByCurrentUser(project));
+        return canRequestProjectExpense(project);
       }
       function projectExpenseItemHtml(index = 0) {
         return `<div class="expense-item-row" data-expense-row><select class="input" data-expense-category required><option value="">请选择费用类别</option>${projectExpenseCategories.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("")}</select><div class="expense-amount-field"><input class="input" data-expense-amount type="number" min="0.01" step="0.01" placeholder="填写金额" required><span class="expense-amount-unit">元</span></div><label class="btn expense-file-picker"><input data-expense-files type="file" multiple hidden>上传发票</label><span class="list-sub expense-file-names" data-expense-file-names>未上传</span>${index ? '<button class="link danger-link" type="button" data-remove-expense>删除</button>' : ""}</div>`;
@@ -21828,56 +21858,83 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         }));
       }
 
+      const approvalBusinessRules = {
+        "contact-disable": ["关键人停用", "停用在用关键人", "总裁"],
+        "maintenance-postpone": ["维系任务延期", "延后截止日期，逾期补录免审"],
+        "maintenance-pause": ["维系任务暂停", "未逾期且符合暂停条件"],
+        "maintenance-cancel": ["维系任务取消", "取消当前任务"],
+        "city-handover": ["地市责任交接", "原 PM 提交本人负责的地市", "市场副总"],
+        "project-cancel": ["项目取消", "仅已立项项目"],
+        "project-terminate": ["项目中止", "仅进行中项目，含无结算中止"],
+        "project-settlement": ["项目金额二次确认", "仅最终项目金额与原项目金额不同"],
+      };
+      function approvalDirect() {
+        return Boolean(currentUser?.fullAccess || currentUser?.role === "vp" || currentUser?.role === "admin");
+      }
+      function approvalRoute(key, role = currentUser?.role) {
+        if (!approvalBusinessRules[key]) return [];
+        if (key === "city-handover") return role === "pm" ? ["区域总监"] : [];
+        if (role === "pm") return ["区域总监","市场副总"];
+        return ["director","ecology"].includes(role) ? ["市场副总"] : [];
+      }
+      function approvalPeopleHtml(key, kind = "", id = null, extra = {}) {
+        if (approvalDirect() || !approvalRoute(key).length) return "";
+        const route = approvalRouteSnapshot(key,kind,id,extra);
+        const roles = approvalRoute(key);
+        const cc = approvalBusinessRules[key][2];
+        const chip = (role,person) => {
+          const name = person || accounts.find(a => a.role === (role === "总裁" ? "president" : role === "市场副总" ? "vp" : ""))?.name;
+          return `<span class="ap-person"><span aria-hidden="true">${escapeHtml(name?.slice(0,1) || "待")}</span>${name ? escapeHtml(name)+" · " : ""}${role}</span>`;
+        };
+        return `<section class="ap-flow"><h3>审批流程</h3><span class="list-sub">由管理员预设，审批人和抄送人不可修改</span>
+          <div class="ap-step"><b>${roles.length > 1 ? "连续多级上级" : "审批人"}</b>
+          <div class="ap-people">${roles.map((role,i)=>chip(role,route?.flowNodes[i].expectedOperator)).join('<span aria-hidden="true">→</span>')}</div></div>
+          ${cc ? `<div class="ap-step"><b>抄送人</b><div class="ap-people">${chip(cc,route?.ccUsers[0])}</div></div>` : ""}
+          ${!approvalCurrentBinding() ? '<p class="list-sub">请先绑定企业微信再提交审批。</p>' : ""}
+        </section>`;
+      }
+      function approvalRouteSnapshot(key, targetKind, targetId, extra) {
+        const roles = approvalRoute(key);
+        const item = targetKind === "contact" ? contacts.find(c => c.id === targetId)
+          : targetKind === "task" ? tasks.find(t => t.id === targetId) : null;
+        const project = targetKind === "project" ? projectById(targetId) : null;
+        const company = project ? customers.find(c => String(c.id) === String(project.customerId))
+          : item && customers.find(c => c.name === item.company);
+        const region = regionsData.find(r => r.id === extra.sourceRegionId) || (company && regionForCompany(company));
+        const vp = accounts.find(a => a.role === "vp")?.name;
+        const president = accounts.find(a => a.role === "president")?.name;
+        const flowNodes = roles.map((role,index) => ({
+          title:role+"审批", expectedOperator:role === "区域总监" ? region?.director : vp,
+          state:index ? "upcoming" : "current",
+        }));
+        const ccUsers = key === "city-handover" ? [vp] : key === "contact-disable" ? [president] : [];
+        if (!flowNodes.length || flowNodes.some(n => !n.expectedOperator || n.expectedOperator === currentUser.name) || ccUsers.some(n => !n)) return null;
+        const first = flowNodes[0];
+        return {flowNodes, current:first.title, expectedApprover:first.expectedOperator,
+          currentAssignees:[first.expectedOperator], ccUsers, routeRoles:roles};
+      }
       function getApprovalTemplates() {
-        const activeContacts = contacts.filter((item) => contactIsActive(item));
-        const activeTasks = tasks.filter((item) => !["done", "cancelled"].includes(item.status));
-        const activeProjects = projects.filter((item) => ["进行中", "已交付"].includes(item.stage));
+        const activeContacts = contacts.filter(item => contactIsActive(item) && canRequestObjectStop("contact", item) && !contactStopPending(item.id));
+        const activeTasks = tasks.filter(taskCanRequestChange);
+
         const ownCities = typeof cityOwners !== "undefined"
-          ? cityOwners.filter((item) => item.pm === currentUser?.name && !pendingCityHandover(item.id))
+          ? cityOwners.filter(item => item.pm === currentUser?.name && !pendingCityHandover(item.id) && isPmCityManagementUser() && hasOperationPermission("regions.handover"))
           : [];
         const pms = employees.filter((item) => item.role === "PM" && item.status === "在职");
-        const people = employees.filter((item) => item.status === "在职" && item.role !== "系统管理员");
-        const expenseEligibleProjects = projects.filter((item) => projectExpenseEligible(item));
         return [
           {
-            key: "project-expense",
-            label: "项目费用申请",
-            approver: "刘庆俊",
-            ccUsers: ["陈少安"],
-            fields: [
-              { key: "projectId", label: "关联项目", type: "select", required: true, options: expenseEligibleProjects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
-              { key: "expenseItems", label: "费用明细", type: "expense-items", required: true },
-              { key: "reason", label: "费用说明", type: "textarea", required: false, maxLength: 500 },
-            ],
-          },
-          {
             key: "invoice",
-            label: "开票申请",
-            approver: "刘庆俊",
-            ccUsers: ["陈少安"],
+            label: "开票申请（待评审）",
             fields: [
-              { key: "projectId", label: "关联项目", type: "select", required: true, options: projects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
-              { key: "customerId", label: "客户公司", type: "select", required: true, options: customers.map((item) => ({ value: String(item.id), label: item.name })) },
+              { key: "projectId", label: "关联项目", type: "select", required: true, options: projects.filter(projectIsVisibleToCurrentUser).map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
+              { key: "customerId", label: "客户公司", type: "select", required: true, options: customers.filter(item => scopedContacts().some(c => c.company === item.name)).map((item) => ({ value: String(item.id), label: item.name })) },
               { key: "amount", label: "开票金额（元）", type: "number", required: true, min: "0", step: "0.01" },
               { key: "reason", label: "开票说明", type: "textarea", required: true, minLength: 5, maxLength: 500 },
             ],
           },
           {
-            key: "payment",
-            label: "付款申请",
-            approver: "刘庆俊",
-            ccUsers: ["陈少安"],
-            fields: [
-              { key: "projectId", label: "关联项目", type: "select", required: true, options: projects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
-              { key: "payee", label: "收款方", type: "text", required: true, maxLength: 100 },
-              { key: "amount", label: "付款金额（元）", type: "number", required: true, min: "0", step: "0.01" },
-              { key: "reason", label: "付款说明", type: "textarea", required: true, minLength: 5, maxLength: 500 },
-            ],
-          },
-          {
             key: "contact-disable",
-            label: "停用关键人",
-            approver: "刘庆俊",
+            label: "关键人停用",
             fields: [
               { key: "contactId", label: "关键人", type: "select", required: true, options: activeContacts.map((item) => ({ value: item.id, label: `${item.name} · ${item.company}` })) },
               { key: "reason", label: "停用原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
@@ -21886,7 +21943,6 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           {
             key: "maintenance-postpone",
             label: "维系任务延期",
-            approver: "刘庆俊",
             fields: [
               { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
               { key: "due", label: "新截止日期", type: "date", required: true },
@@ -21896,9 +21952,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           {
             key: "maintenance-pause",
             label: "维系任务暂停",
-            approver: "刘庆俊",
             fields: [
-              { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
+              { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.filter(taskCanPause).map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
               { key: "resumeDate", label: "暂停至", type: "date", required: true },
               { key: "reason", label: "暂停原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
             ],
@@ -21906,7 +21961,6 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           {
             key: "maintenance-cancel",
             label: "维系任务取消",
-            approver: "刘庆俊",
             fields: [
               { key: "taskId", label: "维系任务", type: "select", required: true, options: activeTasks.filter(canSubmitMaintenanceCancellation).map((item) => ({ value: item.id, label: `${item.executionCode || `#${item.id}`} · ${item.title}` })) },
               { key: "reason", label: "取消原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
@@ -21914,31 +21968,21 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           },
           {
             key: "project-settlement",
-            label: "项目金额差异确认",
-            approver: "刘庆俊",
+            label: "项目金额二次确认",
             fields: [
               { key: "projectId", label: "项目", type: "select", required: true,
                 options: projects.filter((item) => canConfirmProjectAmount(item) && !pendingProjectAmountApproval(item))
                   .map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
             ],
           },
-          {
-            key: "project-terminate",
-            label: "中止已开始项目",
-            approver: "刘庆俊",
-            fields: [
-              { key: "projectId", label: "项目", type: "select", required: true, options: activeProjects.map((item) => ({ value: item.id, label: `${item.id} · ${item.name}` })) },
-              { key: "settlement", label: "是否涉及金额结算", type: "select", required: true, options: ["是", "否"].map((value) => ({ value, label: value })) },
-              { key: "settlementAmount", label: "应结算金额（万元）", type: "number", min: "0", step: "0.000001" },
-              { key: "reason", label: "中止原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
-            ],
-          },
+          ...[["project-cancel", "项目取消", canCancelProject], ["project-terminate", "项目中止", canTerminateProject]]
+            .map(([key, label, eligible]) => ({
+              key, label, fields: [{key:"projectId", label:"项目", type:"select", required:true,
+                options:projects.filter(eligible).map(item => ({value:item.id, label:item.id+" · "+item.name}))}],
+            })),
           {
             key: "city-handover",
             label: "地市责任交接",
-            // Mock template response, matching the existing city-handover fixture;
-            // the platform does not derive or let applicants select approvers.
-            approver: "赵磊",
             fields: [
               { key: "cityIds", label: "交接地市", type: "select", multiple: true, required: true, options: ownCities.map((item) => ({ value: item.id, label: `${item.province} · ${item.city}` })) },
               { key: "targetPm", label: "目标 PM", type: "select", required: true, options: [] },
@@ -21946,7 +21990,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               { key: "reason", label: "交接原因", type: "textarea", required: true, minLength: 5, maxLength: 500 },
             ],
           },
-        ];
+        ].filter(t => t.key === "invoice" || (!approvalDirect() && approvalRoute(t.key).length &&
+          t.fields[0].options.length)).sort((a,b) => {
+          const order = [...Object.keys(approvalBusinessRules),"invoice"];
+          return order.indexOf(a.key)-order.indexOf(b.key);
+        });
       }
 
       function canSubmitMaintenanceCancellation(task) {
@@ -21956,7 +22004,61 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           ["pending", "paused_invalid_handler", "processing_failed"].includes(approval.status));
       }
 
+      function contactStopTask(task, person) {
+        if (task.personId != null) return String(task.personId) === String(person.id);
+        return task.person === person.name && task.company === person.company &&
+          contacts.filter(p => p.name === person.name && p.company === person.company).length === 1;
+      }
+
+      function contactStopPending(id) {
+        return approvals.some(a => a.templateKey === "contact-disable" &&
+          String(a.targetId) === String(id) && ["pending", "paused_invalid_handler", "processing_failed"].includes(a.status));
+      }
+
+      function applyContactStopResult(a) {
+        const person = contacts.find(p => p.id === a.targetId);
+        if (!person || !contactIsActive(person) || person.company !== a.stopCompany) {
+          recordApprovalBusinessFailure(a, "关键人或任职已变化", "审批通过，业务处理失败");
+          return false;
+        }
+        const now = recordCreatedAt();
+        const affected = tasks.filter(t => contactStopTask(t, person) && !["done", "cancelled"].includes(t.status));
+        for (const task of affected) {
+          task.status = "cancelled";
+          task.closeReason = person.name + "已停用：" + a.reason;
+        }
+        Object.assign(person, { archived: true, pendingStop: false });
+        archivedItems.unshift({
+          id: Date.now(), type: "关键人", name: person.name, parent: person.company,
+          targetKind: "contact", targetId: person.id, status: "已停用", flowCode: a.code,
+          date: now.slice(0, 10), effectiveAt: now, operator: a.applicant, reason: a.reason,
+          region: person.region || a.region, recoveryResult: "未恢复", confirmationResult: "已确认",
+          taskHandle: "关闭未完成任务并记录原因", impact: "关闭任务 " + affected.length + " 条"
+        });
+        a.status = "approved";
+        a.closedTaskCount = affected.length;
+        return true;
+      }
+
+      function applyTaskDateChange(task,pause,date,time) {
+        task.originalDue ||= task.due;
+        if (pause) Object.assign(task,{status:"paused",resumeDate:date,pausedAt:time});
+        else Object.assign(task,{due:date,status:date < DEMO_TODAY ? "overdue" : "pending"});
+        task.updatedAt = time;
+      }
       function submitBusinessApproval({ templateKey, title, formData, reason, targetObject = "", targetKind = "", targetId = null, extra = {} }) {
+        if (!currentUser || currentUser.disabled) return toast("当前账号不可发起审批");
+        if (templateKey === "contact-disable") {
+          const person = contacts.find(p => String(p.id) === String(formData.contactId));
+          if (!person || !contactIsActive(person) || !canRequestObjectStop("contact", person) || currentUser.fullAccess)
+            return toast("当前关键人不可申请停用");
+          if (contactStopPending(person.id)) return toast("已有停用申请，请查看审批进度");
+          reason = String(formData.reason || "").trim();
+          if (reason.length < 5 || reason.length > 500) return toast("停用原因须为 5-500 字");
+          targetKind = "contact";
+          targetId = person.id;
+          extra = { ...extra, stopCompany: person.company };
+        }
         if (templateKey === "maintenance-cancel") {
           const task = tasks.find((item) => String(item.id) === String(formData.taskId));
           reason = String(formData.reason || "").trim();
@@ -21973,6 +22075,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             employmentStart: person?.effectiveDate || person?.createdAt || "",
           } };
         }
+        if (templateKey === "maintenance-cancel" && approvalDirect()) {
+          const ok = applyApprovedMaintenanceCancellation({targetId, reason, ...extra, decidedBy:currentUser.name});
+          closeAllOverlays(); renderPage(); return toast(ok ? "任务已取消" : "任务状态已变化");
+        }
         if (templateKey === "city-handover" && !extra.targetCityIds) {
           const values = Array.isArray(formData.cityIds) ? formData.cityIds : String(formData.cityIds || "").split(",");
           const ids = [...new Set(values.filter(Boolean).map(Number))];
@@ -21984,16 +22090,25 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             impactSnapshot: cityHandoverImpact(ids),
           });
         }
-        if (templateKey === "project-expense") {
-          const project = projectById(formData?.projectId || targetId);
-          if (!project || !projectExpenseEligible(project) || !Array.isArray(formData?.expenseItems) || !formData.expenseItems.length || formData.expenseItems.some((item) => !projectExpenseCategories.includes(item?.category) || !Number.isFinite(Number(item.amount)) || Number(item.amount) <= 0)) return toast("项目金额尚未确认，或费用明细不完整");
-          targetKind = "project";
-          targetId = project.id;
-          formData = {
-            ...formData,
-            finalSettlementAmount: wanMoneyInput(projectFinalSettlementAmount(project)),
-          };
+        if (!approvalBusinessRules[templateKey]) return toast("该事项暂不开放提交");
+        if (["maintenance-postpone","maintenance-pause"].includes(templateKey)) {
+          const task = tasks.find(t => String(t.id) === String(formData.taskId));
+          const pause = templateKey === "maintenance-pause";
+          const date = pause ? formData.resumeDate : formData.due;
+          const base = pause ? DEMO_TODAY : task?.due;
+          if (!taskCanRequestChange(task) || (pause && !taskCanPause(task)) || !date ||
+              date <= base || date > addDays(base,pause ? 365 : 90) ||
+              !reason || reason.trim().length < 5 || reason.trim().length > 500)
+            return toast("请核对任务状态、日期和原因");
+          targetKind = "task";
+          targetId = task.id;
+          if (approvalDirect()) {
+            applyTaskDateChange(task,pause,date,recordCreatedAt());
+            closeAllOverlays(); renderPage(); return toast("任务已更新");
+          }
         }
+        if (templateKey === "project-terminate" && (!canTerminateProject(projectById(targetId)) || !extra.previousProjectStage))
+          return toast("请重新选择进行中的项目");
         if (templateKey === "project-settlement") {
           const project = projectById(targetId);
           const submission = extra.amountConfirmation;
@@ -22022,18 +22137,18 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const employee = approvalCurrentEmployee();
         const binding = approvalCurrentBinding();
         if (!employee || !binding) return toast("当前员工尚未绑定企业微信，请先完成绑定");
-        // 项目取消从项目详情提交，审批中心不另设一份项目选择表单。
-        const template = templateKey === "project-cancel" ? { label: "取消项目", approver: "按企微模板" }
-          : getApprovalTemplates().find((item) => item.key === templateKey);
+        const template = getApprovalTemplates().find(item => item.key === templateKey);
         if (templateKey === "project-cancel") {
           const project = projectById(targetId);
           reason = String(formData?.reason || "").trim();
-          if (!marketVpProjectPermission("projects.edit") || !canCancelProject(project) ||
+          if (!canCancelProject(project) ||
               project.id !== formData?.projectId || reason.length < 5 || reason.length > 500)
             return toast("取消申请无效，请重新核对项目、权限和原因");
           extra = { applicantCode: employee.code, projectOwner: projectCurrentOwner(project) };
         }
         if (!template) return toast("审批事项暂不可用");
+        const route = approvalRouteSnapshot(templateKey,targetKind,targetId,extra);
+        if (!route) return toast("未找到有效审批人，请核对区域和人员配置");
         const now = recordCreatedAt();
         const id = Math.max(0, ...approvals.map((item) => Number(item.id) || 0)) + 1;
         approvals.unshift({
@@ -22044,13 +22159,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           formData,
           title: title || `${template.label} · ${targetObject || "待处理事项"}`,
           applicant: employee.name,
+          applicantCode: employee.code,
           date: now,
           region: currentUser.region || employeeDepartmentNames(employee).join("、"),
           status: "pending",
-          current: template.approver === "按企微模板" ? "按企微模板路由" : "区域总监审批",
-          currentAssignees: [template.approver],
-          expectedApprover: template.approver,
-          ccUsers: template.ccUsers || [],
+          ...route,
           targetObject,
           targetKind,
           targetId,
@@ -22064,15 +22177,36 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         window.history.replaceState(null, "", "#approvals");
         renderNav();
         renderPage();
-        toast("已提交企业微信审批，业务状态将在审批通过后生效");
+        toast("已模拟提交，审批通过后生效");
         return true;
       }
 
+      // 模拟企微推送单节点结果。只有最后一级通过才写回业务。
+      function advanceApprovalRoute(a, status, operator, time, comment) {
+        if (!a.routeRoles) return null;
+        const index = a.flowNodes.findIndex(n => n.state === "current");
+        const node = a.flowNodes[index];
+        if (!node || (status !== "withdrawn" && operator !== node.expectedOperator)) return false;
+        if (status === "withdrawn" && operator !== a.applicant) return false;
+        Object.assign(node,{state:status === "approved" ? "done" : status,actualOperator:operator,time,opinion:comment});
+        const next = a.flowNodes[index+1];
+        if (status !== "approved") {
+          a.flowNodes.slice(index+1).forEach(n => n.state = "skipped");
+          return null;
+        }
+        if (!next) return null;
+        next.state = "current";
+        a.handledBy = [...new Set([...(a.handledBy || []),operator])];
+        Object.assign(a,{current:next.title,currentAssignees:[next.expectedOperator],expectedApprover:next.expectedOperator,updatedAt:time});
+        return true;
+      }
       function syncWecomMaintenanceCancellation({ code, status, operator, time, comment = "", effectiveTime = maintenanceBeijingTime() }) {
         const approval = approvals.find((item) => item.code === code && item.templateKey === "maintenance-cancel");
         if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
         if (approval.effectiveAt) return status === "approved";
         if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status;
+        const advanced = advanceApprovalRoute(approval,status,operator,time,comment);
+        if (advanced !== null) return advanced;
         approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
         Object.assign(approval, { status, currentAssignees: [], decidedBy: operator,
           decidedAt: time, updatedAt: time, decisionComment: comment });
@@ -22126,11 +22260,20 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       function syncWecomProjectCancellationResult(result) {
         return syncWecomProjectResult(result, "project-cancel", applyApprovedProjectCancellation);
       }
+      function approvalApplicantCanOperateProject(approval, project) {
+        const actor = accounts.find(a => a.employeeCode === approval.applicantCode && a.name === approval.applicant);
+        if (!actor || actor.disabled) return false;
+        const viewer = currentUser;
+        try {
+          currentUser = actor;
+          return projectOperableByCurrentUser(project);
+        } finally { currentUser = viewer; }
+      }
       function applyApprovedProjectCancellation(approval) {
         if (approval.effectiveAt) return true;
         const project = projectById(approval.targetId);
         if (!project || isProjectDeleted(project) || project.stage !== "已立项" ||
-            !marketVpEmployeePermission(approval.applicantCode, "projects.edit")) {
+            !approvalApplicantCanOperateProject(approval, project)) {
           recordApprovalBusinessFailure(approval, "项目状态或申请人权限已变化", "审批已通过，项目取消失败");
           return false;
         }
@@ -22143,6 +22286,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const approval = approvals.find((item) => item.code === code && item.templateKey === templateKey);
         if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
         if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status;
+        const advanced = advanceApprovalRoute(approval,status,operator,time,comment);
+        if (advanced !== null) return advanced;
         approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
         Object.assign(approval, { status, currentAssignees: [], decidedBy: operator,
           decidedAt: time, updatedAt: time, decisionComment: comment });
@@ -22197,6 +22342,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const approval = approvals.find((item) => item.code === code && item.templateKey === "city-handover");
         if (!approval || !["approved", "rejected", "withdrawn"].includes(status)) return false;
         if (!["pending", "paused_invalid_handler"].includes(approval.status)) return approval.status === status || (status === "approved" && ["approved_pending_effective", "processing_failed"].includes(approval.status));
+        const advanced = advanceApprovalRoute(approval,status,operator,time,comment);
+        if (advanced !== null) return advanced;
         approval.expectedApprover = approvalCurrentAssignees(approval).join("、") || approval.expectedApprover;
         approval.status = status;
         approval.currentAssignees = [];
@@ -22215,122 +22362,67 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           .forEach((approval) => applyApprovedCityHandover(approval, businessDate));
       }
 
-      function openApprovalCreate({ initialTemplateKey = "", initialProjectId = "" } = {}) {
-        if (!currentUser) return toast("请先登录后发起审批");
-        const employee = approvalCurrentEmployee();
-        const binding = approvalCurrentBinding();
-        if (!employee || !binding) {
-          return toast("当前员工尚未绑定企业微信，请由 HR/人事或 admin 完成绑定后再发起审批");
-        }
-        const wecom = wecomEmployees.find((item) => item.id === binding.wecomId);
-        const approvalTemplates = getApprovalTemplates();
-        const templateByKey = (key) => approvalTemplates.find((template) => template.key === key) || approvalTemplates[0];
-        const renderTemplateFields = (templateKey) => {
-          const template = templateByKey(templateKey);
-          return template.fields.map((field) => {
-            const required = field.required ? '<span class="required-marker" aria-hidden="true">*</span>' : "";
-            if (field.type === "expense-items") return expenseItemsHtml();
-            if (field.type === "select") {
-              const fieldClass = field.key === "projectId" ? "form-group full approval-project-field" : "form-group";
-              return `<div class="${fieldClass}"><label class="form-label">${required}${escapeHtml(field.label)}</label><select class="input" data-approval-field="${field.key}"${field.multiple ? " multiple size=4" : ""}${field.required ? " required" : ""}>${field.multiple ? "" : `<option value=\"\">请选择${escapeHtml(field.label)}</option>`}${field.options.map((option) => `<option value="${escapeHtml(String(option.value))}">${escapeHtml(option.label)}</option>`).join("")}</select></div>`;
-            }
-            if (field.type === "textarea") {
-              return `<div class="form-group full"><label class="form-label">${required}${escapeHtml(field.label)}</label><textarea class="input" data-approval-field="${field.key}"${field.required ? " required" : ""}${field.minLength ? ` minlength="${field.minLength}"` : ""}${field.maxLength ? ` maxlength="${field.maxLength}"` : ""} placeholder="填写${escapeHtml(field.label)}"></textarea></div>`;
-            }
-            return `<div class="form-group"><label class="form-label">${required}${escapeHtml(field.label)}</label><input class="input" data-approval-field="${field.key}" type="${field.type}"${field.required ? " required" : ""}${field.min !== undefined ? ` min="${field.min}"` : ""}${field.step ? ` step="${field.step}"` : ""}${field.maxLength ? ` maxlength="${field.maxLength}"` : ""} placeholder="填写${escapeHtml(field.label)}"></div>`;
-          }).join("");
-        };
-        openModal(
-          `<div class="modal-head"><div class="modal-title">发起审批</div><button class="icon-btn close" data-close>×</button></div><form id="approvalCreateForm"><div class="modal-body"><div class="detail-grid"><div class="detail-item"><label>申请人</label><div>${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</div></div><div class="detail-item"><label>企业微信</label><div>${escapeHtml(wecom?.name || binding.wecomId)} · ${escapeHtml(wecom?.department || "—")}</div></div></div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批事项</label><select class="input" id="approvalCreateType" required>${approvalTemplates.map((template) => `<option value="${template.key}"${template.key === initialTemplateKey ? " selected" : ""}>${escapeHtml(template.label)}</option>`).join("")}</select></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>审批标题</label><input class="input" id="approvalCreateTitle" maxlength="100" placeholder="填写审批标题" required></div></div><div id="approvalCreateFields" class="form-grid">${renderTemplateFields(approvalTemplates[0].key)}</div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>`,
-        );
-        const refreshCityRecipients = () => {
-          const citySelect = document.querySelector('[data-approval-field="cityIds"]');
-          const pmSelect = document.querySelector('[data-approval-field="targetPm"]');
-          if (!citySelect || !pmSelect) return;
-          const first = cityOwners.find((owner) => Number(owner.id) === Number(citySelect.selectedOptions[0]?.value));
-          const region = first && centerForCityOwner(first);
-          [...citySelect.options].forEach((option) => {
-            const owner = cityOwners.find((item) => Number(item.id) === Number(option.value));
-            option.disabled = !owner || Boolean(pendingCityHandover(owner.id)) || Boolean(region && centerForCityOwner(owner)?.id !== region.id);
-            if (option.disabled) option.selected = false;
+      function approvalQuickEntries() {
+        const groups = {"contact-disable":"客户管理", "city-handover":"区域管理", invoice:"财务管理"};
+        return getApprovalTemplates().filter(t => Object.hasOwn(groups,t.key))
+          .map(t => ({...t,group:groups[t.key]}));
+      }
+      function openApprovalCreate({initialTemplateKey = ""} = {}) {
+        if (!currentUser || currentUser.disabled) return toast("请先登录后发起审批");
+        const entries = approvalQuickEntries();
+        if (!initialTemplateKey) {
+          openModal(`<div class="modal-head"><div class="modal-title">发起审批</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div>
+            <div class="modal-body ap-menu">${entries.map(t => `<section><h3>${t.group}</h3>
+              <button type="button" data-quick-approval="${t.key}"><span>${t.label}</span><span aria-hidden="true">›</span></button></section>`).join("")}</div>`);
+          document.querySelectorAll("[data-quick-approval]").forEach(button=>{
+            button.onclick = () => openApprovalCreate({initialTemplateKey:button.dataset.quickApproval});
           });
-          const previous = pmSelect.value;
-          const pms = region ? regionPmEmployees(region).filter((employee) => employee.name !== currentUser.name) : [];
-          pmSelect.innerHTML = '<option value="">请选择目标 PM</option>' + pms.map((employee) => `<option value="${escapeHtml(employee.name)}">${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</option>`).join("");
-          if (pms.some((employee) => employee.name === previous)) pmSelect.value = previous;
-          citySelect.onchange = refreshCityRecipients;
-        };
-        const refreshTemplateState = () => {
-          const isSettlement = $("#approvalCreateType").value === "project-settlement";
-          const titleInput = $("#approvalCreateTitle");
-          titleInput.closest(".form-group").classList.toggle("hidden", isSettlement);
-          titleInput.required = !isSettlement;
-          $("#approvalCreateForm button[type=submit]").textContent = isSettlement ? "填写结账金额" : "提交审批";
-          const isCity = $("#approvalCreateType").value === "city-handover";
-          const noCities = isCity && !templateByKey("city-handover").fields.find((field) => field.key === "cityIds").options.length;
-          $("#approvalCreateForm button[type=submit]").disabled = noCities;
-          if (noCities) $("#approvalCreateFields").innerHTML = '<div class="form-group full"><div class="empty">暂无可交接地市</div></div>';
-          else if (isCity) refreshCityRecipients();
-        };
-        $("#approvalCreateType").onchange = (event) => {
-          $("#approvalCreateFields").innerHTML = renderTemplateFields(event.target.value);
-          refreshTemplateState();
-          bindProjectExpenseItems();
-        };
-        refreshTemplateState();
-        if (initialTemplateKey === "project-expense" && initialProjectId) {
-          const projectSelect = document.querySelector('[data-approval-field="projectId"]');
-          if (projectSelect) projectSelect.value = String(initialProjectId);
-          const initialProject = projectById(initialProjectId);
-          const titleInput = document.querySelector("#approvalCreateTitle");
-          if (initialProject && titleInput) titleInput.value = `项目报销申请 · ${initialProject.name}`;
+          return;
         }
-        bindProjectExpenseItems();
-        $("#approvalCreateForm").onsubmit = (event) => {
-          event.preventDefault();
-          const title = $("#approvalCreateTitle").value.trim();
-          const templateKey = $("#approvalCreateType").value;
-          const template = templateByKey(templateKey);
-          const formData = Object.fromEntries([...document.querySelectorAll("#approvalCreateFields [data-approval-field]")].map((field) => [field.dataset.approvalField, field.multiple ? [...field.selectedOptions].map((option) => option.value) : field.value.trim()]));
-          if (templateKey === "project-expense") {
-            const project = projectById(formData.projectId);
-            const expenseItems = collectProjectExpenseItems();
-            if (!project || !projectExpenseEligible(project)) return toast("请选择已确认最终金额的项目");
-            if (!expenseItems.length || expenseItems.some((item) => !projectExpenseCategories.includes(item?.category) || !Number.isFinite(item.amount) || item.amount <= 0)) return toast("请填写至少一条完整的费用明细");
-            formData.expenseItems = expenseItems;
-            formData.totalAmount = expenseItems.reduce((sum, item) => sum + item.amount, 0).toFixed(2);
-          }
-          const missingField = template.fields.find((field) => field.required && field.type !== "expense-items" && (!formData[field.key] || (Array.isArray(formData[field.key]) && !formData[field.key].length)));
-          if ((!title && templateKey !== "project-settlement") || missingField) return toast(`请填写${missingField ? missingField.label : "审批标题"}`);
-          if (templateKey === "project-settlement") {
-            const project = projectById(formData.projectId);
-            if (!project || !canConfirmProjectAmount(project)) return toast("请选择可确认金额的项目");
-            selectedProjectId = project.id;
-            return openProjectAmountConfirmationModal();
-          }
-          const reason = formData.reason || title;
-          const targetProject = formData.projectId ? projects.find((item) => item.id === formData.projectId) : null;
-          const targetCustomer = formData.customerId ? customers.find((item) => String(item.id) === String(formData.customerId)) : null;
-          const targetContact = formData.contactId ? contacts.find((item) => String(item.id) === String(formData.contactId)) : null;
-          const targetTask = formData.taskId ? tasks.find((item) => String(item.id) === String(formData.taskId)) : null;
-          const targetObject = targetProject
-            ? `项目 · ${targetProject.name}`
-            : targetCustomer
-              ? `客户公司 · ${targetCustomer.name}`
-              : targetContact
-                ? `关键人 · ${targetContact.name}`
-                : targetTask
-                  ? `维系任务 · ${targetTask.title}`
-              : "";
-          submitBusinessApproval({
-            templateKey,
-            title,
-            formData,
-            reason,
-            targetObject,
-            targetKind: targetContact ? "contact" : targetTask ? "task" : targetProject ? "project" : "",
-            targetId: targetContact?.id || targetTask?.id || targetProject?.id || null,
-          });
+        const entry = entries.find(t => t.key === initialTemplateKey);
+        if (!entry) return toast("请在对应的业务页面办理");
+        if (entry.key === "city-handover") return openCityHandover(null);
+        const preview = entry.key === "invoice";
+        const fields = entry.fields.map(field => {
+          const id = "quick-"+field.key;
+          const attrs = `class="input" id="${id}" ${field.required ? "required" : ""}`;
+          let input;
+          if (field.type === "select") {
+            input = `<select ${attrs}><option value="">请选择${field.label}</option>${field.options.map(o =>
+              `<option value="${escapeHtml(String(o.value))}">${escapeHtml(o.label)}</option>`).join("")}</select>`;
+          } else if (field.type === "textarea") {
+            input = `<textarea ${attrs} rows="4" minlength="${field.minLength}" maxlength="${field.maxLength}" placeholder="请填写${field.label}"></textarea>`;
+          } else input = `<input ${attrs} type="number" min="${field.min}" step="${field.step}" placeholder="请填写">`;
+          return `<div class="ap-row"><label for="${id}">${field.required ? '<span class="required-marker">*</span>' : ""}${field.label}</label><div>${input}
+            ${field.key === "contactId" ? '<div class="list-sub" id="quickImpact" aria-live="polite"></div>' : ""}</div></div>`;
+        }).join("");
+        openModal(`<div class="modal-head"><div class="modal-title">${entry.label}</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div>
+          <form id="approvalCreateForm"><div class="modal-body ap-application">
+            <h3>${preview ? "表单预览" : "提交申请"}</h3>${fields}
+            ${preview ? '<p class="list-sub">开票申请待评审，暂不支持提交。</p>' : '<div id="quickRoute" aria-live="polite"></div>'}</div>
+            <div class="modal-foot"><button type="button" class="btn" id="quickBack">返回事项</button>
+            ${preview ? '<button class="btn" type="button" data-close>关闭</button>' : `<button type="submit" class="btn btn-primary" ${approvalCurrentBinding() ? "" : "disabled"}>提交申请</button>`}</div></form>`);
+        $("#quickBack").onclick = () => openApprovalCreate();
+        const form = $("#approvalCreateForm");
+        form.onsubmit = e => e.preventDefault();
+        if (preview) return;
+        const select = $("#quick-contactId");
+        const selected = () => contacts.find(c => String(c.id) === select.value);
+        const impact = person => tasks.filter(t => contactStopTask(t,person) && !["done","cancelled"].includes(t.status)).length;
+        select.onchange = () => {
+          const person = selected();
+          $("#quickImpact").textContent = person ? "审批通过后将关闭 "+impact(person)+" 条未完成任务" : "";
+          $("#quickRoute").innerHTML = approvalPeopleHtml(entry.key,"contact",person?.id);
+        };
+        select.onchange();
+        form.onsubmit = e => {
+          e.preventDefault();
+          const person = selected();
+          if (!person) return toast("请选择关键人");
+          const reason = $("#quick-reason").value.trim();
+          return submitBusinessApproval({templateKey:entry.key,title:"停用关键人 · "+person.name,
+            formData:{contactId:String(person.id),reason},reason,targetObject:"关键人 · "+person.name,
+            extra:{taskHandle:"关闭未完成任务并记录原因",impactSnapshot:{customers:1,people:1,tasks:impact(person),approvals:0}}});
         };
       }
 
@@ -22788,7 +22880,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const previousBusinessError = approval.businessError;
         const retryStartedAt = recordCreatedAt();
         approval.businessError = "";
-        if (approval.templateKey === "project-cancel") {
+        if (approval.templateKey === "contact-disable") {
+          applyContactStopResult(approval);
+        } else if (approval.templateKey === "project-cancel") {
           applyApprovedProjectCancellation(approval);
         } else if (approval.templateKey === "project-settlement") {
           applyApprovedProjectAmount(approval);
@@ -22817,10 +22911,32 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         toast("受控重试成功，业务状态已按原审批生效");
       }
 
+      function applyRoutedApproval(a) {
+        if (a.templateKey === "contact-disable") return applyContactStopResult(a);
+        if (a.templateKey === "project-cancel") return applyApprovedProjectCancellation(a);
+        if (a.templateKey === "project-terminate") {
+          const project = projectById(a.targetId);
+          if (project?.stage !== "进行中" || !approvalApplicantCanOperateProject(a,project))
+            return recordApprovalBusinessFailure(a,"项目或申请人权限已变化","中止未生效");
+          applyProjectTermination(project,a.reason,a.terminationInvolvesSettlement,a.terminationProjectAmount,a.terminationSettlementAmount,a.applicant);
+          return true;
+        }
+        const task = tasks.find(t => t.id === a.targetId);
+        const pause = a.templateKey === "maintenance-pause";
+        if (!task || !["pending","overdue"].includes(task.status) || (pause && !taskCanPause(task)))
+          return recordApprovalBusinessFailure(a,"任务状态已变化","变更未生效");
+        applyTaskDateChange(task,pause,pause ? a.formData.resumeDate : a.formData.due,a.decidedAt);
+        return true;
+      }
       function handleApproval(id, pass) {
         const a = approvals.find((x) => x.id === id);
         if (!a || !canActOnApproval(a))
           return toast("当前账号不是该流程的处理人");
+        if (a.routeRoles && !["maintenance-cancel","project-settlement"].includes(a.templateKey)) {
+          const result = {code:a.code,status:pass ? "approved" : "rejected",operator:currentUser.name,time:recordCreatedAt(),comment:a.decisionComment || ""};
+          return a.templateKey === "city-handover" ? syncWecomCityHandoverResult(result)
+            : syncWecomProjectResult(result,a.templateKey,applyRoutedApproval);
+        }
         if (a.templateKey === "maintenance-cancel") return syncWecomMaintenanceCancellation({
           code: a.code, status: pass ? "approved" : "rejected", operator: currentUser.name,
           time: maintenanceBeijingTime(), comment: a.decisionComment || "",
@@ -24003,24 +24119,25 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           return toast("地市交接仅当前负责 PM 本人可发起；区域总监和管理员请使用直接调整");
         if (!hasOperationPermission("regions.handover"))
           return toast("当前角色无权发起地市负责人交接");
-        const c = cityOwners.find((x) => x.id === id);
+        const quick = id === null;
+        const c = quick ? cityOwners.find(o => o.pm === currentUser.name && !pendingCityHandover(o.id)) : city;
         if (!c) return toast("该地市尚未配置负责人");
-        const region = centerForCityOwner(c);
+        let region = quick ? null : centerForCityOwner(c);
         if (c.pm !== currentUser.name)
           return toast("PM 只能发起本人当前负责地市的交接");
         const existing = pendingCityHandover(c.id);
         if (existing)
           return toast(`该地市已有未结束交接 ${existing.code}，不能重复发起`);
-        const pms = regionPmEmployees(region).filter(
+        const pms = (region ? regionPmEmployees(region) : []).filter(
           (employee) => employee.name !== c.pm,
         );
         const sameOwnerCities = cityOwners.filter(
           (owner) =>
-            owner.pm === c.pm && centerForCityOwner(owner)?.id === region?.id,
+            owner.pm === c.pm && (quick ? !pendingCityHandover(owner.id) : centerForCityOwner(owner)?.id === region?.id),
         );
-        if (!pms.length) return toast("该区域暂无其他在职 PM 可接收交接");
+        if (!quick && !pms.length) return toast("该区域暂无其他在职 PM 可接收交接");
         openModal(
-          `<div class="modal-head"><div class="modal-title">发起地市责任交接</div><button class="icon-btn close" data-close>×</button></div><form id="cityHandover"><div class="modal-body"><div class="role-note">原 PM：${c.pm}<br>每次可交接 1-50 个本人负责地市；审批中及计划生效前仍由原 PM 负责。</div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接地市</label><div class="choice-grid" id="handoverCityChoices">${sameOwnerCities.map((owner) => { const pending = pendingCityHandover(owner.id); return `<label class="choice-item ${pending ? "is-disabled" : ""}"><input class="assignment-check" type="checkbox" value="${owner.id}" ${owner.id === c.id ? "checked" : ""} ${pending ? "disabled" : ""}><span>${owner.province} · ${owner.city}${pending ? ` · 未结束交接（${pending.code}）` : ""}</span></label>`; }).join("")}</div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>目标 PM</label><select class="input" id="targetCityPm">${pms.map((employee) => `<option value="${employee.name}">${employee.name} · ${employee.code}</option>`).join("")}</select></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>计划生效日期</label><input class="input" id="cityHandoverDate" type="date" min="${DEMO_TODAY}" max="${addDays(DEMO_TODAY, 90)}" value="${DEMO_TODAY}" required></div><div class="form-group full"><label class="form-label">影响摘要</label><div id="cityHandoverImpact"></div></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接原因 <span class="panel-sub">5-500 字</span></label><textarea class="input" id="cityReason" minlength="5" maxlength="500" required placeholder="说明交接原因"></textarea></div></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">下一步：确认申请</button></div></form>`,
+          `<div class="modal-head"><div class="modal-title">发起地市责任交接</div><button class="icon-btn close" data-close>×</button></div><form id="cityHandover"><div class="modal-body ap-application"><h3>提交申请</h3><div class="role-note">原 PM：${c.pm}<br>每次可交接 1-50 个同一区域本人负责地市；审批中及计划生效前仍由原 PM 负责。</div><div class="form-grid"><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接地市</label><div class="choice-grid" id="handoverCityChoices">${sameOwnerCities.map((owner) => { const pending = pendingCityHandover(owner.id); return `<label class="choice-item ${pending ? "is-disabled" : ""}"><input class="assignment-check" type="checkbox" value="${owner.id}" ${!quick && owner.id === c.id ? "checked" : ""} ${pending ? "disabled" : ""}><span>${owner.province} · ${owner.city}${pending ? ` · 未结束交接（${pending.code}）` : ""}</span></label>`; }).join("")}</div></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>目标 PM</label><select class="input" id="targetCityPm">${pms.map((employee) => `<option value="${employee.name}">${employee.name} · ${employee.code}</option>`).join("")}</select></div><div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>计划生效日期</label><input class="input" id="cityHandoverDate" type="date" min="${DEMO_TODAY}" max="${addDays(DEMO_TODAY, 90)}" value="${DEMO_TODAY}" required></div><div class="form-group full"><label class="form-label">影响摘要</label><div id="cityHandoverImpact"></div></div><div class="form-group full"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交接原因 <span class="panel-sub">5-500 字</span></label><textarea class="input" id="cityReason" minlength="5" maxlength="500" required placeholder="说明交接原因"></textarea></div></div><div id="handoverRoute"></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">下一步：确认申请</button></div></form>`,
         );
         if (draft) {
           document.querySelectorAll("#handoverCityChoices input").forEach((input) => {
@@ -24036,6 +24153,23 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           );
         const refreshImpact = () => {
           const selected = selectedOwnerIds();
+          if (quick) {
+            const first = sameOwnerCities.find(o => o.id === selected[0]);
+            region = first ? centerForCityOwner(first) : null;
+            document.querySelectorAll("#handoverCityChoices input").forEach(input => {
+              const owner = sameOwnerCities.find(o => o.id === Number(input.value));
+              input.disabled = !!region && centerForCityOwner(owner)?.id !== region.id;
+            });
+            const target = $("#targetCityPm");
+            const previous = target.value || draft?.targetPm;
+            const choices = region ? regionPmEmployees(region).filter(e => e.name !== c.pm) : [];
+            target.innerHTML = `<option value="">${!region ? "请先选择地市" : choices.length ? "请选择目标 PM" : "该区域暂无其他在职 PM"}</option>` +
+              choices.map(e => `<option value="${escapeHtml(e.name)}">${escapeHtml(e.name)} · ${escapeHtml(e.code)}</option>`).join("");
+            target.value = choices.some(e => e.name === previous) ? previous : "";
+            target.disabled = !choices.length;
+            draft = null;
+          }
+          $("#handoverRoute").innerHTML = approvalPeopleHtml("city-handover","",null,{sourceRegionId:region?.id});
           $("#cityHandoverImpact").innerHTML = renderResponsibilityHandoverItems(cityHandoverItems(selected), true);
         };
         $("#handoverCityChoices").onchange = (changeEvent) => {
@@ -24056,6 +24190,9 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           const reason = $("#cityReason").value.trim();
           if (!cityIds.length || cityIds.length > 50)
             return toast("请选择 1-50 个同一原 PM 的地市");
+          if (!region || owners.length !== cityIds.length || owners.some(o => centerForCityOwner(o)?.id !== region.id) ||
+              !regionPmEmployees(region).some(e => e.name === targetPm && e.name !== c.pm))
+            return toast("请选择同一区域的地市及有效接收 PM");
           if (owners.some((owner) => owner.pm !== c.pm))
             return toast("所选地市负责人已变化，请刷新后重新选择");
           const conflicting = cityIds.map(pendingCityHandover).find(Boolean);
@@ -24074,7 +24211,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             impactSnapshot: cityHandoverImpact(cityIds),
           };
           openModal(
-            `<div class="modal-head"><div class="modal-title">确认地市责任交接</div><button class="icon-btn close" data-close>×</button></div><div class="modal-body"><div class="role-note danger-note"><strong>请核对交接范围</strong><br>地市：${owners.map((owner) => owner.city).join("、")}<br>${c.pm} → ${targetPm}<br>计划生效：${plannedEffectiveDate}<br>提交后进入企业微信审批，审批通过后按计划日期生效。</div>${renderResponsibilityHandoverItems(cityHandoverItems(cityIds), true)}</div><div class="modal-foot"><button class="btn" type="button" id="backCityHandover">返回修改</button><button class="btn btn-primary" type="button" id="confirmCityHandover">提交审批</button></div>`,
+            `<div class="modal-head"><div class="modal-title">确认地市责任交接</div><button class="icon-btn close" data-close>×</button></div><div class="modal-body"><div class="role-note danger-note"><strong>请核对交接范围</strong><br>地市：${owners.map((owner) => owner.city).join("、")}<br>${c.pm} → ${targetPm}<br>计划生效：${plannedEffectiveDate}<br>提交后进入企业微信审批，审批通过后按计划日期生效。</div>${renderResponsibilityHandoverItems(cityHandoverItems(cityIds), true)}${approvalPeopleHtml("city-handover","",null,{sourceRegionId:region.id})}</div><div class="modal-foot"><button class="btn" type="button" id="backCityHandover">返回修改</button><button class="btn btn-primary" type="button" id="confirmCityHandover">提交审批</button></div>`,
           );
           $("#backCityHandover").onclick = () => openCityHandover(id, { cityIds, targetPm, plannedEffectiveDate, reason });
           $("#confirmCityHandover").onclick = () => commitCityHandover(payload);
@@ -26313,11 +26450,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const differs = Number.isFinite(amount) && round2(amount) !== round2(reference.projectAmount);
         host.classList.toggle("hidden", !differs);
         const submit = $("#projectAmountConfirmationForm button[type=submit]");
-        if (submit) submit.textContent = differs ? "提交审批" : "确认金额";
+        if (submit) submit.textContent = differs && !approvalDirect() ? "提交审批" : "确认金额";
       }
       function openProjectExpenseApproval(projectId) {
         const project = projectById(projectId);
-        if (!project || !canRequestProjectExpense(project)) return toast("项目尚未确认最终金额，暂不能发起报销");
+        if (!project || !canRequestProjectExpense(project)) return toast("项目报销申请暂未开放");
         currentPage = "approvals";
         approvalView = "mine";
         renderNav();
@@ -29041,6 +29178,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             `<div id="projectAmountConfirmationDifferenceFields" class="hidden">` +
             `<div class="form-group"><label class="form-label" for="projectAmountConfirmationReason"><span class="required-marker">*</span>金额不一致说明</label><textarea class="input" id="projectAmountConfirmationReason" rows="3" placeholder="请填写最终项目金额与原项目金额的差异原因"></textarea><div class="field-error" id="err-amountConfirmationReason"></div></div>` +
             `<div class="form-group"><label class="form-label" for="projectAmountConfirmationAttachment">金额确认附件（选填）</label><input class="input" id="projectAmountConfirmationAttachment" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><div class="list-sub" id="projectAmountConfirmationFiles">未选择附件</div></div>` +
+            approvalPeopleHtml("project-settlement","project",project.id) +
             `</div>` +
             `</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">确认金额</button></div></form>`,
         );
@@ -29089,7 +29227,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           reference: { ...reference }, stage: project.stage,
           reason, attachments, submittedBy: currentUser.name, submittedAt: operationTime,
         };
-        if (differs) {
+        if (differs && !approvalDirect()) {
           return submitBusinessApproval({
             templateKey: "project-settlement", title: `项目金额确认 · ${project.name}`,
             targetKind: "project", targetId: project.id, targetObject: `${project.id} · ${project.name}`, reason,
@@ -29230,7 +29368,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           if (el) el.textContent = "取消原因需填写 5-500 字";
           return;
         }
-        if (marketVpProjectPermission("projects.edit")) {
+        if (!approvalDirect()) {
           return submitBusinessApproval({
             templateKey: "project-cancel", title: `取消项目 · ${project.name}`,
             formData: { projectId: project.id, reason }, reason,
@@ -29273,7 +29411,8 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           `<div class="modal-head project-modal-head"><div class="modal-title">确认取消项目</div><button class="icon-btn close" data-close>×</button></div>` +
             '<form id="projectCancelForm" class="project-config-form"><div class="modal-body project-modal-body">' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>取消原因</label><textarea class="input" id="projectCancelReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-cancelReason"></div></div>' +
-            `</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${marketVpProjectPermission("projects.edit") ? "提交审批" : "确认"}</button></div></form>`,
+            approvalPeopleHtml("project-cancel","project",project.id) +
+            `</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${approvalDirect() ? "确认取消项目" : "提交审批"}</button></div></form>`,
         );
         $("#projectCancelForm").onsubmit = (event) => {
           event.preventDefault();
@@ -29283,6 +29422,18 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       function projectTerminationCheckoutPreview(project, amount) {
         if (project.cooperation === "走账合作" && (project.snapshot?.managementFeeRate == null || project.snapshot.managementFeeRate === "")) return null;
         return projectSettlementAmountFromFinalProjectAmount(project, amount);
+      }
+      function applyProjectTermination(project, reason, settles, amount, checkout, operator) {
+        const time = projectNow();
+        const event = createProjectHistoryEvent(project,"中止项目",{operator,reason,time});
+        appendProjectHistoryChange(event,"项目状态",project.stage,"已中止","状态变更");
+        Object.assign(project, {
+          stage:"已中止", terminatedOwner:projectCurrentOwner(project), terminatedAt:time, terminatedBy:operator, terminationReason:reason,
+          terminationInvolvesSettlement:settles, terminationProjectAmount:settles ? amount : null,
+          terminationSettlementAmount:settles ? checkout : null, todos:settles ? ["金额确认"] : [],
+        });
+        commitProjectHistoryEvent(event);
+        normalizeProjectLifecycle(project);
       }
       function submitProjectTermination() {
         const project = projectById(selectedProjectId);
@@ -29343,6 +29494,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         }
         if (invalid) return;
 
+        if (approvalDirect()) {
+          applyProjectTermination(project, reason, involvesSettlement, amount, checkout, currentUser.name);
+          closeOverlay(); renderPage(); return toast("项目已中止");
+        }
         submitBusinessApproval({
           templateKey: "project-terminate",
           title: `中止项目 · ${project.name}`,
@@ -29394,7 +29549,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             '<div class="form-group" id="projectTerminationAmountGroup" style="display:none"><label class="form-label" for="projectTerminationAmount"><span class="required-marker" aria-hidden="true">*</span>项目金额（含税，万元）</label><input class="input" id="projectTerminationAmount" type="number" min="0.000001" step="0.000001" value=""><div class="field-error" id="err-terminationAmount"></div></div>' +
             '<div class="form-group" id="projectTerminationCheckoutGroup" style="display:none"><label class="form-label">结账金额（含税，万元）</label><div class="input readonly" id="projectTerminationCheckoutAmount">—</div><div class="list-sub">平台合作按项目费率扣除管理费，其他合作形式的结账金额等于项目金额</div></div>' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>中止原因</label><textarea class="input" id="projectTerminationReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-terminationReason"></div></div>' +
-            '</section></div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>',
+            '</section>' + approvalPeopleHtml("project-terminate","project",project.id) + '</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">' + (approvalDirect() ? "确认中止" : "提交审批") + '</button></div></form>',
         );
         const updateSettlementFields = () => {
           const choice = document.querySelector(

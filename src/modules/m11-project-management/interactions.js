@@ -22,11 +22,11 @@
         const differs = Number.isFinite(amount) && round2(amount) !== round2(reference.projectAmount);
         host.classList.toggle("hidden", !differs);
         const submit = $("#projectAmountConfirmationForm button[type=submit]");
-        if (submit) submit.textContent = differs ? "提交审批" : "确认金额";
+        if (submit) submit.textContent = differs && !approvalDirect() ? "提交审批" : "确认金额";
       }
       function openProjectExpenseApproval(projectId) {
         const project = projectById(projectId);
-        if (!project || !canRequestProjectExpense(project)) return toast("项目尚未确认最终金额，暂不能发起报销");
+        if (!project || !canRequestProjectExpense(project)) return toast("项目报销申请暂未开放");
         currentPage = "approvals";
         approvalView = "mine";
         renderNav();
@@ -2750,6 +2750,7 @@
             `<div id="projectAmountConfirmationDifferenceFields" class="hidden">` +
             `<div class="form-group"><label class="form-label" for="projectAmountConfirmationReason"><span class="required-marker">*</span>金额不一致说明</label><textarea class="input" id="projectAmountConfirmationReason" rows="3" placeholder="请填写最终项目金额与原项目金额的差异原因"></textarea><div class="field-error" id="err-amountConfirmationReason"></div></div>` +
             `<div class="form-group"><label class="form-label" for="projectAmountConfirmationAttachment">金额确认附件（选填）</label><input class="input" id="projectAmountConfirmationAttachment" type="file" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.webm,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"><div class="list-sub" id="projectAmountConfirmationFiles">未选择附件</div></div>` +
+            approvalPeopleHtml("project-settlement","project",project.id) +
             `</div>` +
             `</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">确认金额</button></div></form>`,
         );
@@ -2798,7 +2799,7 @@
           reference: { ...reference }, stage: project.stage,
           reason, attachments, submittedBy: currentUser.name, submittedAt: operationTime,
         };
-        if (differs) {
+        if (differs && !approvalDirect()) {
           return submitBusinessApproval({
             templateKey: "project-settlement", title: `项目金额确认 · ${project.name}`,
             targetKind: "project", targetId: project.id, targetObject: `${project.id} · ${project.name}`, reason,
@@ -2939,7 +2940,7 @@
           if (el) el.textContent = "取消原因需填写 5-500 字";
           return;
         }
-        if (marketVpProjectPermission("projects.edit")) {
+        if (!approvalDirect()) {
           return submitBusinessApproval({
             templateKey: "project-cancel", title: `取消项目 · ${project.name}`,
             formData: { projectId: project.id, reason }, reason,
@@ -2982,7 +2983,8 @@
           `<div class="modal-head project-modal-head"><div class="modal-title">确认取消项目</div><button class="icon-btn close" data-close>×</button></div>` +
             '<form id="projectCancelForm" class="project-config-form"><div class="modal-body project-modal-body">' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>取消原因</label><textarea class="input" id="projectCancelReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-cancelReason"></div></div>' +
-            `</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${marketVpProjectPermission("projects.edit") ? "提交审批" : "确认"}</button></div></form>`,
+            approvalPeopleHtml("project-cancel","project",project.id) +
+            `</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">${approvalDirect() ? "确认取消项目" : "提交审批"}</button></div></form>`,
         );
         $("#projectCancelForm").onsubmit = (event) => {
           event.preventDefault();
@@ -2992,6 +2994,18 @@
       function projectTerminationCheckoutPreview(project, amount) {
         if (project.cooperation === "走账合作" && (project.snapshot?.managementFeeRate == null || project.snapshot.managementFeeRate === "")) return null;
         return projectSettlementAmountFromFinalProjectAmount(project, amount);
+      }
+      function applyProjectTermination(project, reason, settles, amount, checkout, operator) {
+        const time = projectNow();
+        const event = createProjectHistoryEvent(project,"中止项目",{operator,reason,time});
+        appendProjectHistoryChange(event,"项目状态",project.stage,"已中止","状态变更");
+        Object.assign(project, {
+          stage:"已中止", terminatedOwner:projectCurrentOwner(project), terminatedAt:time, terminatedBy:operator, terminationReason:reason,
+          terminationInvolvesSettlement:settles, terminationProjectAmount:settles ? amount : null,
+          terminationSettlementAmount:settles ? checkout : null, todos:settles ? ["金额确认"] : [],
+        });
+        commitProjectHistoryEvent(event);
+        normalizeProjectLifecycle(project);
       }
       function submitProjectTermination() {
         const project = projectById(selectedProjectId);
@@ -3052,6 +3066,10 @@
         }
         if (invalid) return;
 
+        if (approvalDirect()) {
+          applyProjectTermination(project, reason, involvesSettlement, amount, checkout, currentUser.name);
+          closeOverlay(); renderPage(); return toast("项目已中止");
+        }
         submitBusinessApproval({
           templateKey: "project-terminate",
           title: `中止项目 · ${project.name}`,
@@ -3103,7 +3121,7 @@
             '<div class="form-group" id="projectTerminationAmountGroup" style="display:none"><label class="form-label" for="projectTerminationAmount"><span class="required-marker" aria-hidden="true">*</span>项目金额（含税，万元）</label><input class="input" id="projectTerminationAmount" type="number" min="0.000001" step="0.000001" value=""><div class="field-error" id="err-terminationAmount"></div></div>' +
             '<div class="form-group" id="projectTerminationCheckoutGroup" style="display:none"><label class="form-label">结账金额（含税，万元）</label><div class="input readonly" id="projectTerminationCheckoutAmount">—</div><div class="list-sub">平台合作按项目费率扣除管理费，其他合作形式的结账金额等于项目金额</div></div>' +
             '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>中止原因</label><textarea class="input" id="projectTerminationReason" rows="3" maxlength="500"></textarea><div class="field-error" id="err-terminationReason"></div></div>' +
-            '</section></div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">提交审批</button></div></form>',
+            '</section>' + approvalPeopleHtml("project-terminate","project",project.id) + '</div><div class="modal-foot project-modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">' + (approvalDirect() ? "确认中止" : "提交审批") + '</button></div></form>',
         );
         const updateSettlementFields = () => {
           const choice = document.querySelector(

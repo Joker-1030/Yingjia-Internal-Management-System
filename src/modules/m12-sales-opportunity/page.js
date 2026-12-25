@@ -301,7 +301,10 @@
 
       function salesCanRunSupportAction(item, support, action) {
         if (!item?.supports.includes(support)) return false;
-        if (action === "withdraw") return support.status === "待响应" && salesCanProgress(item);
+        if (action === "resubmit") return support.status === "已退回" && salesCanInitiateSupport(item);
+        if (["assign","return","reassign"].includes(action))
+          return salesCanDispatch(item,support,action);
+        if (action === "withdraw") return ["待分配","待响应"].includes(support.status) && salesCanProgress(item);
         if (action === "stop") return support.status !== "已关闭" && salesCanProgress(item);
         if (["close", "supplement"].includes(action))
           return support.status === "已交付" && salesCanProgress(item);
@@ -551,16 +554,21 @@
           (!center || salesStatisticsRegion(item)?.id === center.id) &&
           (!salesOverviewProvince || salesStatisticsProvince(item) === salesOverviewProvince) &&
           (!salesOverviewFilter || item[byStage ? "type" : "stage"] === salesOverviewFilter));
+        return salesOverviewGroups(rows, salesOverviewDimension, salesOverviewMeasure);
+      }
+
+      function salesOverviewGroups(rows, dimension, measure) {
+        const byStage = dimension === "stage";
         if (rows.some(item => !SALES_STAGES.includes(item.stage) || !SALES_TYPES.includes(item.type))) return null;
-        const money = salesOverviewMeasure === "amount";
+        const money = measure === "amount";
         const total = money ? salesStatsSum(rows) : rows.length;
         if (total === null) return null;
         const groups = (byStage ? SALES_STAGES : SALES_TYPES).map(label => {
-          const members = rows.filter(item => item[salesOverviewDimension] === label);
+          const members = rows.filter(item => item[dimension] === label);
           const value = money ? salesStatsSum(members) : members.length;
           return { label, value, share: total ? value / total * 100 : null };
         });
-        return { total, groups, count: rows.length, money, dimension: salesOverviewDimension };
+        return { total, groups, count: rows.length, money, dimension };
       }
 
       function salesOverviewControls() {
@@ -1018,7 +1026,7 @@
       }
 
       function salesSupportRemainingText(support, now = Date.now()) {
-        if (!["待响应", "进行中"].includes(support.status)) return "—";
+        if (!["待分配","已退回","待响应", "进行中"].includes(support.status)) return "—";
         const deadline = salesSupportDeadlineTime(support);
         if (!Number.isFinite(deadline)) return "—";
         const remaining = deadline - Math.floor(now / 1000) * 1000;
@@ -1051,7 +1059,7 @@
       const SALES_SUPPORT_STATUS_TABS = ["全部", "待响应", "进行中", "已交付", "已关闭"];
 
       function salesCompareSupportRequests(left, right) {
-        const group = (support) => !Number.isFinite(salesSupportDeadlineTime(support)) ? 2 : ["待响应", "进行中"].includes(support.status) ? 0 : 1;
+        const group = (support) => !Number.isFinite(salesSupportDeadlineTime(support)) ? 2 : ["待分配","已退回","待响应", "进行中"].includes(support.status) ? 0 : 1;
         const leftGroup = group(left.support), rightGroup = group(right.support);
         return leftGroup - rightGroup || (leftGroup === 0 ? salesSupportDeadlineTime(left.support) - salesSupportDeadlineTime(right.support) : 0);
       }
@@ -1075,7 +1083,7 @@
         const now = Date.now();
         const rows = requests.filter(salesSupportMatchesFilters).sort(salesCompareSupportRequests)
           .map(({ opportunity, support }) =>
-            `<tr data-page-row><td>${support.id}</td><td>${opportunity.id}</td><td>${opportunity.name}</td><td>${opportunity.customer}</td><td>${support.content}</td><td>${support.deadline}</td><td data-support-remaining="${support.id}">${salesSupportRemainingText(support, now)}</td><td>${salesSupportStatusTag(support.status)}</td><td><button class="link" data-opportunity-open="${opportunity.id}" data-opportunity-context="support" data-opportunity-support="${support.id}">商机详情</button> ${supportDeliveryAction(opportunity, support)} ${supportHistoryAction(opportunity, support)} ${(salesCanProcessSupportListRow(support)?supportStatusAction(opportunity, support):"").replaceAll("data-support-id", `data-support-opportunity=\"${opportunity.id}\" data-support-id`)}</td></tr>`,
+            `<tr data-page-row><td>${support.id}</td><td>${opportunity.id}</td><td>${escapeHtml(opportunity.name)}</td><td>${escapeHtml(opportunity.customer)}</td><td>${escapeHtml(support.assignee)}</td><td>${supportRequestText(support)}</td><td>${support.deadline}</td><td data-support-remaining="${support.id}">${salesSupportRemainingText(support, now)}</td><td>${salesSupportStatusTag(support.status)}</td><td><button class="link" data-opportunity-open="${opportunity.id}" data-opportunity-context="support" data-opportunity-support="${support.id}">商机详情</button> ${supportDeliveryAction(opportunity, support)} ${supportHistoryAction(opportunity, support)} ${(salesIsSupportLead() || salesCanProcessSupportListRow(support)?supportStatusAction(opportunity, support, true):"").replaceAll("data-support-id", `data-support-opportunity=\"${opportunity.id}\" data-support-id`)}</td></tr>`,
           )
           .join("");
         return (
@@ -1084,7 +1092,7 @@
             "查看方案支撑请求与项目成果。",
             hasPermission("opportunities") ? '<button class="btn" data-sales-page="opportunities">商机列表</button>' : "",
           ) +
-          `<section class="panel">${salesSupportTabsHtml()}${salesSupportFiltersHtml(requests)}<div class="table-wrap"><table style="min-width:1420px" data-paged-table="m12-supports"><thead><tr><th>请求编号</th><th>商机编号</th><th>商机名称</th><th>客户单位</th><th>支撑需求</th><th>交付截止时间</th><th>剩余时间</th><th>支撑状态</th><th>操作</th></tr></thead><tbody>${rows || '<tr data-empty-row><td colspan="9"><div class="empty">当前没有方案支撑请求</div></td></tr>'}</tbody></table></div>${tablePagination("m12-supports")}</section>`
+          `<section class="panel">${salesSupportTabsHtml()}${supportQueueHint()}${salesSupportFiltersHtml(requests)}<div class="table-wrap"><table style="min-width:1420px" data-paged-table="m12-supports"><thead><tr><th>请求编号</th><th>商机编号</th><th>商机名称</th><th>客户单位</th><th>支撑人员</th><th>支撑需求</th><th>交付截止时间</th><th>剩余时间</th><th>支撑状态</th><th>操作</th></tr></thead><tbody>${rows || '<tr data-empty-row><td colspan="10"><div class="empty">当前没有方案支撑请求</div></td></tr>'}</tbody></table></div>${tablePagination("m12-supports")}</section>`
         );
       }
 
@@ -1269,10 +1277,10 @@
         return `${action}<div class="table-wrap"><table style="min-width:1280px"><thead><tr><th>维系时间</th><th>维系方式</th>${isEcosystemOpportunity(item) ? "" : "<th>参与关键人</th>"}<th>沟通摘要</th><th>客户反馈</th><th>当前风险</th><th>下一步计划</th><th>下次跟进日期</th><th>附件</th><th>操作人</th></tr></thead><tbody>${rows || `<tr><td colspan="${isEcosystemOpportunity(item) ? 9 : 10}"><div class="empty">暂无跟进记录</div></td></tr>`}</tbody></table></div>`;
       }
 
-      function supportStatusAction(item, support) {
+      function supportStatusAction(item, support, list = false) {
         const button=(action,text)=>`<button class="link" type="button" data-support-action="${action}" data-support-id="${support.id}">${text}</button>`;
-        return [["respond","确认接收"],["deliver","提交支撑文件"],["close","确认接收"],["supplement","要求补充"],["withdraw","撤回"],["stop","关闭停止"]]
-          .filter(([action])=>salesCanRunSupportAction(item,support,action)).map(([action,text])=>button(action,text)).join(" ");
+        return [["assign","分配支撑"],["return","退回"],["reassign","改派"],["resubmit","修改重提"],["respond","确认接收"],["deliver","提交支撑文件"],["close","确认接收"],["supplement","要求补充"],["withdraw","撤回"],["stop","关闭停止"]]
+          .filter(([action])=>(!list || currentUser.fullAccess || ["assign","return","reassign","respond","deliver"].includes(action)) && salesCanRunSupportAction(item,support,action)).map(([action,text])=>button(action,text)).join(" ");
       }
 
       function opportunitySupportsHtml(item) {
@@ -1280,7 +1288,7 @@
           .filter((support) => salesVisibleOpportunities().includes(item) || support.assigneeCode === salesCurrentSupportEmployee()?.code)
           .map(
             (support) =>
-              `<tr><td>${support.id}</td><td>${support.assignee}</td><td>${support.deadline}</td><td>${support.content}</td><td>${salesSupportStatusTag(support.status)}</td><td>${supportDeliveryAction(item, support)} ${supportHistoryAction(item, support)} ${supportStatusAction(item, support)}</td></tr>`,
+              `<tr><td>${support.id}</td><td>${escapeHtml(support.assignee)}</td><td>${support.deadline}</td><td>${supportRequestText(support)}</td><td>${salesSupportStatusTag(support.status)}</td><td>${supportDeliveryAction(item, support)} ${supportHistoryAction(item, support)} ${supportStatusAction(item, support)}</td></tr>`,
           )
           .join("");
         const action =
@@ -1340,23 +1348,6 @@
 
       function salesFormField(id, label, control, required = false, full = false) {
         return `<div class="form-group ${full ? "full" : ""}"><label class="form-label">${required ? '<span class="required-marker" aria-hidden="true">*</span>' : ""}${label}</label>${control}<div class="field-error" id="err-${id}"></div></div>`;
-      }
-
-      function salesSupportPeoplePickerHtml(id) {
-        const options = salesSupportCandidates()
-          .map(
-            (employee) =>
-              `<label class="multi-select-option" data-sales-support-option><input type="checkbox" data-sales-support-person value="${escapeHtml(employee.code)}"><span>${escapeHtml(employee.name)}</span></label>`,
-          )
-          .join("");
-        return (
-          `<div class="sales-support-picker" id="${id}" data-sales-support-picker>` +
-          '<div class="multi-select sales-support-select">' +
-          '<button class="multi-select-trigger" type="button" data-sales-support-trigger aria-haspopup="listbox" aria-expanded="false"><span>搜索并选择支撑人员</span><span aria-hidden="true">⌄</span></button>' +
-          '<div class="multi-select-menu hidden" data-sales-support-menu><input class="input" type="search" data-sales-support-search placeholder="搜索支撑人员" aria-label="搜索支撑人员"><div data-sales-support-options>' +
-          options +
-          '</div></div></div><div class="sales-support-selected-list" data-sales-support-selected aria-live="polite"></div></div>'
-        );
       }
 
       function salesKeyPeoplePickerHtml(id, customerName = "", selected = [], guide = false) {

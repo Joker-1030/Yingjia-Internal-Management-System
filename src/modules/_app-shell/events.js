@@ -2,6 +2,7 @@
         bindEmployeeUsageEvents();
         bindRegionListFilters();
         bindTeacherEvents();
+        bindTeacherPrices();
         bindSalesEvents();
         bindProjectEvents();
         bindProjectConfigEvents();
@@ -393,7 +394,7 @@
         document.querySelectorAll("[data-group-province-add]").forEach(button => button.onclick = () => openGroupProvinceRouteForm());
         document.querySelectorAll("[data-group-province-edit]").forEach(button => button.onclick = () => openGroupProvinceRouteForm(button.dataset.groupProvinceEdit));
         document.querySelectorAll("[data-group-province-toggle]").forEach(button => button.onclick = () => toggleGroupProvinceRoute(button.dataset.groupProvinceToggle));
-        document.querySelectorAll("[data-cross-history]").forEach(b=>b.onclick=openCrossHistory);
+        document.querySelectorAll("[data-allocation-history]").forEach(b=>b.onclick=openAllocationHistory);
         document.querySelectorAll("[data-cross-remove]").forEach(b=>b.onclick=()=>openCustomerCenterTransfer({removeId:Number(b.dataset.crossRemove)}));
         document.querySelectorAll("[data-cross-edit]").forEach(b=>b.onclick=()=>{
           const r=activeCrossRoutes().find(rule=>rule.id===Number(b.dataset.crossEdit));

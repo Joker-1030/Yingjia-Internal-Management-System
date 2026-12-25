@@ -151,6 +151,7 @@
           handover.businessError = projectPlan.error;
           return false;
         }
+        const allocationBefore=allocationSnapshot();
         const affectedOpportunities = cityResponsibilityOpportunities(owners);
         const mutationState = captureResponsibilityMutationState([
           cityOwners,
@@ -229,6 +230,9 @@
           syncPmEmployeeScopes();
           handover.migratedProjectIds = projectResult.projectIds;
           if(targetPlan)applySalesTargetHandoff(targetPlan,`PM地市责任交接：${handover.reason}`,effectiveAt,handover.operator || currentUser.name);
+          if(handover.source!=="province_transfer") {
+            handover.allocation={kind:handover.type==="地市直接调整"?"地市分配":"地市责任交接",rows:allocationRows(allocationBefore)};
+          }
         } catch (error) {
           restoreResponsibilityMutationState(mutationState);
           handover.status = "processing_failed";
@@ -332,32 +336,15 @@
       }
 
       function createDirectCityAssignment(region, cities, pm, remark) {
+        const previous=cityResponsibilityChanges[0];
         const assigned = assignCitiesToPm(region, cities, pm, DEMO_TODAY);
         if (!assigned) return toast("所选地市已被分配，请刷新后重试");
-        const owners = cityOwners.filter(
-          (owner) =>
-            owner.pm === pm &&
-            cities.includes(owner.city) &&
-            regionProvinceList(region).includes(owner.province),
-        );
-        cityResponsibilityChanges.unshift({
-          id: Date.now(),
-          code: nextBusinessCode("RC"),
-          source: "manual",
-          type: "地市分配",
-          title: `${owners.map((owner) => owner.city).join("、")}分配给${pm}`,
-          operator: currentUser.name,
-          region: regionScopeName(region),
-          status: "effective",
-          createdAt: recordCreatedAt(),
-          updatedAt: recordCreatedAt(),
-          reason: remark || "系统管理员完成地市负责人初次配置。",
-          targetPm: pm,
-          targetCityIds: owners.map((owner) => owner.id),
-          originalPm: "未分配",
-          plannedEffectiveDate: DEMO_TODAY,
-          effectiveAt: `${DEMO_TODAY} 00:00`,
-        });
+        const change=cityResponsibilityChanges[0];
+        if(change?.type==="地市分配" && change!==previous) {
+          Object.assign(change,{source:"manual",targetPm:pm,originalPm:"未分配",
+            reason:remark||"首次分配地市",title:cities.join("、")+"分配给"+pm,
+            targetCityIds:cityOwners.filter(o=>o.pm===pm&&cities.includes(o.city)&&centerForCityOwner(o)?.id===region.id).map(o=>o.id)});
+        }
         closeAllOverlays();
         renderPage();
         toast(
@@ -784,10 +771,11 @@
           closeAllOverlays(); renderPage(); toast("地市关联已取消");
         };
       }
-      function applyCenterResponsibilityMutation(region, mutate, reason, { activate = false, allCenters = false, emptyUnlinkCustomerIds = [], emptyUnlink = false } = {}) {
+      function applyCenterResponsibilityMutation(region, mutate, reason, { activate = false, allCenters = false, emptyUnlinkCustomerIds = [], emptyUnlink = false, allocation = null, note = "" } = {}) {
         if (!canEditCityResponsibilityRules(region) || (allCenters && !canManageGroupProvinceRoutes()) || (activate && !hasOperationPermission("regions.edit")))
           return { ok: false, error: "当前账号无权维护该中心" };
         const state = captureResponsibilityMutationState([regionsData, cityOwners, cityResponsibilityRules, customers, contacts, tasks, campaigns, projects, opportunities, employees, accounts, cityResponsibilityChanges]);
+        const allocationBefore=allocation?null:allocationSnapshot();
         const before = new Map(customers.map(customer => [customer.id, { center: regionForCompany(customer)?.id, owner: customerOwnerName(customer), resolved: responsibilityOwnerForCustomer(customer), role: customerResponsibilityRole(customer) }]));
         const projectOwners = new Map(projects.map(project => [project.id, projectCurrentOwner(project)]));
         const projectHistoryCounts = new Map(projects.map(project => [project.id, Array.isArray(project.responsibilityHistory) ? project.responsibilityHistory.length : 0]));
@@ -842,7 +830,7 @@
             });
           });
           regroupCoverageForResponsibilityChange(changed.filter(customer => !emptyUnlinkCustomerIds.includes(customer.id)), effectiveAt);
-          cityResponsibilityChanges.unshift({ id: Date.now(), code: referenceId, type: reason, title: `${region.name}：${reason}`, region: regionScopeName(region), operator: currentUser.name, status: "effective", effectiveAt, createdAt: effectiveAt, reason, customerIds: changed.map(customer => customer.id) });
+          cityResponsibilityChanges.unshift({ id: Date.now(), code: referenceId, type: reason, allocation:allocation||allocationForCenter(allocationBefore,reason), title: `${region.name}：${reason}`, region: regionScopeName(region), operator: currentUser.name, status: "effective", effectiveAt, createdAt: effectiveAt, reason:note||reason, customerIds: changed.map(customer => customer.id) });
           syncPmEmployeeScopes();
           return { ok: true, count: changed.length };
         } catch (error) {
@@ -1155,16 +1143,25 @@
         if (!plan.ok) return plan;
         if (plan.blocked.length) return {ok:false,error:"请先处理未结束审批："+plan.blocked.map(a=>a.code).join("、")};
         if (signature!==plan.signature) return {ok:false,error:"交接范围已变化，请重新核对"};
+        const group=plan.releasing?.dimension==="集团中心划转"||input.group;
+        const groupName=plan.releasing?.value??input.values[0];
+        const rows=plan.rows.map(row=>({
+          name:group?groupName+" · "+row.name:row.name,
+          from:allocationSide(row.from.center,row.from.owner),to:allocationSide(row.to.center,row.to.owner),
+          action:plan.releasing?"解除":"分配",items:allocationItems(customers.find(c=>c.id===row.id))
+        }));
+        if(!rows.length) {
+          const original=plan.releasing?.targetRegionId??plan.source.id;
+          const target=plan.releasing?.sourceRegionId??plan.target?.id;
+          rows.push({name:groupName,action:plan.releasing?"解除":"分配",from:allocationSide(original,plan.releasing?.pm),
+            to:allocationSide(target,plan.changes[0]?.pm)});
+        }
         const result=applyCenterResponsibilityMutation(plan.source,()=>{
           for (const r of plan.changes) Object.assign(r,{updatedAt:recordCreatedAt(),updatedBy:currentUser.name});
           cityResponsibilityRules.splice(0,cityResponsibilityRules.length,...plan.rules);
-        },plan.releasing?"解除跨区域分配":"跨区域分配",{allCenters:true});
-        if (result.ok) Object.assign(cityResponsibilityChanges[0],{crossRows:plan.rows.length?plan.rows:[{
-          name:"无存量客户",from:{center:plan.source.id,role:"",owner:"—"},
-          to:{center:plan.target?.id,role:"",owner:plan.receivers.join("，")||"按原规则匹配"}
-        }],reason:input.reason.trim(),
-          sourceRegionId:input.sourceId,targetRegionId:plan.releasing?.targetRegionId??input.targetId,
-          crossObject:plan.releasing?.value??input.values.join("、"),crossGroup:input.group || plan.releasing?.dimension==="集团中心划转"});
+        },plan.releasing?"解除跨区域分配":"跨区域分配",{
+          allCenters:true,allocation:{kind:"跨区域分配",rows},note:input.reason.trim()
+        });
         return result;
       }
       function crossCenterName(id) {
@@ -1269,15 +1266,166 @@
           closeAllOverlays();renderPage();toast("分配已更新，交接 "+result.count+" 家客户");
         };
       }
-      function openCrossHistory() {
+      // 仅保存生效时的展示值，不以当前客户归属回填历史。
+      function allocationSide(center,owner) {
+        return {center, label:crossCenterName(center), owner:owner||"—"};
+      }
+      function allocationSnapshot() {
+        const companies=new Map(), units=new Map();
+        for(const c of customers.filter(c=>!c.archived)) {
+          companies.set(c.id,allocationSide(regionForCompany(c)?.id,customerOwnerName(c)));
+        }
+        for(const o of cityOwners) {
+          if(o.pm) units.set("city:"+o.id,{name:o.province+" · "+o.city,kind:"地市分配",side:allocationSide(centerForCityOwner(o)?.id??o.regionId,o.pm)});
+        }
+        for(const r of cityResponsibilityRules.filter(r=>r.status==="启用")) {
+          const kind={"集团":"集团分配","客户公司":"客户公司分配","集团省份分流":"集团按省分流"}[r.dimension];
+          if(!kind) continue;
+          const province=kind==="集团按省分流";
+          units.set("rule:"+r.id,{kind,name:province?r.value+" · "+r.province:crossObjectName(r),
+            side:allocationSide(province?geographicCenterForProvince(r.province)?.id:r.regionId,r.pm)});
+        }
+        return {companies,units};
+      }
+      function allocationItems(customer) {
+        const items=responsibilityHandoverItems([customer]);
+        return Object.entries(items).map(([key,list])=>({
+          label:({customers:"客户公司",people:"关键人",tasks:"任务",coverageKpis:"覆盖 KPI",projects:"项目",opportunities:"商机"})[key],
+          names:list.map(item=>item.name||item.title||item.type||item.code||String(item.id))
+        })).filter(section=>section.names.length);
+      }
+      function allocationRows(before,allowed=null) {
+        const after=allocationSnapshot(), rows=[];
+        const same=(a,b)=>a?.center===b?.center && a?.owner===b?.owner;
+        for(const key of new Set([...before.units.keys(),...after.units.keys()])) {
+          const a=before.units.get(key), b=after.units.get(key);
+          if(same(a?.side,b?.side)&&a?.name===b?.name) continue;
+          if(allowed&&!allowed.units.has(key)) continue;
+          const unit=b||a;
+          rows.push({kind:unit.kind,name:a&&b&&a.name!==b.name?a.name+" → "+b.name:unit.name,
+            action:!b?"解除":!a?"分配":"调整",
+            from:a?.side||allocationSide(unit.kind==="集团按省分流"?null:unit.side.center),
+            to:b?.side||allocationSide(unit.kind==="集团按省分流"?null:unit.side.center)});
+        }
+        for(const c of customers) {
+          const from=before.companies.get(c.id), to=after.companies.get(c.id);
+          if(!from||!to||same(from,to)||(allowed&&!allowed.companies.has(c.id))) continue;
+          rows.push({name:c.name,from,to,items:allocationItems(c)});
+        }
+        // 客户规则与客户实际责任同时变化时，只显示实际交接前后负责人。
+        return rows.filter(r=>r.kind!=="客户公司分配"||!rows.some(x=>x.items&&x.name===r.name));
+      }
+      function allocationForCenter(before,reason) {
+        const rows=allocationRows(before);
+        const kind=reason==="客户责任分配变更"
+          ? rows.find(r=>r.kind==="集团分配")?.kind||"客户公司分配"
+          : reason.includes("地市")?"地市分配":reason==="集团按省分流"?reason:"区域配置变更";
+        return {kind,rows};
+      }
+      function recordPersonnelAllocation(before,reason,effectiveAt,plans=null) {
+        const allowed=plans&&{
+          units:new Set(plans.map(p=>p.group.rule?"rule:"+p.group.rule.id:"city:"+p.group.owner?.id)),
+          companies:new Set(plans.flatMap(p=>p.companies.map(c=>c.id)))
+        };
+        const rows=allocationRows(before,allowed);
+        if(rows.length) cityResponsibilityChanges.unshift({status:"effective",effectiveAt,operator:currentUser.name,
+          type:"人员变动",reason,allocation:{kind:"人员变动",rows}});
+      }
+
+      // 演示历史使用固定快照，不参与当前经营责任计算。
+      function allocationExamples() {
+        const sd=owner=>({center:701,label:"山东区域运营中心",owner});
+        const js=owner=>({center:702,label:"江苏区域运营中心",owner});
+        const row=(name,from,to,items=[])=>({name,from,to,items});
+        const sample=(day,kind,operator,reason,rows)=>({status:"effective",effectiveAt:"2026-11-"+day+" 10:30",operator,reason,allocation:{kind,rows}});
+        return [
+          sample(26,"地市分配","赵磊","首次分配地市",[row("山东 · 济南",sd("—"),sd("刘经理")),row("山东 · 烟台",sd("—"),sd("刘经理"))]),
+          sample(24,"客户公司分配","赵磊","重点客户指定专人维护",[
+            row("华北云网集团济南分公司",sd("刘经理"),sd("陈经理"),[
+              {label:"客户公司",names:["华北云网集团济南分公司"]},{label:"关键人",names:["李经理"]},
+              {label:"任务",names:["客户回访"]},{label:"项目",names:["客户运营培训"]},{label:"商机",names:["管理能力提升培训"]}])]),
+          sample(20,"跨区域分配","王静","调整客户经营中心",[row("华信通信集团泰安分公司",js("周经理"),sd("陈经理"))]),
+          sample(18,"地市责任交接","刘经理","地市分工调整",[row("山东 · 泰安",sd("刘经理"),sd("陈经理"))]),
+          sample(16,"集团分配","赵磊","集团统一跟进",[row("华北云网集团",sd("—"),sd("刘经理"))]),
+          sample(12,"集团按省分流","王静","按业务责任省份接收",[row("齐鲁数科集团 · 江苏",sd("赵磊"),js("孙倩"))]),
+          sample(10,"区域配置变更","王静","区域责任调整",[row("江苏 · 南京",sd("陈经理"),js("周经理"))]),
+          sample("08","人员变动","王静","人员调动交接",[row("山东 · 青岛",sd("陈经理"),sd("刘经理"))])
+        ];
+      }
+      function visibleAllocations() {
         const employee=employees.find(e=>e.code===currentUser?.employeeCode);
-        if (!employee || currentUser.disabled || employee.status!=="在职" || employee.accountStatus==="停用") return;
-        const global=canManageGroupProvinceRoutes() || employeeHasRole(employee,"总裁");
-        const managed=employeeHasRole(employee,"区域总监")?departmentsManagedBy(employee.code).map(d=>d.regionId):[];
-        const records=cityResponsibilityChanges.filter(c=>c.crossRows).flatMap(c=>c.crossRows.filter(row=>global ||
-          [row.from,row.to].some(x=>managed.includes(x.center) || (employeeHasRole(employee,"PM") && x.owner===employee.name)))
-          .map(row=>`<tr><td>${escapeHtml(c.effectiveAt)}</td><td>${escapeHtml(row.name)}</td><td>${crossOwnerText(row.from)}</td><td>${crossOwnerText(row.to)}</td><td>${escapeHtml(c.type)} · ${c.crossGroup?"集团 "+escapeHtml(c.crossObject):"客户公司"}<div class="list-sub">${escapeHtml(c.reason)}</div></td><td>${escapeHtml(c.operator)}</td></tr>`));
-        openModal(`<div class="modal-head"><div class="modal-title">跨区域分配记录</div><button class="icon-btn close" data-close>×</button></div>
-        <div class="modal-body cross-review"><div class="table-wrap"><table><thead><tr><th>生效时间</th><th>客户公司</th><th>原经营责任</th><th>接收经营责任</th><th>调整及原因</th><th>操作人</th></tr></thead>
-        <tbody>${records.join("")||'<tr><td colspan="6" class="empty">暂无相关分配记录</td></tr>'}</tbody></table></div></div>`);
+        if(!currentUser||!employee||currentUser.disabled||employee.status!=="在职"||employee.accountStatus==="停用")return [];
+        const global=canManageGroupProvinceRoutes()||employeeHasRole(employee,"总裁");
+        const managed=employeeHasRole(employee,"区域总监")?departmentsManagedBy(employee.code).map(d=>d.regionId).filter(Boolean):[];
+        const pm=employeeHasRole(employee,"PM");
+        const visible=side=>global||managed.includes(side.center)||(pm&&side.owner===employee.name);
+        return [...cityResponsibilityChanges,...approvals,...allocationExamples()].flatMap(c=>{
+          if(!c.allocation||!c.effectiveAt||!["effective","approved"].includes(c.status))return [];
+          const rows=c.allocation.rows.filter(r=>visible(r.from)||visible(r.to));
+          return rows.length?[{time:c.effectiveAt,kind:c.allocation.kind,operator:c.applicant||c.operator||"—",reason:c.reason||"—",rows}]:[];
+        }).sort((a,b)=>b.time.localeCompare(a.time));
+      }
+      function filterAllocations(records,filters) {
+        const {kind,center,owner,object,operator,start,end}=filters;
+        return records.filter(r=>(!kind||r.kind===kind)&&(!operator||r.operator===operator)&&
+          (!start||r.time.slice(0,10)>=start)&&(!end||r.time.slice(0,10)<=end)&&
+          r.rows.some(item=>(!object||item.name.toLowerCase().includes(object.trim().toLowerCase()))&&
+            (!owner||[item.from.owner,item.to.owner].includes(owner))&&
+            (!center||[item.from.label,item.to.label].includes(center))));
+      }
+      function openAllocationHistory() {
+        const actor=currentUser, records=visibleAllocations();
+        const sides=records.flatMap(r=>r.rows.flatMap(row=>[row.from,row.to]));
+        const select=(key,label,values)=>`<label>${label}<select class="input" name="${key}"><option value="">全部</option>${[...new Set(values)].filter(x=>x&&x!=="—").map(x=>`<option>${escapeHtml(x)}</option>`).join("")}</select></label>`;
+        const heading='<div class="modal-head"><div class="modal-title">分配记录</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div>';
+        openModal(heading+`<div class="modal-body allocation-history">
+          <form id="allocationFilter">
+            ${select("kind","分配类型",records.map(r=>r.kind))}
+            ${select("center","区域中心",sides.map(s=>s.label))}
+            <label>分配对象<input class="input" name="object" placeholder="搜索对象名称"></label>
+            ${select("owner","负责人",sides.map(s=>s.owner))}
+            ${select("operator","操作人",records.map(r=>r.operator))}
+            <label>生效起始日<input class="input" type="date" name="start"></label>
+            <label>生效截止日<input class="input" type="date" name="end"></label>
+            <div><button type="submit" class="btn btn-primary">查询</button> <button type="reset" class="btn">重置</button></div>
+          </form>
+          <div id="allocationList"></div><div id="allocationDetail" hidden></div>
+        </div>`);
+        const form=$("#allocationFilter"),list=$("#allocationList"),detail=$("#allocationDetail");
+        const side=s=>`<strong>${escapeHtml(s.owner)}</strong><div class="list-sub">${escapeHtml(s.label)}</div>`;
+        const summary=(rows,key)=>{
+          const choices=[...new Map(rows.map(r=>[side(r[key]),r[key]])).values()];
+          return choices.length===1?side(choices[0]):choices.length+" 组责任";
+        };
+        const table=(headers,body)=>`<div class="table-wrap"><table><thead><tr>${headers.map(x=>"<th>"+x+"</th>").join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+        function display(filters={}) {
+          if(currentUser!==actor)return closeOverlay();
+          const matches=filterAllocations(visibleAllocations(),filters);
+          const invalid=filters.start&&filters.end&&filters.start>filters.end;
+          const body=matches.map((r,index)=>`<tr><td>${escapeHtml(r.time)}</td><td>${escapeHtml(r.kind)}</td>
+            <td>${escapeHtml(r.rows[0].name)}${r.rows.length>1?`<div class="list-sub">等 ${r.rows.length} 项</div>`:""}</td>
+            <td>${summary(r.rows,"from")}</td><td>${summary(r.rows,"to")}</td><td>${escapeHtml(r.operator)}</td>
+            <td>${escapeHtml(r.reason)}</td><td><button type="button" class="link" data-allocation-detail="${index}">详情</button></td></tr>`).join("");
+          list.innerHTML=body?`<p class="panel-sub">共 ${matches.length} 条 · 区域及负责人均匹配变更前后双方</p>`+
+            table(["生效时间","分配类型","分配对象","原负责人 / 区域","新负责人 / 区域","操作人","变更原因","操作"],body):
+            `<p class="empty">${invalid?"截止日不能早于起始日":"暂无符合条件的分配记录"}</p>`;
+          list.querySelectorAll("[data-allocation-detail]").forEach(button=>button.onclick=()=>{
+            const r=matches[button.dataset.allocationDetail];
+            if(currentUser!==actor||!visibleAllocations().some(x=>JSON.stringify(x)===JSON.stringify(r)))return closeOverlay();
+            form.hidden=list.hidden=true;
+            detail.hidden=false;
+            detail.innerHTML=`<button type="button" id="allocationBack" class="link">‹ 返回分配记录</button>
+              <h3>${escapeHtml(r.kind)} · ${r.rows.length} 项</h3>
+              <p>生效时间　${escapeHtml(r.time)}　　操作人　${escapeHtml(r.operator)}</p>
+              <p>变更原因　${escapeHtml(r.reason)}</p>`+
+              table(["分配对象","原负责人 / 区域","新负责人 / 区域","交接明细"],r.rows.map(row=>
+                `<tr><td>${escapeHtml(row.name)}${row.action?`<div class="list-sub">${row.action}</div>`:""}</td><td>${side(row.from)}</td><td>${side(row.to)}</td><td>${
+                  row.items?.map(group=>`<div><strong>${group.label}（${group.names.length}）</strong> ${group.names.map(x=>escapeHtml(String(x))).join("、")}</div>`).join("")||"—"}</td></tr>`).join(""));
+            $("#allocationBack").onclick=()=>{detail.hidden=true;form.hidden=list.hidden=false;button.focus();};
+            $("#allocationBack").focus();
+          });
+        }
+        form.onsubmit=e=>{e.preventDefault();display(Object.fromEntries(new FormData(form)));};
+        form.onreset=()=>display();
+        display();
       }

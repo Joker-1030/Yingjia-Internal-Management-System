@@ -139,6 +139,19 @@
       function selectNotification(id, fallback) {
         const message = markNoticeRead(id);
         if (!message) return;
+        if (message.supportOpportunityId) {
+          const item = salesVisibleOpportunities().find(o=>o.id===message.supportOpportunityId);
+          if (!hasPermission("opportunities") || !item?.supports.some(s=>s.id===message.supportRequestId))
+            return toast("对象不可用或无权访问");
+          closeNoticePanel();
+          closeAllOverlays();
+          selectedOpportunityId=item.id;
+          opportunityDetailContext="sales";
+          selectedOpportunitySupportId=null;
+          opportunityDetailTab="support";
+          salesNavigate("opportunity-detail");
+          return;
+        }
         if (message.contactId) {
           const person = contactCreationNoticeTarget(message);
           if (!person) return toast("对象不可用或无权访问");

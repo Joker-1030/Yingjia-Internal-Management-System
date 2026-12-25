@@ -82,7 +82,7 @@
       function projectFinanceTeacherReference(row, channelId = "") {
         const teacher = row?.teacher;
         const channel = teacher?.type === "内部" ? null : teacher?.channels?.find(item => item.id === channelId);
-        const fee = teacher?.type === "内部" ? teacher.roleFees?.[row.role]?.settlement?.fee : channel?.roleFees?.[row.role]?.reference?.fee;
+        const fee = teacher?.type === "内部" ? teacherPriceValue(teacher,row.role) : channel?.roleFees?.[row.role]?.reference?.fee;
         const daily = fee != null && fee !== "" && Number.isFinite(Number(fee)) && Number(fee) >= 0 ? Number(fee) : null;
         return { daily, calculated: daily == null || !(row.days > 0) ? null : round2(daily * row.days),
           channelName: teacher?.type === "内部" ? "内部结算" : channel ? (channel.kind === "personal" ? "个人渠道" : channel.agencyName) : "未选择渠道" };
@@ -159,9 +159,13 @@
           return Boolean(confirmed) && (group === "settled" ? remaining===0 : remaining>0);
         }).map(row=>{
           const name=escapeHtml(row.teacher ? teacherName(row.teacher) : row.teacherId);
+          if(group === "unconfirmed" && row.teacher?.type==="内部" && (!canWriteTeacherPrices() || teacherPriceValue(row.teacher,row.role)==null)) {
+            const action=canWriteTeacherPrices()?`<button class="link" data-fill-price="${escapeHtml(row.teacherId)}">补齐结算价</button>`:"—";
+            return `<tr><td>${name}</td><td>${row.role}</td><td>${row.days}</td><td>${action}</td></tr>`;
+          }
           if(group === "unconfirmed") return `<tr><td>${name}</td><td>${row.role}</td><td>${row.days}</td><td>${projectFinanceCanWrite(project) ? `<button class="btn" data-finance-confirm="${escapeHtml(row.teacherId)}" data-finance-role="${row.role}">确认课酬</button>` : "—"}</td></tr>`;
           const confirmed=projectFinanceTeacherConfirmation(project,row);
-          const view=`<button class="link" type="button" data-finance-view-confirmation="${escapeHtml(row.teacherId)}" data-finance-role="${row.role}">查看确认记录</button>`;
+          const view=row.teacher?.type==="内部" && !canReadTeacherPrices() ? "" : `<button class="link" type="button" data-finance-view-confirmation="${escapeHtml(row.teacherId)}" data-finance-role="${row.role}">查看确认记录</button>`;
           return `<tr><td>${name}</td><td>${row.role}</td><td>${escapeHtml(confirmed.channelName)}</td><td>${projectFinanceMoney(confirmed.amount)}</td><td>${projectFinanceMoney(projectFinancePaid(project,"teacher",row))}</td><td>${projectFinanceMoney(projectFinanceRemaining(project,"teacher",row))}</td><td><div class="page-actions">${view}${group === "pending" ? projectFinancePaymentButton(project,"teacher",row) : ""}</div></td></tr>`;
         }).join("");
         const headers=group === "unconfirmed" ? ["老师","授课角色","计费天数","操作"] : ["老师","授课角色","合作渠道","确认课酬（元）","已支付（元）","剩余待付（元）","操作"];

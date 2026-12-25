@@ -77,6 +77,7 @@
       }
       function projectFinanceConfirmationContext(project, row, channelId) {
         if (!projectFinanceCanWrite(project) || !row || projectFinanceTeacherConfirmation(project, row)) return null;
+        if (row.teacher?.type==="内部" && (!canWriteTeacherPrices() || teacherPriceValue(row.teacher,row.role)==null)) return null;
         if (row.teacher?.type !== "内部" && !row.teacher?.channels?.some(item => item.id === channelId)) return null;
         return { projectId: project.id, teacherId: row.teacherId, role: row.role, channelId,
           actor: currentUser, signature: projectFinanceSignature(project), reference: JSON.stringify([row.days, row.teacher?.roleFees, row.teacher?.channels]), used: false };
@@ -88,6 +89,7 @@
             projectFinanceTeacherConfirmation(project, row) || context.signature !== projectFinanceSignature(project) ||
             context.reference !== JSON.stringify([row.days, row.teacher?.roleFees, row.teacher?.channels])) return "项目、老师或参考课酬已变化，请重新确认";
         if (row.teacher?.type !== "内部" && !row.teacher?.channels?.some(item => item.id === context.channelId)) return "请选择有效合作渠道";
+        if (row.teacher?.type==="内部" && (!canWriteTeacherPrices() || teacherPriceValue(row.teacher,row.role)==null)) return "请先由财务补齐对应授课类型的内部结算价";
         const amount = parseYuanMoney(rawAmount);
         if (!Number.isFinite(amount) || amount < 0) return "请填写不小于0的最终课酬金额，最多6位整数及2位小数";
         const reference = projectFinanceTeacherReference(row, context.channelId);
@@ -101,6 +103,8 @@
         const project = projectById(projectId), row = project && projectFinanceTeachers(project)[Number(rowIndex)];
         if (!row || !projectFinanceCanWrite(project) || projectFinanceTeacherConfirmation(project, row)) return;
         const teacher = row.teacher, external = teacher?.type !== "内部";
+        if (!external && !canWriteTeacherPrices()) return;
+        if (!external && teacherPriceValue(teacher,row.role)==null) return openTeacherPriceEditor(teacher.id);
         let context = null;
         openModal(`<div class="modal-head"><div class="modal-title">确认老师课酬</div><button class="icon-btn close" data-close>×</button></div><form id="projectFinanceTeacherForm"><div class="modal-body"><p>${escapeHtml(teacher ? teacherName(teacher) : row.teacherId)} · ${row.role}</p>${external ? `<div class="form-group"><label class="form-label" for="financeTeacherChannel"><span class="required-marker">*</span>合作渠道</label><select class="input" id="financeTeacherChannel"><option value="">请选择渠道</option>${(teacher?.channels || []).map(channel => `<option value="${escapeHtml(channel.id)}">${escapeHtml(channel.kind === "personal" ? "个人渠道" : channel.agencyName)}</option>`).join("")}</select></div>` : ""}<div class="detail-grid"><div class="detail-item"><label>参考课酬（元/天）</label><div id="financeTeacherDaily">—</div></div><div class="detail-item"><label>计费天数</label><div>${row.days}</div></div><div class="detail-item"><label>系统计算课酬（元）</label><div id="financeTeacherCalculated">—</div></div></div><div class="form-group"><label class="form-label" for="financeTeacherAmount"><span class="required-marker">*</span>最终确认课酬（元）</label><input class="input" id="financeTeacherAmount" type="number" min="0" step="0.01" required></div><div class="field-error" id="financeTeacherError"></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">确认课酬</button></div></form>`);
         const form = $("#projectFinanceTeacherForm");
@@ -133,6 +137,7 @@
         const confirmed = projectFinanceTeacherConfirmation(project, { teacherId, role });
         if (!confirmed) return;
         const teacher = teacherById(teacherId);
+        if ((teacher?.type==="内部" || confirmed.channelName==="内部结算") && !canReadTeacherPrices()) return;
         const fields = [["老师", teacher ? teacherName(teacher) : teacherId], ["授课角色", confirmed.role], ["合作渠道", confirmed.channelName],
           ["参考课酬（元/天）", projectFinanceMoney(confirmed.daily)], ["计费天数", confirmed.days],
           ["系统计算课酬（元）", projectFinanceMoney(confirmed.calculated)], ["最终确认课酬（元）", projectFinanceMoney(confirmed.amount)],

@@ -167,6 +167,10 @@
           permissions: ["sales-supports"],
         },
         {
+          name: "商机支撑主管", jobs: [], scopeType: "company-supports",
+          scopeSource: "公司组织", objects: ["方案支撑请求"], permissions: ["sales-supports"],
+        },
+        {
           name: "生态合作员", jobs: [], scopeType: "owned-ecosystem-projects",
           scopeSource: "项目及商机当前负责人", objects: ["项目", "商机"],
           permissions: ["dashboard", "projects", "opportunities"],
@@ -221,6 +225,7 @@
           regions: "员工所属区域",
           cities: "负责地市",
           organization: "公司组织",
+          "company-supports": "公司全部方案支撑",
           "assigned-supports": "本人被指派方案支撑",
           "owned-ecosystem-projects": "本人平台师资合作项目及商机",
           "own-teacher": "本人老师档案与排期",
@@ -290,6 +295,7 @@
         ["opportunities.create", "opportunities", "创建商机"],
         ["opportunities.progress", "opportunities", "推进本人负责商机并新增跟进"],
         ["opportunities.delete", "opportunities", "删除商机（仅 admin）"],
+        ["opportunities.assign", "sales-supports", "分配、退回与改派方案支撑"],
         ["opportunities.support", "sales-supports", "处理本人方案支撑请求"],
         ["sales-targets.manage", "sales-targets", "维护有权层级成交金额目标"],
       ];
@@ -340,6 +346,7 @@
         ],
         生态合作员: ["dashboard.view", "projects.view", "projects.create", "projects.edit", "opportunities.view", "opportunities.create", "opportunities.progress"],
         商机支撑: ["opportunities.support"],
+        商机支撑主管: ["opportunities.assign"],
         系统管理员: operationPermissionCatalog.filter((item) => item[0] !== "regions.handover").map((item) => item[0]),
       };
       const fieldPermissionCatalog = [
@@ -366,6 +373,7 @@
         "HR/人事": ["employee_sensitive_view", "employee_sensitive_edit"],
         生态合作员: [],
         商机支撑: [],
+        商机支撑主管: [],
         系统管理员: fieldPermissionCatalog.map((item) => item[0]),
       };
       const attachmentPermissionCatalog = [
@@ -388,6 +396,7 @@
         PM: ["attachment_view", "attachment_download", "attachment_upload", "attachment_delete"],
         "HR/人事": ["attachment_view", "attachment_upload"],
         生态合作员: ["attachment_view", "attachment_download", "attachment_upload", "attachment_delete"],
+        商机支撑主管: ["attachment_view", "attachment_download"],
         商机支撑: ["attachment_view", "attachment_download", "attachment_upload"],
         系统管理员: attachmentPermissionCatalog.map((item) => item[0]),
       };
@@ -402,6 +411,7 @@
         "HR/人事": "HR",
         生态合作员: "ECOSYSTEM_COORDINATOR",
         商机支撑: "OPPORTUNITY_SUPPORT",
+        商机支撑主管: "OPPORTUNITY_SUPPORT_LEAD",
         系统管理员: "ADMIN",
       };
       for (const name of ["PM", "区域总监"]) {
@@ -429,6 +439,7 @@
             { id: `PERM-${code}-000002`, type: "调整", operator: "系统管理员", time: "2026-10-19 09:00", reason: "增加本人平台师资合作商机权限", permissions: [...template.permissions], operations: [...roleOperationPermissions[template.name]], fields: [], attachments: [...roleAttachmentPermissions[template.name]] },
             { id: `PERM-${code}-000001`, type: "初始化", operator: "系统管理员", time: "2026-10-10 09:00", reason: "建立生态合作员项目权限", permissions: ["dashboard", "projects"], operations: ["dashboard.view", "projects.view", "projects.create", "projects.edit"], fields: [], attachments: [...roleAttachmentPermissions[template.name]] },
           ]];
+          if (template.name === "商机支撑主管") return [template.name,[{id:"PERM-OPPORTUNITY_SUPPORT_LEAD-000001",type:"初始化",operator:"系统管理员",time:"2026-12-23 09:00",reason:"建立方案支撑分配权限",permissions:[...template.permissions],operations:["opportunities.assign"],fields:[],attachments:[...roleAttachmentPermissions[template.name]]}]];
           if (template.name === "商机支撑") return [template.name, [{
             id: `PERM-${code}-000001`, type: "初始化", operator: "系统管理员",
             time: "2026-09-11 09:00", reason: "建立商机支撑角色权限",

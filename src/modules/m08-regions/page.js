@@ -143,7 +143,7 @@
         const heading = pageHead(
           "地市管理",
           "查看负责地市，办理地市交接。",
-          '<button class="btn" data-cross-history>跨区域分配记录</button>',
+          '<button class="btn" data-allocation-history>分配记录</button>',
         );
         if (!regions.length)
           return (
@@ -250,7 +250,7 @@
           return `<tr><td>${escapeHtml(rule.dimension)}</td><td>${escapeHtml(label)}</td><td>${escapeHtml(rule.pm)}</td><td>${escapeHtml(rule.effective || "—")}</td><td><span class="tag ${rule.status === "启用" ? "green" : "yellow"}">${rule.status}</span></td><td>${canEdit ? `<button class="link" data-city-rule-edit="${rule.id}">编辑</button> · <button class="link" data-city-rule-toggle="${rule.id}">${rule.status === "启用" ? "停用" : "启用"}</button>` : "—"}</td></tr>`;
         }).join("");
         const actual = allCustomers.filter(c=>regionCustomerMatchesListFilters(c,region,cf)).map(customer => `<tr><td>${escapeHtml(customer.name)}</td><td>${escapeHtml(customer.level)}</td><td>${escapeHtml(customerBusinessProvince(customer))} · ${escapeHtml(customerBusinessCity(customer) || "—")}</td><td>${escapeHtml(responsibilityOwnerForCustomer(customer, region) || "未分配")}</td></tr>`).join("");
-        return `<div class="region-data-pane" id="region-pane-rules" role="tabpanel" aria-labelledby="region-tab-rules" ${regionWorkspaceTab !== "rules" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户 / 集团 PM 分配</div><div class="spacer"></div></div>${ruleFilters}<div class="table-wrap"><table><thead><tr><th>对象</th><th>客户 / 集团</th><th>PM</th><th>生效日期</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows || `<tr><td colspan="6"><div class="empty">${rules.length?'未找到符合条件的分配':'暂无客户或集团分配'}</div></td></tr>`}</tbody></table></div></div><div class="region-data-pane" id="region-pane-customers" role="tabpanel" aria-labelledby="region-tab-customers" ${regionWorkspaceTab !== "customers" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户归属与划转</div><div class="spacer"></div><button class="btn" data-cross-history>跨区域分配记录</button></div>${customerFilters}<div class="table-wrap"><table><thead><tr><th>客户公司</th><th>责任层级</th><th>所在地</th><th>负责人</th></tr></thead><tbody>${actual || `<tr><td colspan="4"><div class="empty">${allCustomers.length?'未找到符合条件的责任客户':'暂无责任客户'}</div></td></tr>`}</tbody></table></div>${renderCrossAssignments(region)}<section class="region-group-routes" aria-label="按集团和省份持续分流">${renderGroupProvinceRoutes(region)}</section></div>`;
+        return `<div class="region-data-pane" id="region-pane-rules" role="tabpanel" aria-labelledby="region-tab-rules" ${regionWorkspaceTab !== "rules" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户 / 集团 PM 分配</div><div class="spacer"></div></div>${ruleFilters}<div class="table-wrap"><table><thead><tr><th>对象</th><th>客户 / 集团</th><th>PM</th><th>生效日期</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows || `<tr><td colspan="6"><div class="empty">${rules.length?'未找到符合条件的分配':'暂无客户或集团分配'}</div></td></tr>`}</tbody></table></div></div><div class="region-data-pane" id="region-pane-customers" role="tabpanel" aria-labelledby="region-tab-customers" ${regionWorkspaceTab !== "customers" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户归属与划转</div><div class="spacer"></div></div>${customerFilters}<div class="table-wrap"><table><thead><tr><th>客户公司</th><th>责任层级</th><th>所在地</th><th>负责人</th></tr></thead><tbody>${actual || `<tr><td colspan="4"><div class="empty">${allCustomers.length?'未找到符合条件的责任客户':'暂无责任客户'}</div></td></tr>`}</tbody></table></div>${renderCrossAssignments(region)}<section class="region-group-routes" aria-label="按集团和省份持续分流">${renderGroupProvinceRoutes(region)}</section></div>`;
       }
 
       function renderRegionAssignmentHelp() {
@@ -305,7 +305,7 @@
           selectedRegionId = rows[0]?.id;
         const region =
           rows.find((item) => item.id === selectedRegionId) || rows[0];
-        if (!region) return pageHead("区域中心与地市配置", "暂无可查看区域中心。") + renderRegionAssignmentHelp();
+        if (!region) return pageHead("区域中心与地市配置", "暂无可查看区域中心。",'<button class="btn" data-allocation-history>分配记录</button>') + renderRegionAssignmentHelp();
         const canEditRegion = hasOperationPermission("regions.edit");
         const canEditCityRules = canEditCityResponsibilityRules(region);
         const canAssignCities = hasOperationPermission("regions.batch_assign");
@@ -356,6 +356,7 @@
           pageHead(
             "区域中心与地市配置",
             "查看区域中心与地市责任分工。",
+            '<button class="btn" data-allocation-history>分配记录</button>',
           ) +
           renderRegionAssignmentHelp() +
           `<section class="panel region-workspace"><div class="toolbar region-center-filters" style="border-bottom:1px solid var(--line)"><input class="input" id="regionSearch" maxlength="100" placeholder="区域名称 / 编码 / 区域总监"><select class="input" id="regionProvinceFilter"><option value="">全部省份</option>${[...new Set(rows.flatMap(regionProvinceList))].map((province) => `<option>${province}</option>`).join("")}</select>${filterActions('<button class="btn btn-primary" type="button" id="applyRegionFilters">筛选</button><button class="btn" type="button" id="resetRegionFilters">重置</button>')}<span class="spacer"></span></div><div class="master-detail"><aside class="master-pane"><div class="master-pane-head"><div class="panel-title">区域中心</div><div class="panel-sub">${rows.length} 个可见区域</div></div><div class="master-list" id="regionMasterList">${rows.map((item) => {

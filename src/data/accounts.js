@@ -1,4 +1,5 @@
       const accounts = [
+        { username:"support-lead", phone:"13900000037", password:"123456", name:"林主管", role:"supportLead", roleName:"商机支撑主管", region:"公司方案支撑" },
         { username: "finance", phone: "13900000119", password: "123456", name: "周琳", role: "finance", roleName: "财务", region: "公司全部项目" },
         { username: "teacher", phone: "13900000121", password: "123456", name: "张伟", role: "teacher", roleName: "老师", region: "本人排期" },
         { username: "teaching-manager", phone: "13900000123", password: "123456", name: "韩雪", role: "teachingManager", roleName: "教学管理人员", region: "教学管理范围" },

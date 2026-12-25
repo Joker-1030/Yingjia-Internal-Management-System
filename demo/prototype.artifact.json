@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T01:00:06.496Z",
+  "generatedAt": "2026-12-25T06:36:55.953Z",
   "generator": "scripts/build-prototype.mjs",
   "buildCommand": "node scripts/build-prototype.mjs",
   "sourceRoot": "src",
   "entry": "src/prototype.html",
-  "sourceDigest": "288dff81a3a069749ddd1e630755c2b9c19788a9f71f0e5a3fcf6663626679dd",
+  "sourceDigest": "9c8cee360df76f7fb1a9c02a8de5b607b151341abf028e930521ec79379b9b17",
   "sourceFiles": [
     {
       "path": "src/app.js",
-      "sha256": "47d16c2ecfc6757f584fce4686d18af5a15fe7788ed30044628fc7c9564a70c9",
-      "bytes": 3665
+      "sha256": "52acd65e31670bc8e367e6140b5b70eda5bb456df3a5caa1c44e6c257d71e952",
+      "bytes": 3710
     },
     {
       "path": "src/data/accounts.js",
-      "sha256": "d086da7fe0b92516371e728e4f980d51e10f921632719ae38d63fe7133e30b72",
-      "bytes": 3095
+      "sha256": "a808d182f1df4753f0870f5285df2e1ad84bd0e59bf2e7623770061e38a796c4",
+      "bytes": 3270
     },
     {
       "path": "src/data/approvals.js",
@@ -74,8 +74,8 @@
     },
     {
       "path": "src/data/opportunities.js",
-      "sha256": "95a35aaa45ce9c083903a2abc6d3cfce8be8cd9d00b8672399789f9c4285c6df",
-      "bytes": 54362
+      "sha256": "a4c3d8d53ae7eaef56403aff8e1a209a3345d16203f0ec2a2a8b2ef479113f3e",
+      "bytes": 55022
     },
     {
       "path": "src/data/organization-history.js",
@@ -84,13 +84,13 @@
     },
     {
       "path": "src/data/organization.js",
-      "sha256": "1233581b436603a61a8ce2ec4f5ce2eda9027e797d3dfbb118d94154c37cf7a2",
-      "bytes": 28541
+      "sha256": "d1964c86f11fb1f60e9b03b750b4f90912b739f3a3ed18208c79c9a9dc460bd8",
+      "bytes": 29124
     },
     {
       "path": "src/data/permissions.js",
-      "sha256": "2a6d42d809a3cd8a9b7581615ccf7a832aee6dbd720f90783b8ab47154c46819",
-      "bytes": 31434
+      "sha256": "9902e2de61a7643f82fe5c96cbf867656a3c0c8df05ef4dbe391fd7fcb1a9050",
+      "bytes": 32377
     },
     {
       "path": "src/data/platform-companies.js",
@@ -139,7 +139,7 @@
     },
     {
       "path": "src/data/tasks.js",
-      "sha256": "3d3397018c4205a519471c714bb73135488aa81499215edc18c4d1ed1fec89d2",
+      "sha256": "eec038421376edb48c62a9bcfc000b5c756ca060a66d8d70bbb5d561477246b9",
       "bytes": 45789
     },
     {
@@ -149,8 +149,8 @@
     },
     {
       "path": "src/data/teachers.js",
-      "sha256": "81faf16be3ed06d5bff794dc3fe337d1567c6a049d2ac874516585463b7518d7",
-      "bytes": 15711
+      "sha256": "82770e880379dfac25721d3539ee2b090efb17cbd5682541a4ec9ce118426ad2",
+      "bytes": 15713
     },
     {
       "path": "src/modules/_app-shell/account.js",
@@ -164,13 +164,13 @@
     },
     {
       "path": "src/modules/_app-shell/events.js",
-      "sha256": "f773efcb8a9d761ae73db659c05967db6a26ea436e485dba0f34c3b46e0d7ccd",
-      "bytes": 79942
+      "sha256": "c7e47bff49bf62686384471086df0dd85c0bbd0c0c9096f215ab66ca258d690c",
+      "bytes": 79981
     },
     {
       "path": "src/modules/_app-shell/notifications.js",
-      "sha256": "ca1418ca7c9d25680e081ee60afba9872385229da1a3b21f350abe9afc47a0b8",
-      "bytes": 14045
+      "sha256": "0e0baf7700aafb4cc74fa3ffe577cbc01089c4ab31934a957613f748a36e9dcb",
+      "bytes": 14660
     },
     {
       "path": "src/modules/_app-shell/overlays.js",
@@ -179,13 +179,18 @@
     },
     {
       "path": "src/modules/_app-shell/runtime.js",
-      "sha256": "147c1bb54703b243e082fe9c3a8cfe7c9ed59087f77c92452a8686ac0d3f390f",
-      "bytes": 115657
+      "sha256": "81f22ee2b76e31691e7fab3f10340567d587b31a1d10efebb548bfa4201576d8",
+      "bytes": 116037
     },
     {
       "path": "src/modules/_app-shell/state.js",
-      "sha256": "459a34b685c9350364558cb848208efa5516c5701292a4538e7f63b673e04fda",
-      "bytes": 5198
+      "sha256": "03442a48488072a44fb443a3e43d4de642952937326d28b455a06e1c596ef5b7",
+      "bytes": 5259
+    },
+    {
+      "path": "src/modules/_app-shell/wecom.js",
+      "sha256": "ab3666e688457089f5d90ec910ebcdaa5a0d560b2dc89c5103ac19b5cac01038",
+      "bytes": 18447
     },
     {
       "path": "src/modules/m01-dashboard/echarts-LICENSE.txt",
@@ -214,8 +219,8 @@
     },
     {
       "path": "src/modules/m01-dashboard/page.js",
-      "sha256": "49c944c09bac94d00ee5bd6e0ff3528ef157db8d7171c331c5b0a2ce5fb825f7",
-      "bytes": 76811
+      "sha256": "c5d138848e76ddf5b2276588c49ade40682f84b65b9e3f153ef8ad8882e6de5a",
+      "bytes": 77009
     },
     {
       "path": "src/modules/m02-customer-operations/customer-tree.js",
@@ -314,8 +319,8 @@
     },
     {
       "path": "src/modules/m06-organization/interactions.js",
-      "sha256": "2a6f6b611f9b7b875e291fd68f3d3c6938fa91744319f1dae51d2753b1bdefe9",
-      "bytes": 87515
+      "sha256": "2b86f5ff7ccee7acd9a3dfffe4e9a4a8249741f6b4b2279c48cf925a02cce1a6",
+      "bytes": 88089
     },
     {
       "path": "src/modules/m06-organization/module.json",
@@ -324,8 +329,8 @@
     },
     {
       "path": "src/modules/m06-organization/page.js",
-      "sha256": "c626aa2d7a2d414bc3ef1337fce4611cf500229a72dbba0e61202648783dd517",
-      "bytes": 25658
+      "sha256": "0dc80abe5aed51d52ac0d03f27d937bd5beb44b2c52e20b8abf72566943d7aa7",
+      "bytes": 25680
     },
     {
       "path": "src/modules/m07-permissions/module.json",
@@ -344,8 +349,8 @@
     },
     {
       "path": "src/modules/m08-regions/interactions.js",
-      "sha256": "7edf99905ee6d633be44cc12aa79da86359e7da7b9ba8f3d5a6cb59aeebfaab9",
-      "bytes": 99832
+      "sha256": "a353ad14328efa6b5e223e43968997d3595252e2c8b301d96e91838c4658419c",
+      "bytes": 110973
     },
     {
       "path": "src/modules/m08-regions/module.json",
@@ -354,8 +359,8 @@
     },
     {
       "path": "src/modules/m08-regions/page.js",
-      "sha256": "5acb73f73f9636f12a950961038a5c642a0bd17a885cf7486bdbf50cd89071af",
-      "bytes": 37341
+      "sha256": "7b4996a04f886220430aef3e8134d30b43c0171396202a9ae4e476ce7aafc23c",
+      "bytes": 37417
     },
     {
       "path": "src/modules/m09-customer-settings/interactions.js",
@@ -389,8 +394,8 @@
     },
     {
       "path": "src/modules/m11-project-management/finance-actions.js",
-      "sha256": "d45936111221e3535bade83a81f10fa92cb8f28c6bf88d5f6777c9a637f676df",
-      "bytes": 17578
+      "sha256": "f70114de63286bef5c0f5354f1551647c3ba5ed7b633e6ce768011e311780c0c",
+      "bytes": 18188
     },
     {
       "path": "src/modules/m11-project-management/finance-statistics.js",
@@ -399,8 +404,8 @@
     },
     {
       "path": "src/modules/m11-project-management/finance.js",
-      "sha256": "958bd2e18ced0a1f2b9d99bedb0e23cc4b15b40f3e1ae87e89e75523742d3cb9",
-      "bytes": 18397
+      "sha256": "0ab3f831c61b2ca79279c697a5d9ca5b0da4e1763d31f38c8b986eb422b641f5",
+      "bytes": 18870
     },
     {
       "path": "src/modules/m11-project-management/interactions.js",
@@ -419,8 +424,8 @@
     },
     {
       "path": "src/modules/m12-sales-opportunity/interactions.js",
-      "sha256": "00bec039b34e4f55e2d0dd711d925c8859fe008522879771d677a7ba9e358f66",
-      "bytes": 154825
+      "sha256": "c6c1ba8c4ada46d10a0e718fb9b62b0d32b47e1591cc576debcbc36a8c6757c7",
+      "bytes": 158499
     },
     {
       "path": "src/modules/m12-sales-opportunity/module.json",
@@ -429,13 +434,13 @@
     },
     {
       "path": "src/modules/m12-sales-opportunity/page.js",
-      "sha256": "dd29796d0489ad2e7b3ee99756ee23ecd707c9a53bd935aa5dcb409f38193492",
-      "bytes": 115637
+      "sha256": "e0fb2ca8dc20879e985bf726185673525425c78a8c6f44d49c33cea6ea8302bc",
+      "bytes": 115295
     },
     {
       "path": "src/modules/m12-sales-opportunity/results.js",
-      "sha256": "5ad7d31f3aeff981b2eec1886ce6659f7c2ddfd66dff67220b7ef8842b45865e",
-      "bytes": 17772
+      "sha256": "09edf81d68556898a7a11dbf71366876ebae3318ed90737fe488e926b12c6107",
+      "bytes": 17998
     },
     {
       "path": "src/modules/m13-teacher-management/catalog-materials.js",
@@ -444,8 +449,8 @@
     },
     {
       "path": "src/modules/m13-teacher-management/interactions.js",
-      "sha256": "fa5b15affdce4ea889ee7515c43f032f77a22a4b344cb5a9febeb312f94afa66",
-      "bytes": 68713
+      "sha256": "9055ef063f56ce16420bb926b6cdaeb187544e70cc2a1fb8ad39ff0200c58620",
+      "bytes": 79904
     },
     {
       "path": "src/modules/m13-teacher-management/module.json",
@@ -454,8 +459,8 @@
     },
     {
       "path": "src/modules/m13-teacher-management/page.js",
-      "sha256": "47887f24b0a9e2296a1c24ed284d032845cfe1e817eb6994ed9a63fd51cc46fb",
-      "bytes": 37822
+      "sha256": "9e93363b29b533919c66e605c8542c5760886af93afbf3558b7cac54dea12ca1",
+      "bytes": 45123
     },
     {
       "path": "src/modules/m13-teacher-management/work.js",
@@ -464,13 +469,13 @@
     },
     {
       "path": "src/prototype.html",
-      "sha256": "c80e4e13f2cfc9e15d8b47e8979a30dae5e3989380b5c47a7e8003bdae609dba",
-      "bytes": 8758
+      "sha256": "aff9371351066c59f5c9dac59fcd0b709f79a80e72419cad28946c088e46326f",
+      "bytes": 9070
     },
     {
       "path": "src/styles/prototype.css",
-      "sha256": "ea4409664bda4c4b8d357792df19afe6f910dd9de7db0ffd12fed4d151ae3582",
-      "bytes": 240484
+      "sha256": "42d18beed22ea75a16a0df8f81e5771450770a899c6f72933b1d7151202291f6",
+      "bytes": 251981
     }
   ],
   "artifactInputs": [
@@ -510,6 +515,7 @@
     "src/modules/_app-shell/overlays.js",
     "src/modules/_app-shell/runtime.js",
     "src/modules/_app-shell/state.js",
+    "src/modules/_app-shell/wecom.js",
     "src/modules/m01-dashboard/echarts.common-6.0.0.min.js",
     "src/modules/m01-dashboard/employee-usage.js",
     "src/modules/m01-dashboard/page.js",
@@ -555,8 +561,8 @@
   ],
   "artifact": {
     "path": "demo/prototype.html",
-    "sha256": "16418b17de29f11237bb418669a5ea3ba46e396b3547bbd98975faf0d0350fd4",
-    "bytes": 3675750
+    "sha256": "594507400c2bddf84463f2d3b4f0c63f13f231beb7b7db985781a866147b6e66",
+    "bytes": 3744608
   },
   "legacyBridge": false,
   "architecture": "lightweight-modular",

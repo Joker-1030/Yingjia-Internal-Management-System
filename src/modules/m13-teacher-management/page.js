@@ -80,6 +80,14 @@
           ...teacher.unavailable.filter((item) => teacherDatesOverlap(from, to, item.start, item.end)).map((item) => ({ name: teacherName(teacher), projectId: "人工不可用", startTime: item.start, endTime: item.end })),
         ];
       }
+      function teacherInactiveReason(teacher) {
+        if (teacher.status !== "启用") return "老师已停用，请重新选择";
+        if (teacher.type === "内部") {
+          const employee = employees.find((item) => item.code === teacher.employeeCode);
+          if (!employee || employee.status !== "在职" || !employeeHasRole(employee, "老师")) return "关联员工已停用或不再具有老师角色，请重新选择";
+        }
+        return "";
+      }
       function teacherEligibility(teacherId, directionId, start, end, role = "lecturers", excludeProjectId = "", resourceType = "") {
         const teacher = teacherById(teacherId);
         if (!teacher) return "请选择已建档老师";
@@ -87,11 +95,8 @@
         if (!TEACHER_ROLE_TYPES[role] || (!originalAssignment && !teacher.teachingTypes.includes(TEACHER_ROLE_TYPES[role]))) return "老师不具备对应授课类型，请重新选择";
         if (!teacherValidResidence(teacher.residenceProvince, teacher.residenceCity)) return "老师常驻省市未完善，请先补录";
         if (!teacherHasAgreement(teacher) && !originalAssignment) return "请先补齐老师合作协议";
-        if (teacher.status !== "启用") return "老师已停用，请重新选择";
-        if (teacher.type === "内部") {
-          const employee = employees.find((item) => item.code === teacher.employeeCode);
-          if (!employee || employee.status !== "在职" || !employeeHasRole(employee, "老师")) return "关联员工已停用或不再具有老师角色，请重新选择";
-        }
+        const inactive = teacherInactiveReason(teacher);
+        if (inactive) return inactive;
         if (!start || !end || teacherDate(start) > teacherDate(end)) return "请先填写有效的项目日期";
         if (teacherConflicts(teacherId, start, end, excludeProjectId).length) return "该日期已有安排，请重新选择";
         return "";
@@ -102,14 +107,14 @@
       }
       function teacherValidResidence(province, city) { return Boolean(province && city && Object.hasOwn(administrativeDivisions, province) && Object.hasOwn(administrativeDivisions[province], city)); }
       function teacherResidence(teacher) { return [teacher.residenceProvince, teacher.residenceCity].filter(Boolean).join(" · "); }
-      function teacherFeeKinds(internal) { return internal ? [["standard", "对外标准报价"], ["settlement", "内部结算课酬"]] : [["reference", "参考报价"]]; }
+      function teacherFeeKinds(internal) { return internal ? [["standard", "对外标准报价"]] : [["reference", "参考报价"]]; }
       function teacherRoleFeesHtml(fees, internal, teachingTypes, standardOnly = false) {
-        const kind = internal ? "standard" : "reference", settlement = internal && !standardOnly;
-        const explanation = internal ? "对外标准报价用于师资对外合作和项目报价参考。" + (settlement ? "内部结算课酬仅作公司内部结算参考，不参与对外报价。" : "") : "参考报价用于当前合作渠道的选师及项目报价参考。";
+        const kind = internal ? "standard" : "reference";
+        const explanation = internal ? "对外标准报价用于师资对外合作和项目报价参考。" : "参考报价用于当前合作渠道的选师及项目报价参考。";
         const price = value => value == null ? "—" : Number(value).toFixed(2);
-        return `<div class="teacher-quote-detail"><div class="list-sub">${explanation}</div><div class="table-wrap"><table class="teacher-fee-table"><thead><tr><th>授课类型</th><th>不含税价（元/天）</th><th>税率（%）</th><th>含税价（元/天）</th>${settlement ? '<th>内部结算课酬<br>（元/天）</th>' : ""}</tr></thead><tbody>${TEACHER_TEACHING_TYPES.filter(type => teachingTypes.includes(type)).map(type => {
+        return `<div class="teacher-quote-detail"><div class="list-sub">${explanation}</div><div class="table-wrap"><table class="teacher-fee-table"><thead><tr><th>授课类型</th><th>不含税价（元/天）</th><th>税率（%）</th><th>含税价（元/天）</th></tr></thead><tbody>${TEACHER_TEACHING_TYPES.filter(type => teachingTypes.includes(type)).map(type => {
           const quote = fees?.[type]?.[kind];
-          return `<tr><th>${type}</th><td>${price(quote?.untaxedFee)}</td><td>${price(quote?.taxRate)}</td><td>${price(quote?.fee)}</td>${settlement ? `<td>${price(fees?.[type]?.settlement?.fee)}</td>` : ""}</tr>`;
+          return `<tr><th>${type}</th><td>${price(quote?.untaxedFee)}</td><td>${price(quote?.taxRate)}</td><td>${price(quote?.fee)}</td></tr>`;
         }).join("")}</tbody></table></div></div>`;
       }
       function teacherPublicProfile(teacher) {
@@ -169,7 +174,8 @@
         const ids = new Set(available.map((teacher) => teacher.id));
         if (teacherScheduleState.selected !== null) teacherScheduleState.selected = teacherScheduleState.selected.filter((id) => ids.has(id));
         if (!managing) teacherScheduleState.view = "calendar";
-        return { managing, available, selected: available.filter((teacher) => teacherScheduleState.selected === null || teacherScheduleState.selected.includes(teacher.id)) };
+        const selected = available.filter((teacher) => teacherScheduleState.selected === null || teacherScheduleState.selected.includes(teacher.id));
+        return { managing, available, selected };
       }
       function teacherShiftDate(date, days) { const value = new Date(date + "T00:00:00Z"); value.setUTCDate(value.getUTCDate() + days); return value.toISOString().slice(0, 10); }
       function teacherMonthRange(month) {
@@ -219,6 +225,53 @@
           return `<div class="teacher-gantt-row" style="--teacher-days:${range.days};grid-template-rows:8px repeat(${lanes},28px) 8px"><strong class="teacher-gantt-name" style="grid-row:1 / -1">${escapeHtml(teacherName(teacher))}</strong>${Array.from({ length: range.days }, (_, index) => `<span class="teacher-gantt-day" style="grid-column:${index + 2};grid-row:1 / -1"></span>`).join("")}${segments.map((event) => teacherScheduleBar(event, 1)).join("")}</div>`;
         }).join("")}</div>`;
       }
+      function teacherAvailabilityHtml() {
+        return `<div class="modal-head">
+          <div class="modal-title">空闲老师筛选</div>
+          <button type="button" class="icon-btn close" data-close aria-label="关闭">×</button>
+        </div>
+        <form id="teacherAvailabilityForm" class="teacher-availability" novalidate>
+          <div class="modal-body">
+            <div class="teacher-availability-fields">
+              <label><span class="form-label">开始日期</span><input class="input" id="teacherFreeStart" type="date" required></label>
+              <label><span class="form-label">结束日期</span><input class="input" id="teacherFreeEnd" type="date" required></label>
+            </div>
+            <fieldset class="teacher-availability-types">
+              <legend class="form-label">授课类型</legend>
+              <div>${TEACHER_TEACHING_TYPES.map(type => `
+                <label><input type="checkbox" name="teacherFreeType" value="${type}" checked>${type}</label>`).join("")}</div>
+            </fieldset>
+            <div class="field-error" id="teacherFreeError" role="alert"></div>
+            <div class="list-sub">仅查询已勾选的老师，可跨月。含起止当天，半天授课也占用全天。</div>
+            <div id="teacherFreeResults" role="status" aria-live="polite"></div>
+          </div>
+          <div class="modal-foot">
+            <button class="btn" type="button" id="teacherFreeClear">清除日期</button>
+            <button class="btn btn-primary" type="submit">查询</button>
+          </div>
+        </form>`;
+      }
+      function teacherAvailabilityResultsHtml(selected, start, end, types) {
+        if (!selected.length) return '<div class="teacher-availability-results">请先在老师排期中选择老师。</div>';
+        const free = selected.filter(teacher =>
+          types.some(role => teacher.teachingTypes.includes(role)) &&
+          !teacherInactiveReason(teacher) && !teacherConflicts(teacher.id, start, end).length
+        );
+        const groups = types.map(role => {
+          const members = free.filter(teacher => teacher.teachingTypes.includes(role));
+          if (!members.length) return "";
+          return `<section class="teacher-free-group">
+            <h4>${role}<span>${members.length} 人</span></h4>
+            <ul>${members.map(t => `<li>${escapeHtml(teacherName(t))}</li>`).join("")}</ul>
+          </section>`;
+        }).join("");
+        return `<div class="teacher-availability-results">
+          <div><strong>空闲老师（${free.length} 人）</strong><span>${start} 至 ${end} · ${types.join("、")}</span></div>
+          ${types.length > 1 && free.length ? '<p class="list-sub">兼任老师会在多个组中显示，总人数已去重。</p>' : ""}
+          ${free.length ? groups : types.length < TEACHER_TEACHING_TYPES.length ? "没有符合该授课类型且全程空闲的老师，请调整日期或类型。"
+            : "所选老师中无人全程空闲，请调整日期或老师范围。"}
+        </div>`;
+      }
       function teacherSchedulePanelHtml() {
         const { managing, available, selected } = teacherScheduleContext(), state = teacherScheduleState, events = teacherScheduleEvents(selected, state.month);
         return `<section class="panel teacher-schedule-panel"><div class="panel-head"><div class="teacher-schedule-controls"><label>月份 <input class="input" type="month" id="teacherScheduleMonth" value="${state.month}" aria-label="排期月份"></label>${managing ? `<details class="teacher-schedule-filter" id="teacherSchedulePicker"><summary class="btn teacher-schedule-select">选择老师</summary><div id="teacherScheduleOptions"><label><input type="checkbox" id="teacherScheduleAll" ${selected.length === available.length ? "checked" : ""}>${teacherHasCompanyScheduleAccess() ? "全部老师" : teacherHasMarketSchedule() ? "全部内部老师" : "全部负责老师"}</label>${available.map((teacher) => `<label><input type="checkbox" data-teacher-schedule-filter="${teacher.id}" ${selected.includes(teacher) ? "checked" : ""}>${escapeHtml(teacherName(teacher))}</label>${teacherHasMarketSchedule()?`<button class="link teacher-market-profile" type="button" data-market-teacher="${teacher.id}">查看资料</button>`:""}`).join("")}</div></details><div class="teacher-view-switch" role="group" aria-label="排期视图">${[["calendar", "日历"], ["gantt", "甘特图"]].map(([view, label]) => `<button type="button" class="btn ${state.view === view ? 'btn-primary' : ''}" data-teacher-schedule-view="${view}" aria-pressed="${state.view === view}">${label}</button>`).join("")}</div>` : ""}</div></div><div class="teacher-schedule-legend"><span>项目授课</span><span>人工不可用</span></div>${selected.length ? state.view === "gantt" ? teacherGanttHtml(events, selected, state.month) : teacherCalendarHtml(events, state.month) : '<div class="empty">暂无选中的可查看老师</div>'}</section>`;
@@ -251,10 +304,18 @@
         const title = teacherPersonalScheduleView() && !teacherHasCompanyScheduleAccess() ? "我的排期" : "老师排期";
         if (!canAccessPage("teacher-schedule") || !(hasOperationPermission("teachers.view") || teacherHasMarketSchedule())) return forbiddenPage(title, "当前账号无老师查看权限。");
         const self = teacherPersonalScheduleView() ? teacherScheduleContext().available.find(teacherIsSelf) : null;
-        const actions = teacherScheduleCreateCandidates().length ? '<button class="btn btn-primary" id="teacherScheduleCreate">登记不可用日期</button>' : "";
+        const actions = [
+          teacherScheduleContext().managing ? '<button class="btn" type="button" id="teacherAvailabilityOpen">空闲老师筛选</button>' : "",
+          teacherScheduleCreateCandidates().length ? '<button class="btn btn-primary" id="teacherScheduleCreate">登记不可用日期</button>' : "",
+        ].join("");
         return `<div class="teacher-page">${pageHead(title, "查看授课与不可用日期。", actions)}${teacherSchedulePanelHtml()}${self ? `<section class="panel teacher-personal-schedule">${teacherScheduleHtml(self)}</section>` : ""}</div>`;
       }
-      function teacherEmptyListFilters() { return { name: "", source: "", cooperationType: "", teachingType: "", province: "", city: "", direction: "", status: "" }; }
+      function teacherChannelCombination(t) {
+        if (t.type!=="外部") return "";
+        const kinds=new Set(t.channels.map(c=>c.kind));
+        return kinds.size===2?"个人及机构":kinds.has("personal")?"仅个人":"仅机构";
+      }
+      function teacherEmptyListFilters() { return { name: "", source: "", channel: "", cooperationType: "", teachingType: "", province: "", city: "", direction: "", status: "" }; }
       function teacherListFilters() {
         if (teacherListState.actor !== currentUser) teacherListState = { actor: currentUser, filters: teacherEmptyListFilters() };
         return teacherListState.filters;
@@ -264,6 +325,7 @@
         return teachers.filter(teacherCanView).filter((teacher) =>
           (!f.name || teacherName(teacher).toLowerCase().includes(f.name.trim().toLowerCase())) &&
           (!f.source || teacher.type === f.source) && (!f.teachingType || teacher.teachingTypes.includes(f.teachingType)) &&
+          (!f.channel || teacherChannelCombination(teacher)===f.channel) &&
           (!f.cooperationType || (teacher.type === "外部" && teacher.cooperationType === f.cooperationType)) &&
           (!f.province || teacher.residenceProvince === f.province) && (!f.city || teacher.residenceCity === f.city) &&
           (!f.direction || teacher.directions.includes(f.direction)) && (!f.status || teacher.status === f.status));
@@ -274,7 +336,7 @@
       function teacherListFiltersHtml() {
         const f = teacherListFilters();
         const select = (key, values, all) => `<select class="input" data-teacher-list-filter="${key}"><option value="">${all}</option>${values.map((value) => `<option value="${escapeHtml(value)}" ${f[key] === value ? "selected" : ""}>${escapeHtml(value)}</option>`).join("")}</select>`;
-        return `<form id="teacherListFilterForm" class="toolbar filter-toolbar">${filterField("老师姓名", `<input class="input" data-teacher-list-filter="name" value="${escapeHtml(f.name)}" placeholder="请输入老师姓名">`)}${filterField("老师来源", select("source", ["内部", "外部"], "全部来源"))}${filterField("合作属性", select("cooperationType", TEACHER_COOPERATION_TYPES, "全部合作属性"))}${filterField("授课类型", select("teachingType", TEACHER_TEACHING_TYPES, "全部类型"))}${filterField("常驻省份", select("province", Object.keys(administrativeDivisions), "全部省份"))}${filterField("常驻城市", `<select class="input" data-teacher-list-filter="city">${teacherListCityOptions(f.province, f.city)}</select>`)}${filterField("教学方向", `<select class="input" data-teacher-list-filter="direction"><option value="">全部教学方向</option>${teacherCourseOptions().map((course) => `<option value="${course.id}" ${f.direction === course.id ? "selected" : ""}>${escapeHtml(teacherDirectionName(course.id))}</option>`).join("")}</select>`, "filter-field-wide")}${filterField("状态", select("status", ["启用", "停用"], "全部状态"))}${filterActions('<div class="teacher-filter-actions"><button class="btn btn-primary" type="submit">查询</button><button class="btn" type="button" id="teacherListReset">重置</button></div>')}</form>`;
+        return `<form id="teacherListFilterForm" class="toolbar filter-toolbar">${filterField("老师姓名", `<input class="input" data-teacher-list-filter="name" value="${escapeHtml(f.name)}" placeholder="请输入老师姓名">`)}${filterField("老师来源", select("source", ["内部", "外部"], "全部来源"))}${filterField("合作渠道", select("channel", ["仅个人","仅机构","个人及机构"], "全部渠道"))}${filterField("合作属性", select("cooperationType", TEACHER_COOPERATION_TYPES, "全部合作属性"))}${filterField("授课类型", select("teachingType", TEACHER_TEACHING_TYPES, "全部类型"))}${filterField("常驻省份", select("province", Object.keys(administrativeDivisions), "全部省份"))}${filterField("常驻城市", `<select class="input" data-teacher-list-filter="city">${teacherListCityOptions(f.province, f.city)}</select>`)}${filterField("教学方向", `<select class="input" data-teacher-list-filter="direction"><option value="">全部教学方向</option>${teacherCourseOptions().map((course) => `<option value="${course.id}" ${f.direction === course.id ? "selected" : ""}>${escapeHtml(teacherDirectionName(course.id))}</option>`).join("")}</select>`, "filter-field-wide")}${filterField("状态", select("status", ["启用", "停用"], "全部状态"))}${filterActions('<div class="teacher-filter-actions"><button class="btn btn-primary" type="submit">查询</button><button class="btn" type="button" id="teacherListReset">重置</button></div>')}</form>`;
       }
       function renderTeachers() {
         const title = teacherPersonalScheduleView() ? "我的信息" : "老师管理";
@@ -286,5 +348,56 @@
         const rows = teacherListRows();
         const manager = teacherHasGlobalScope() || teacherIsFacultySupervisor() || (currentRoleTemplateNames().includes("教学管理人员") && hasOperationPermission("teachers.manage") && teacherScopes().length);
         const actions = `${teacherCanManageDirections() ? '<button class="btn" id="teacherDirectionsManage">教学方向管理</button>' : ""}${rows.some(t=>teacherCanResume(t,"download")) ? '<button class="btn" id="teacherBulkDownload">批量下载资料</button>' : ""}${teacherCanConfigureScopes() ? '<button class="btn" id="teacherScopeManage">教学管理范围</button>' : ""}${teacherCanCreate() ? '<button class="btn btn-primary" id="teacherCreate">新增老师</button>' : ""}`;
-        return `<div class="teacher-page">${pageHead(title, manager ? "维护老师资料。" : "查看个人资料。", actions)}${teacherListFiltersHtml()}<section class="panel"><div class="table-wrap"><table data-paged-table="m13-teachers"><thead><tr><th>老师姓名</th><th>老师来源</th><th>授课类型</th><th>常驻地</th><th>教学方向</th><th>老师资料</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows.map((teacher) => `<tr data-page-row><td><strong>${escapeHtml(teacherName(teacher))}</strong></td><td>${teacher.type}${teacher.type === "外部" ? `<div>${teacher.cooperationType ? `<span class="tag">${escapeHtml(teacher.cooperationType)}</span>` : "—"}</div>` : ""}</td><td>${escapeHtml(teacher.teachingTypes.join("、"))}</td><td>${escapeHtml(teacherResidence(teacher))}</td><td>${teacher.directions.map(teacherDirectionName).map(escapeHtml).join("、")}</td><td>${teacherCanResume(teacher) ? `<button type="button" class="btn btn-sm" data-teacher-materials="${teacher.id}" aria-label="${escapeHtml(teacherName(teacher))}的老师资料">${teacherMissingMaterials(teacher).length ? `缺 ${teacherMissingMaterials(teacher).length} 项` : "资料齐全"}</button>` : "—"}</td><td><span class="tag ${teacher.status === "启用" ? "green" : ""}">${teacher.status}</span></td><td class="teacher-actions"><button class="btn btn-sm" data-teacher-detail="${teacher.id}">详情</button>${teacherCanManage(teacher) ? ` <button class="btn btn-sm" data-teacher-edit="${teacher.id}">编辑</button>${hasOperationPermission("teachers.status") ? ` <button class="btn btn-sm" data-teacher-status="${teacher.id}">${teacher.status === "启用" ? "停用" : "恢复"}</button>` : ""}` : ""}</td></tr>`).join("") || `<tr data-empty-row><td colspan="8"><div class="empty">${teachers.some(teacherCanView)?'未找到符合条件的老师':'暂无可查看的老师'}</div></td></tr>`}</tbody></table></div>${tablePagination("m13-teachers")}</section></div>`;
+        return `<div class="teacher-page">${pageHead(title, manager ? "维护老师资料。" : "查看个人资料。", actions)}${teacherListFiltersHtml()}<section class="panel"><div class="table-wrap"><table data-paged-table="m13-teachers"><thead><tr><th>老师姓名</th><th>老师来源</th><th>授课类型</th><th>常驻地</th><th>教学方向</th><th>老师资料</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows.map((teacher) => `<tr data-page-row><td><strong>${escapeHtml(teacherName(teacher))}</strong></td><td>${teacher.type}${teacher.type === "外部" ? ` · ${teacherChannelCombination(teacher)}<div>${teacher.cooperationType ? `<span class="tag">${escapeHtml(teacher.cooperationType)}</span>` : "—"}</div>` : ""}</td><td>${escapeHtml(teacher.teachingTypes.join("、"))}</td><td>${escapeHtml(teacherResidence(teacher))}</td><td>${teacher.directions.map(teacherDirectionName).map(escapeHtml).join("、")}</td><td>${teacherCanResume(teacher) ? `<button type="button" class="btn btn-sm" data-teacher-materials="${teacher.id}" aria-label="${escapeHtml(teacherName(teacher))}的老师资料">${teacherMissingMaterials(teacher).length ? `缺 ${teacherMissingMaterials(teacher).length} 项` : "资料齐全"}</button>` : "—"}</td><td><span class="tag ${teacher.status === "启用" ? "green" : ""}">${teacher.status}</span></td><td class="teacher-actions"><button class="btn btn-sm" data-teacher-detail="${teacher.id}">详情</button>${teacherCanManage(teacher) ? ` <button class="btn btn-sm" data-teacher-edit="${teacher.id}">编辑</button>${hasOperationPermission("teachers.status") ? ` <button class="btn btn-sm" data-teacher-status="${teacher.id}">${teacher.status === "启用" ? "停用" : "恢复"}</button>` : ""}` : ""}</td></tr>`).join("") || `<tr data-empty-row><td colspan="8"><div class="empty">${teachers.some(teacherCanView)?'未找到符合条件的老师':'暂无可查看的老师'}</div></td></tr>`}</tbody></table></div>${tablePagination("m13-teachers")}</section></div>`;
+      }
+
+      // DEC-284：结算价独立于教务报价，管理员全量权限不自动授权。
+      function canWriteTeacherPrices() {
+        return projectFinanceActorActive() && employeeHasRole(teacherEmployee(),"财务") &&
+          currentRoleTemplateNames().includes("财务") && canAccessPage("project-payments") &&
+          hasOperationPermission("projects.finance-record");
+      }
+      function canReadTeacherPrices() {
+        if (!projectFinanceActorActive()) return false;
+        const employee=teacherEmployee();
+        return !!employee && ((employeeHasRole(employee,"财务") && currentRoleTemplateNames().includes("财务") &&
+          canAccessPage("project-payments")) || (teacherHasExecutiveScope() &&
+          ["总裁","市场副总"].some(role=>employeeHasRole(employee,role) && currentRoleTemplateNames().includes(role))));
+      }
+      function teacherPriceValue(teacher,role) {
+        if (teacher?.type!=="内部" || !canReadTeacherPrices()) return null;
+        const value=teacher.roleFees?.[role]?.settlement?.fee;
+        return value==null || value==="" || teacherFeeError(value) ? null : Number(value);
+      }
+      function teacherPriceRoles(teacher) {
+        return TEACHER_TEACHING_TYPES.filter(role=>teacher.teachingTypes.includes(role));
+      }
+      function teacherPriceText(value) {
+        return value==null ? "未维护" : projectFinanceMoney(value);
+      }
+      function teacherPriceProfile(teacher) {
+        const employee=employees.find(e=>e.code===teacher.employeeCode);
+        return [teacherName(teacher),employee?.dept||"—",teacher.directions.map(teacherDirectionName).join("、")||"—"].map(escapeHtml);
+      }
+      function renderTeacherPrices() {
+        if (!canReadTeacherPrices()) return "";
+        const write=canWriteTeacherPrices();
+        const rows=teachers.filter(t=>t.type==="内部").map(t=>{
+          const [name,department,directions]=teacherPriceProfile(t);
+          const roles=teacherPriceRoles(t);
+          const missing=roles.some(role=>teacherPriceValue(t,role)==null);
+          const last=t.priceChanges?.[0];
+          const prices=roles.map(role=>{
+            const price=teacherPriceValue(t,role);
+            return `<div class="price-line"><span>${role}</span><strong class="${price==null?"price-missing":""}">${teacherPriceText(price)}</strong></div>`;
+          }).join("");
+          return `<tr data-price-row="${missing?"missing":"ready"}"><td><strong>${name}</strong><div class="list-sub">${department}</div></td>
+            <td>${directions}</td><td>${prices||"—"}</td><td>${last?escapeHtml(last.actor)+'<div class="list-sub">'+escapeHtml(last.time)+'</div>':"—"}</td>
+            <td>${write?`<button class="btn" data-fill-price="${escapeHtml(t.id)}">维护结算价</button> `:""}<button class="link" data-price-history="${escapeHtml(t.id)}">变更记录</button></td></tr>`;
+        }).join("");
+        return pageHead("老师管理", "内部老师结算价用于项目课酬试算。调价不影响已确认课酬。")+
+          `<section class="panel teacher-price-panel"><div class="panel-head"><div class="panel-title">内部结算价</div><div class="spacer"></div>
+            <label for="teacherPriceFilter">维护状态</label><select class="input" id="teacherPriceFilter"><option value="">全部老师</option><option value="missing">未维护</option></select></div>
+            ${projectFinanceTable(["老师 / 所属部门","授课方向","授课类型 / 结算价（元/天）","最近维护","操作"],rows,"暂无内部老师")}
+            <div class="empty finance-empty" id="priceNoRows" hidden>暂无缺少结算价的老师</div></section>`;
       }

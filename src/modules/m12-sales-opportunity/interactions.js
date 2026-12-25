@@ -26,97 +26,9 @@
         return [...(control?.selectedOptions || [])].map((option) => option.value).filter(Boolean);
       }
 
-      let salesSupportPickerOutsideClickBound = false;
-      function setSalesSupportPickerOpen(picker, open) {
-        const trigger = picker?.querySelector("[data-sales-support-trigger]");
-        const menu = picker?.querySelector("[data-sales-support-menu]");
-        const search = picker?.querySelector("[data-sales-support-search]");
-        if (!trigger || !menu) return;
-        trigger.setAttribute("aria-expanded", open ? "true" : "false");
-        menu.classList.toggle("hidden", !open);
-        if (open) {
-          search?.focus();
-          return;
-        }
-        if (search) search.value = "";
-        picker
-          .querySelectorAll("[data-sales-support-option]")
-          .forEach((option) => (option.hidden = false));
-      }
-
-      function selectedSalesSupportPeople(picker) {
-        return [...new Set([...(picker?.querySelectorAll("input[data-sales-support-person]:checked") || [])]
-          .map((input) => input.value)
-          .filter(Boolean))];
-      }
-
       function validSalesSupportSelection(codes) {
         const eligible = new Set(salesSupportCandidates().map((employee) => employee.code));
         return codes.length > 0 && codes.every((code) => eligible.has(code));
-      }
-
-      function renderSalesSupportSelected(picker) {
-        const selectedContainer = picker?.querySelector("[data-sales-support-selected]");
-        if (!selectedContainer) return;
-        selectedContainer.innerHTML = selectedSalesSupportPeople(picker)
-          .map(
-            (code) => {
-              const name = employees.find((employee) => employee.code === code)?.name || "";
-              return `<span class="sales-support-selected-item"><span>${escapeHtml(name)}</span><button class="sales-support-selected-remove" type="button" data-sales-support-remove="${escapeHtml(code)}" title="移除${escapeHtml(name)}" aria-label="移除${escapeHtml(name)}">×</button></span>`;
-            },
-          )
-          .join("");
-      }
-
-      function bindSalesSupportPickers(root = document) {
-        root.querySelectorAll("[data-sales-support-picker]").forEach((picker) => {
-          const trigger = picker.querySelector("[data-sales-support-trigger]");
-          const search = picker.querySelector("[data-sales-support-search]");
-          const selectedContainer = picker.querySelector("[data-sales-support-selected]");
-          trigger.onclick = () => {
-            const open = trigger.getAttribute("aria-expanded") !== "true";
-            document
-              .querySelectorAll("[data-sales-support-picker]")
-              .forEach((other) => setSalesSupportPickerOpen(other, false));
-            setSalesSupportPickerOpen(picker, open);
-          };
-          search.oninput = () => {
-            const keyword = search.value.trim().toLocaleLowerCase("zh-CN");
-            picker.querySelectorAll("[data-sales-support-option]").forEach((option) => {
-              option.hidden = !option.textContent
-                .toLocaleLowerCase("zh-CN")
-                .includes(keyword);
-            });
-          };
-          search.onkeydown = (event) => {
-            if (event.key === "Enter") event.preventDefault();
-            if (event.key === "Escape") {
-              event.preventDefault();
-              setSalesSupportPickerOpen(picker, false);
-              trigger.focus();
-            }
-          };
-          picker.querySelectorAll("input[data-sales-support-person]").forEach((input) => {
-            input.onchange = () => renderSalesSupportSelected(picker);
-          });
-          selectedContainer.onclick = (event) => {
-            const removeButton = event.target.closest("[data-sales-support-remove]");
-            if (!removeButton) return;
-            const input = [...picker.querySelectorAll("input[data-sales-support-person]")].find(
-              (candidate) => candidate.value === removeButton.dataset.salesSupportRemove,
-            );
-            if (input) input.checked = false;
-            renderSalesSupportSelected(picker);
-          };
-        });
-        if (!salesSupportPickerOutsideClickBound) {
-          document.addEventListener("click", (event) => {
-            document.querySelectorAll("[data-sales-support-picker]").forEach((picker) => {
-              if (!picker.contains(event.target)) setSalesSupportPickerOpen(picker, false);
-            });
-          });
-          salesSupportPickerOutsideClickBound = true;
-        }
       }
 
       let salesKeyPickerOutsideClickBound = false;
@@ -758,14 +670,12 @@
           if (!correction && stage === "需求确认") $("#salesStageEvidence").innerHTML='<div class="form-group"><label class="form-label">需求附件（选填）</label><input class="input" id="salesStageFiles" type="file" multiple accept=".jpg,.jpeg,.png,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"></div>';
           if (!correction && stage === "方案支撑") {
             $("#salesStageFields").innerHTML +=
-              `<div class="form-group"><label class="form-label">同时发起方案支撑请求</label><select class="input" id="salesCreateSupport"><option value="否">否</option><option value="是">是</option></select></div>` +
-              `<div class="form-group" id="salesSupportPeopleGroup" hidden><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>支撑人员</label>${salesSupportPeoplePickerHtml("salesSupportPeoplePicker")}</div>` +
+              `<div class="form-group"><label class="form-label">同时发起方案支撑请求（由主管分配）</label><select class="input" id="salesCreateSupport"><option value="否">否</option><option value="是">是</option></select></div>` +
               `<div class="form-group" id="salesSupportRequirementGroup" hidden><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>支撑需求</label><textarea class="input" id="salesSupportRequirement" rows="3" maxlength="500"></textarea></div>` +
               `<div class="form-group" id="salesSupportDeadlineGroup" hidden><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交付截止时间</label><input class="input" id="salesSupportDeadline" type="datetime-local" value=""></div>`;
-            bindSalesSupportPickers(form);
             $("#salesCreateSupport").onchange = () => {
               const visible = $("#salesCreateSupport").value === "是";
-              ["salesSupportPeopleGroup", "salesSupportRequirementGroup", "salesSupportDeadlineGroup"]
+              ["salesSupportRequirementGroup", "salesSupportDeadlineGroup"]
                 .forEach(id => $(`#${id}`).hidden = !visible);
             };
           }
@@ -780,13 +690,10 @@
           if (!valid(correction)) return toast(batchConfirmed ? "商机或支撑请求已变化，请重新打开操作" : "商机或权限已变化，请重新打开操作");
           if (!mode || !options.includes(stage) || stage !== renderedStage) return toast("当前阶段不允许该操作");
           const withSupport = !correction && stage === "方案支撑" && $("#salesCreateSupport")?.value === "是";
-          const people = withSupport ? selectedSalesSupportPeople($("#salesSupportPeoplePicker")) : [];
           const deadline = withSupport ? $("#salesSupportDeadline").value : "";
           const content = withSupport ? $("#salesSupportRequirement").value.trim() : "";
           if (withSupport) {
-            if (!people.length || !deadline || !content) return toast("请填写全部必填支撑信息");
-            if (!validSalesSupportSelection(people)) return toast("支撑人员已不符合当前候选条件，请重新选择");
-            if (people.some(code => salesHasOpenSupport(item, code))) return toast("该商机已有所选人员的未关闭支撑请求，请重新选择");
+            if (!deadline || !content) return toast("请填写全部必填支撑信息");
           }
           const restoredOwner = correction && item.stage === "落选" && stage !== "落选" ? salesOpportunityOwnerMatch(item) : null;
           if (restoredOwner && !restoredOwner.ok) return toast(isEcosystemOpportunity(item) ? "当前商机负责人不符合生态合作员条件，暂不能恢复" : "客户没有唯一有效负责人，请先完成客户责任配置");
@@ -812,7 +719,7 @@
           if (batchConfirmed && (!closesForStage || !batchUnchanged())) return toast("商机或支撑请求已变化，请重新打开操作");
           if (closesForStage) {
             const requests = openRequests();
-            if (requests.some(request => !["待响应","进行中","已交付"].includes(request.status) ||
+            if (requests.some(request => !["待分配","已退回","待响应","进行中","已交付"].includes(request.status) ||
                 !salesCanRunSupportAction(item,request,request.status === "已交付" ? "close" : "stop")))
               return toast("商机或支撑请求已变化，请重新打开操作");
             if (requests.length && !batchConfirmed) return showBatchClose(requests);
@@ -823,7 +730,7 @@
           const finalRestoreMatch=restoredOwner ? salesOpportunityOwnerMatch(item) : null;
           if (!valid(correction) || (uploads.length && !hasAttachmentPermission("attachment_upload")) || $("#salesNextStage").value !== stage || renderRevision !== submittedRevision || salesStageTransition(item,stage) !== mode || (restoredOwner && (!finalRestoreMatch.ok || finalRestoreMatch.owner.code!==restoredOwner.owner.code))) {files.forEach(file=>URL.revokeObjectURL(file.url));return toast("商机或权限已变化，请重新打开操作");}
           if (batchConfirmed && !batchUnchanged()) {files.forEach(file=>URL.revokeObjectURL(file.url));return toast("商机或支撑请求已变化，请重新打开操作");}
-          const requests = withSupport ? salesBuildSupportRequests(item, people, deadline, content) : [];
+          const requests = withSupport ? [newSupportDemand(item,deadline,content)] : [];
           const time=salesSupportNow();
           if (before.selectedDate) salesCapturePerformance(item);
           if (restoredOwner && restoredOwner.owner.name !== item.owner) {
@@ -1079,27 +986,144 @@
         };
       }
 
-      function salesBuildSupportRequests(item, people, deadline, content) {
-        const count = opportunities.flatMap(row => row.supports).length;
-        const time = salesSupportNow();
-        return people.map((code, index) => {
-          const assignee = employees.find(employee => employee.code === code).name;
-          return {
-            id: `ZC-${String(count + index + 1).padStart(3, "0")}`,
-            assigneeCode: code, assignee, deadline: deadline.replace("T", " "),
-            status: "待响应", content, delivery: "",
-            histories: [{time, action: "发起请求", description: content,
-              operator: currentUser.name, owner: item.owner, assignee}],
-          };
+      function salesIsSupportLead() {
+        const employee = employees.find(e => e.code === currentUser?.employeeCode);
+        return salesSupportActorActive() && employeeHasRole(employee, "商机支撑主管") &&
+          salesIsRole("商机支撑主管") && hasPermission("sales-supports");
+      }
+
+      function salesCanDispatch(item, request, action) {
+        if (!salesIsSupportLead() || !hasOperationPermission("opportunities.assign") ||
+            !opportunities.includes(item) || isOpportunityDeleted(item) || item.stage === "落选" ||
+            !item.supports.includes(request)) return false;
+        return action === "reassign" ? ["待响应","进行中"].includes(request.status)
+          : ["assign","return"].includes(action) && request.status === "待分配";
+      }
+
+      function supportRequestText(s) {
+        const first = s.histories?.[0];
+        const meta = s.demandId ? [s.demandId, first?.operator, first?.time].filter(Boolean).join(" · ") : "";
+        return escapeHtml(s.content) + (meta ? '<div class="list-sub">'+escapeHtml(meta)+'</div>' : "") +
+          (s.status === "已退回" ? '<div class="list-sub">退回原因：'+escapeHtml(s.returnReason)+'</div>' : "");
+      }
+
+      function supportDispatchTodos() {
+        if (!salesIsSupportLead() && !salesCurrentSupportEmployee()) return [];
+        return salesVisibleSupportRequests().flatMap(({opportunity:o,support:s})=>{
+          const assign = salesCanDispatch(o,s,"assign");
+          if (!assign && !(s.assigneeCode===currentUser.employeeCode && salesCanRunSupportAction(o,s,"respond"))) return [];
+          return [{icon:"支",category:"support",supportId:s.id,title:o.name,detail:s.status+" · "+s.content,
+            command:assign?"去分配":"去接收",tone:"yellow",sortId:s.id,due:s.deadline,createdAt:s.histories?.[0]?.time||"",overdue:false}];
         });
+      }
+
+      function supportQueueHint() {
+        const todos=supportDispatchTodos();
+        if (!salesIsSupportLead() && !todos.length) return "";
+        const count=todos.filter(r=>r.command==="去分配").length;
+        const parts=[];
+        if (salesIsSupportLead()) parts.push("公司共享待分配 "+count+" 条");
+        if (salesCurrentSupportEmployee()) parts.push("本人待响应 "+(todos.length-count)+" 条");
+        return '<div class="role-note">'+parts.join("　·　")+'</div>';
+      }
+
+      function nextSupportId(offset = 1) {
+        const ids = opportunities.flatMap(o => o.supports.map(s => Number(String(s.id).match(/\d+$/)?.[0]) || 0));
+        return "ZC-" + String(Math.max(0,...ids)+offset).padStart(3,"0");
+      }
+
+      function newSupportDemand(item,deadline,content) {
+        const id = nextSupportId();
+        return { id, demandId:id, assignee:"—", assigneeCode:"", deadline:deadline.replace("T"," "),
+          status:"待分配", content, delivery:"", histories:[{time:salesSupportNow(),action:"发起请求",
+            description:content+" · 截止 "+deadline.replace("T"," "),operator:currentUser.name,owner:item.owner}] };
+      }
+
+      function supportNotice(item, request, text) {
+        const recipientEmployeeCode = salesEcosystemOwnerCode(item);
+        if (!recipientEmployeeCode) return;
+        notificationMessages.push({id:"dispatch-"+request.id+"-"+request.histories.length,
+          recipientEmployeeCode, category:"方案支撑",title:"支撑分配结果",content:item.name+" · "+text,
+          supportOpportunityId:item.id, supportRequestId:request.id, date:salesSupportNow(),read:false});
+      }
+
+      function supportDispatchSave(item,s,action,codes,reason,deadline,content) {
+        if (!salesCanRunSupportAction(item,s,action) || !salesSupportActorActive() ||
+            !opportunities.includes(item) || isOpportunityDeleted(item)) return "当前无法执行该支撑操作";
+        const time=salesSupportNow();
+        const log=(action,description)=>({action,description,time,operator:currentUser.name,owner:item.owner});
+        if (action==="return") {
+          if (!reason) return "请填写退回原因";
+          s.status="已退回"; s.returnReason=reason;
+          (s.histories ||= []).push(log("退回需求",reason));
+        } else if (action==="resubmit") {
+          if (!deadline || !content) return "请填写支撑需求和交付截止时间";
+          Object.assign(s,{status:"待分配",deadline:deadline.replace("T"," "),content,returnReason:""});
+          s.histories.push(log("修改重提",content+" · 截止 "+s.deadline));
+        } else {
+          const replace=action==="reassign";
+          if (!["assign","reassign"].includes(action) || !validSalesSupportSelection(codes) ||
+              new Set(codes).size!==codes.length || (replace && codes.length!==1)) return "请选择有效支撑人员";
+          if (codes.some(code=>code===s.assigneeCode || salesHasOpenSupport(item,code,s))) return "该人员已在跟进本商机，请重新选择";
+          if (replace && s.status==="进行中" && !reason) return "请填写改派原因";
+          const names=codes.map(code=>employees.find(e=>e.code===code).name);
+          const rows=codes.map((code,i)=>{
+            const description=replace ? s.assignee+" → "+names[i]+(reason?" · "+reason:"") : names[i];
+            return {...s,id:i ? nextSupportId(i) : s.id,demandId:s.demandId||s.id,
+              assigneeCode:code,assignee:names[i],status:"待响应",
+              histories:[...(s.histories||[]),log(replace?"改派":"分配支撑",description)]};
+          });
+          Object.assign(s,rows[0]);
+          item.supports.push(...rows.slice(1));
+          supportNotice(item,s,(replace?"改派给":"已分配给")+names.join("、"));
+        }
+        item.updatedAt=time;
+        return "";
+      }
+
+      function supportCandidateTable(item,replace) {
+        const requests=opportunities.flatMap(o=>o.supports);
+        const rows=salesSupportCandidates().map(e=>{
+          const busy=salesHasOpenSupport(item,e.code);
+          const own=requests.filter(r=>r.assigneeCode===e.code);
+          const counts=["待响应","进行中","已交付"].map(status=>'<td>'+own.filter(r=>r.status===status).length+'</td>').join("");
+          return `<tr><td><label class="choice-item"><input class="assignment-check" type="${replace?"radio":"checkbox"}" name="dispatchPerson" value="${e.code}" ${busy?"disabled":""}> ${escapeHtml(e.name)}${busy?"（已参与）":""}</label></td>${counts}</tr>`;
+        }).join("");
+        return `<div class="form-group"><label class="form-label">选择支撑人员（${replace?"单选":"可多选"}）</label><div class="table-wrap"><table><thead><tr><th>支撑人员</th><th>待响应</th><th>进行中</th><th>方案已提交</th></tr></thead><tbody>${rows||'<tr><td colspan="4">暂无有效支撑人员</td></tr>'}</tbody></table></div></div>`;
+      }
+
+      function openDispatchForm(item,s,action) {
+        const title={assign:"分配支撑",reassign:"改派",return:"退回需求",resubmit:"修改重提"}[action];
+        const actor=currentUser, version=JSON.stringify(s), owner=item.owner;
+        const editing=action==="resubmit", replacing=action==="reassign";
+        const needsReason=action==="return" || replacing && s.status==="进行中";
+        openModal(`<div class="modal-head"><div class="modal-title">${title}</div><button class="icon-btn close" data-close>×</button></div>
+          <form id="dispatchForm"><div class="modal-body">
+          <div class="role-note"><strong>${escapeHtml(item.name)}</strong><br>${escapeHtml(item.customer)} · 负责人 ${escapeHtml(item.owner)}<br>
+          ${supportRequestText(s)}<br>交付截止 ${escapeHtml(s.deadline)}${replacing?" · 原支撑人员 "+escapeHtml(s.assignee):""}</div>
+          ${editing?`<label class="form-group">支撑需求<textarea id="dispatchContent" class="input" required>${escapeHtml(s.content)}</textarea></label><label class="form-group">交付截止时间<input id="dispatchDeadline" class="input" type="datetime-local" required value="${escapeHtml(s.deadline.replace(" ","T"))}"></label>`:""}
+          ${action==="assign"||replacing?supportCandidateTable(item,replacing):""}
+          ${needsReason?`<label class="form-group">${replacing?"改派":"退回"}原因<textarea id="dispatchReason" rows="3" required class="input"></textarea></label>`:""}
+          </div><div class="modal-foot"><button type="button" class="btn" data-close>取消</button><button class="btn btn-primary" type="submit">确认${title}</button></div></form>`);
+        const form=$("#dispatchForm");
+        form.onsubmit=event=>{
+          event.preventDefault();
+          if (actor!==currentUser || form!==$("#dispatchForm") || owner!==item.owner || version!==JSON.stringify(s))
+            return toast("请求已变化，请刷新后重试");
+          const error=supportDispatchSave(item,s,action,
+            [...form.querySelectorAll('[name="dispatchPerson"]:checked')].map(input=>input.value),
+            needsReason?$("#dispatchReason").value.trim():"",editing?$("#dispatchDeadline").value:"",
+            editing?$("#dispatchContent").value.trim():"");
+          if(error) return toast(error);
+          closeOverlay(); renderPage(); toast(title+"成功");
+        };
       }
 
       function openSalesSupportModal(item) {
         if (!salesCanInitiateSupport(item)) return toast("当前无法执行该支撑操作");
         const formHtml = [
           '<div class="modal-head"><div class="modal-title">请求支撑</div><button class="icon-btn close" data-close title="关闭">×</button></div>',
-          '<form id="salesSupportForm"><div class="modal-body">',
-          `<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>支撑人员</label>${salesSupportPeoplePickerHtml("supportPeoplePicker")}</div>`,
+          '<form id="salesSupportForm"><div class="modal-body"><div class="role-note">提交后由商机支撑主管统一分配人员。</div>',
           `<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>交付截止时间</label><input class="input" id="supportDeadline" type="datetime-local" value=""></div>`,
           '<div class="form-group"><label class="form-label"><span class="required-marker" aria-hidden="true">*</span>支撑需求</label><textarea class="input" id="supportContent" rows="3"></textarea></div>',
           '</div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">请求支撑</button></div></form>',
@@ -1107,31 +1131,28 @@
         openModal(
           formHtml,
         );
-        const supportPicker = $("#supportPeoplePicker"), supportActor=currentUser, supportForm=$("#salesSupportForm");
+        const supportActor=currentUser, supportForm=$("#salesSupportForm");
         let supportApplied=false;
-        bindSalesSupportPickers(supportForm);
         supportForm.onsubmit = (event) => {
           event.preventDefault();
           if(supportApplied || supportForm!==$("#salesSupportForm") || currentUser!==supportActor) return toast("当前无法执行该支撑操作");
-          const people = selectedSalesSupportPeople(supportPicker);
           const deadline = $("#supportDeadline").value;
           const content = $("#supportContent").value.trim();
-          if (!people.length || !deadline || !content) return toast("请填写全部必填支撑信息");
+          if (!deadline || !content) return toast("请填写全部必填支撑信息");
           if (!salesCanInitiateSupport(item)) return toast("当前无法执行该支撑操作");
-          if (!validSalesSupportSelection(people)) return toast("支撑人员已不符合当前候选条件，请重新选择");
-          if (people.some(code=>salesHasOpenSupport(item,code))) return toast("该商机已有所选人员的未关闭支撑请求，请重新选择");
-          const requests = salesBuildSupportRequests(item, people, deadline, content);
+          const requests = [newSupportDemand(item,deadline,content)];
           item.supports.push(...requests);
           supportApplied=true;
           item.updatedAt = salesNow();
           closeOverlay();
           renderPage();
-          toast("方案支撑已发起");
+          toast("已提交，等待主管分配");
         };
       }
 
       function handleSupportAction(item, support, action) {
         if (!salesSupportActorActive() || !opportunities.includes(item) || !salesCanRunSupportAction(item, support, action)) return toast("当前无法执行该支撑操作");
+        if (["assign","return","reassign","resubmit"].includes(action)) return openDispatchForm(item,support,action);
         const actionLabel = {
           respond: "确认接收",
           deliver: "提交支撑文件",
@@ -1832,6 +1853,14 @@
       }
 
       function bindSalesEvents() {
+        document.querySelectorAll("[data-dispatch-todo]").forEach(button=>{
+          button.onclick=()=>{
+            const id=button.dataset.dispatchTodo;
+            const row=salesVisibleSupportRequests().find(r=>r.support.id===id);
+            if (!row || !supportDispatchTodos().some(t=>t.supportId===id)) return toast("该待办已失效");
+            handleSupportAction(row.opportunity,row.support,row.support.status==="待分配"?"assign":"respond");
+          };
+        });
         document.querySelectorAll("[data-sales-page]").forEach((button) => {
           button.onclick = () => salesNavigate(button.dataset.salesPage);
         });

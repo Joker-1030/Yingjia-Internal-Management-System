@@ -225,6 +225,7 @@
         teacher: "老师",
         teachingManager: "教学管理人员",
         support: "商机支撑",
+        supportLead: "商机支撑主管",
         admin: "系统管理员",
       };
       const currentRoleTemplateNames = () => {
@@ -287,6 +288,7 @@
         if (page === "approvals") return Boolean(currentUser);
         if (["archive", "sales-dashboard"].includes(page)) return false;
         if (page === "employee-usage") return employeeUsageAccess();
+        if (page === "teacher-prices") return canReadTeacherPrices();
         if (page === "teacher-work") return teacherWorkAccess();
         if (page === "teacher-recommendations") return hasPermission("teacher-recommendations") && Boolean(teacherWorkSelf());
         if (page === "support-results") return false;
@@ -304,7 +306,7 @@
         if (page === "opportunity-detail") return hasPermission("opportunities") || salesCanViewSupportOpportunity(opportunities.find((item) => item.id === selectedOpportunityId));
         if (page === "opportunity-create") return hasPermission("opportunities");
         if (page === "sales-supports") {
-          return salesCanProcessSupportRequests() || salesCanViewSupportResults();
+          return salesIsSupportLead() || salesCanProcessSupportRequests() || salesCanViewSupportResults();
         }
         return hasPermission(page);
       };
@@ -398,6 +400,7 @@
         老师: "teacher",
         教学管理人员: "teachingManager",
         商机支撑: "support",
+        商机支撑主管: "supportLead",
         系统管理员: "admin",
       };
       function calculatedEmployeeScope(employee) {
@@ -438,6 +441,7 @@
           "生态合作员",
           "财务",
           "HR/人事",
+          "商机支撑主管",
           "商机支撑",
           "教学管理人员",
           "老师",
@@ -1455,7 +1459,7 @@
             return `<div class="nav-group"><div class="nav-title">${g.title}</div>${items
               .map((i) => {
                 const label =
-                  i.id === "teacher-work" && teacherPersonalScheduleView() ? "我的复盘" : i.id === "teachers" && teacherPersonalScheduleView()
+                  i.id === "teacher-prices" && canAccessPage("teachers") ? "内部结算价" : i.id === "teacher-work" && teacherPersonalScheduleView() ? "我的复盘" : i.id === "teachers" && teacherPersonalScheduleView()
                     ? "我的信息"
                     : i.id === "teacher-schedule" && teacherPersonalScheduleView() && !teacherHasCompanyScheduleAccess()
                     ? "我的排期"
@@ -1505,6 +1509,7 @@
         "city-management": "地市管理",
         settings: "客户基础配置",
         imports: "数据导入",
+        "teacher-prices": "老师管理",
         teachers: "老师管理",
         "teacher-schedule": "老师排期",
         "teacher-work": "授课复盘",
@@ -1568,6 +1573,7 @@
           "city-management": renderPmCityManagement,
           settings: renderSettings,
           imports: renderImports,
+          "teacher-prices": renderTeacherPrices,
           teachers: renderTeachers,
           "teacher-schedule": renderTeacherSchedule,
           "teacher-work": renderTeacherWork,

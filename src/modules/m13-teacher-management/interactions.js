@@ -34,16 +34,9 @@
           for (const [key, label] of teacherFeeKinds(internal)) {
             const value = row?.[key];
             if (value != null && (typeof value !== "object" || Array.isArray(value))) return { error: "课酬格式不正确" };
-            const amount = value?.fee == null || value.fee === "" ? null : value.fee;
-            if (key === "settlement") {
-              const error = teacherFeeError(amount);
-              if (error) return { error: `${type} · ${label}：${error}`, feeType: type, feeKind: key, quoteField: "Fee" };
-              fees[type][key] = { fee: amount == null ? null : Number(amount) };
-            } else {
-              const error = teacherQuoteError(value, teachingTypes.includes(type), value?._basis);
-              if (error) return { ...error, error: `${type} · ${label}：${error.error}`, feeType: type, feeKind: key };
-              fees[type][key] = Object.fromEntries(["untaxedFee", "taxRate", "fee"].map(field => [field, value?.[field] == null || value[field] === "" ? null : Number(value[field])]));
-            }
+            const error = teacherQuoteError(value, teachingTypes.includes(type), value?._basis);
+            if (error) return { ...error, error: `${type} · ${label}：${error.error}`, feeType: type, feeKind: key };
+            fees[type][key] = Object.fromEntries(["untaxedFee", "taxRate", "fee"].map(field => [field, value?.[field] == null || value[field] === "" ? null : Number(value[field])]));
           }
         }
         return { fees };
@@ -107,7 +100,7 @@
         const phone = type === "内部" ? employee.phone : String(draft.phone || "").trim();
         const wechat = String(draft.wechat || "").trim();
         if (!name) return { error: "请填写老师姓名", field: "tfName" };
-        if (!phone) return { error: "请填写手机号", field: "tfphone" };
+        if (type==="内部" && !phone) return { error: "请填写手机号", field: "tfphone" };
         if (phone && !/^1[3-9]\d{9}$/.test(phone)) return { error: "请填写有效手机号", field: "tfphone" };
         if (wechat && (wechat.length > 64 || /[\u0000-\u001f\u007f]/.test(wechat))) return { error: "微信号须为1-64字且不能包含控制字符", field: "tfwechat" };
         if (draft.gender && !TEACHER_GENDERS.includes(draft.gender)) return { error: "请选择有效性别", field: "tfGender" };
@@ -118,24 +111,35 @@
         if (draft.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email)) return { error: "邮箱格式不正确" };
         const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Shanghai" }).format(new Date());
         if (draft.birthDate && (!teacherValidDate(draft.birthDate) || draft.birthDate > today)) return { error: "请填写有效且不晚于今天的出生日期" };
-        let channels = [];
+        let channels = [], inactiveChannels = [];
         if (type === "外部") {
           const incoming = draft.channels || [];
           if (!Array.isArray(incoming) || incoming.some((channel) => !["agency", "personal"].includes(channel.kind) || !scopes.includes(channel.kind))) return { error: "无权修改该合作渠道" };
           const hidden = (existing?.channels || []).filter((channel) => !scopes.includes(channel.kind));
-          const protectedIds = new Set(hidden.map((channel) => channel.id));
+          const known=[...(existing?.channels||[]), ...(existing?.inactiveChannels||[])];
+          const invalid=incoming.some(c=>c.id && !known.some(old=>old.id===c.id && old.kind===c.kind));
+          if (invalid) return {error:"渠道已变化，请重新打开老师档案"};
           const ids = incoming.map((channel) => channel.id).filter(Boolean);
-          if (ids.length !== new Set(ids).size || ids.some((channelId) => protectedIds.has(channelId))) return { error: "渠道关联不正确" };
+          if (ids.length !== new Set(ids).size) return { error: "渠道关联不正确" };
           channels = [...hidden.map((channel) => ({ ...channel })), ...incoming.map((channel, index) => ({ id: channel.id || `CH-${id || 'new'}-${Date.now()}-${index}`, kind: channel.kind, agencyName: channel.kind === "agency" ? String(channel.agencyName || "").trim() : "", contact: channel.kind === "agency" ? String(channel.contact || "").trim() : "", phone: channel.kind === "agency" ? String(channel.phone || "").trim() : "", wechat: channel.kind === "agency" ? String(channel.wechat || "").trim() : "", email: channel.kind === "agency" ? String(channel.email || "").trim() : "", roleFees: channel.roleFees }))];
-          if (!channels.length || channels.filter((channel) => channel.kind === "personal").length > 1) return { error: "外部老师须至少保留一个渠道，个人渠道不可重复" };
+          if (!channels.length || channels.filter(c=>c.kind==="personal").length>1)
+            return {error:"请至少选择一个合作渠道，个人合作不可重复",field:"tfChannelKinds"};
+          if (channels.some(c=>c.kind==="personal") && !phone)
+            return {error:"个人合作须填写老师本人手机号",field:"tfphone"};
+          // 仅启用渠道参与项目取价和权限匹配。停用保留上次已保存的数据和原 ID。
+          inactiveChannels=known.filter(old=>!channels.some(c=>c.id===old.id));
+          if (inactiveChannels.some(c=>c.kind==="personal") && channels.some(c=>c.kind==="personal"))
+            return {error:"请恢复已有个人合作渠道",field:"tfChannelKinds"};
           for (const [channelIndex, channel] of channels.filter((item) => scopes.includes(item.kind)).entries()) {
             if (channel.kind === "agency" && !channel.agencyName) return { error: "请填写机构名称", channelIndex };
-            if (channel.phone && !/^[+\d\s()-]{5,30}$/.test(channel.phone)) return { error: "机构联系电话格式不正确", channelIndex };
+            if (channel.kind==="agency" && !channel.contact) return {error:"请填写机构联系人",channelIndex};
+            if (channel.kind==="agency" && !channel.phone) return {error:"请填写机构联系电话",channelIndex};
+            if (channel.phone && (!/^[+\d\s()-]{5,30}$/.test(channel.phone) || channel.phone.replace(/\D/g,"").length<5)) return { error: "机构联系电话格式不正确", channelIndex };
             if (channel.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(channel.email)) return { error: "机构联系人邮箱格式不正确", channelIndex };
             const normalized = teacherNormalizeRoleFees(channel.roleFees, false, draft.teachingTypes); if (normalized.error) return { ...normalized, channelIndex };
             channel.roleFees = normalized.fees;
             if (!teacherIsFacultySupervisor() && !hasFieldPermission("teacher_fee_view")) {
-              const before = existing?.channels.find((item) => item.id === channel.id);
+              const before = known.find((item) => item.id === channel.id);
               if (JSON.stringify(channel.roleFees) !== JSON.stringify(teacherNormalizeRoleFees(before?.roleFees, false).fees)) return { error: "无权修改课酬" };
             }
           }
@@ -143,7 +147,7 @@
         if (existing && !teacherIsFacultySupervisor() && !hasFieldPermission("teacher_contact_view")) {
           const changedContact = ["email", "wechat", ...(type === "外部" ? ["phone"] : [])].some(key => String(draft[key] || "") !== String(existing[key] || ""));
           const changedChannelContact = channels.some(channel => {
-            const before = existing.channels.find(item => item.id === channel.id);
+            const before = [...existing.channels,...(existing.inactiveChannels||[])].find(item => item.id === channel.id);
             return ["contact", "phone", "email", "wechat"].some(key => String(channel[key] || "") !== String(before?.[key] || ""));
           });
           if (changedContact || changedChannelContact) return { error: "无权修改完整联系方式" };
@@ -157,7 +161,9 @@
         const confirmation = existing ? teacherTypeRemovalImpact(existing, draft) : null;
         if (confirmation && confirmation.key !== typeRemovalKey) return { typeRemovalConfirmation: confirmation };
         const newId = existing?.id || `T${String(Math.max(0, ...teachers.map((teacher) => Number(teacher.id.slice(1)) || 0)) + 1).padStart(3, "0")}`;
-        const payload = { id: newId, type, portrait: portrait ? {...portrait} : null, employeeCode: type === "内部" ? employeeCode : "", name, phone: type === "内部" ? "" : phone, intro: String(draft.intro || "").trim(), gender: String(draft.gender || ""), birthDate: draft.birthDate || "", education: String(draft.education || "").trim(), email: String(draft.email || "").trim(), wechat, directions: [...new Set(draft.directions)], teachingTypes: [...new Set(draft.teachingTypes)], residenceProvince: draft.residenceProvince, residenceCity: draft.residenceCity, channels, ...(type === "内部" ? { roleFees } : { cooperationType }), version: (existing?.version || 0) + 1 };
+        const payload = { id: newId, type, portrait: portrait ? {...portrait} : null, employeeCode: type === "内部" ? employeeCode : "", name, phone: type === "内部" ? "" : phone, intro: String(draft.intro || "").trim(), gender: String(draft.gender || ""), birthDate: draft.birthDate || "", education: String(draft.education || "").trim(), email: String(draft.email || "").trim(), wechat, directions: [...new Set(draft.directions)], teachingTypes: [...new Set(draft.teachingTypes)], residenceProvince: draft.residenceProvince, residenceCity: draft.residenceCity, channels, ...(type === "内部" ? { roleFees } : { cooperationType, inactiveChannels }), version: (existing?.version || 0) + 1 };
+        // 教学表单无结算价写权限，合并保存当下的财务值，不采用草稿快照。
+        if (type === "内部") preserveSettlementFees(roleFees, existing);
         if (existing) Object.assign(existing, payload);
         else teachers.push({ ...payload, status: type === "外部" ? "停用" : "启用", resumes: [], materials: [], unavailable: [] });
         return { teacher: teacherById(newId) };
@@ -221,10 +227,10 @@
       }
       function teacherRoleFeeForm(prefix, fees, internal) {
         const kind = internal ? "standard" : "reference", label = internal ? "对外标准报价" : "渠道参考报价";
-        const note = internal ? "对外标准报价用于师资对外合作和项目报价参考；内部结算课酬为公司内部结算参考，选填，不参与对外报价。" : "参考报价用于当前合作渠道的选师及项目报价参考。";
-        return `<div class="form-group full"><span class="form-label">${label}</span><div class="list-sub">${note}</div><div class="list-sub">不含税价、税率、含税价均必填，填写任意两项计算第三项；价格单位元/天，税率填6表示6%，双0价格须手填税率。</div><div class="table-wrap"><table class="teacher-fee-table" data-teacher-fee-table><thead><tr><th>授课类型</th><th>不含税价（元/天） *</th><th>税率（%） *</th><th>含税价（元/天） *</th>${internal ? '<th>内部结算课酬<br>（元/天，选填）</th>' : ""}</tr></thead><tbody>${TEACHER_TEACHING_TYPES.map((type, index) => {
+        const note = internal ? "对外标准报价用于师资对外合作和项目报价参考。" : "参考报价用于当前合作渠道的选师及项目报价参考。";
+        return `<div class="form-group full"><span class="form-label">${label}</span><div class="list-sub">${note}</div><div class="list-sub">不含税价、税率、含税价均必填，填写任意两项计算第三项；价格单位元/天，税率填6表示6%，双0价格须手填税率。</div><div class="table-wrap"><table class="teacher-fee-table" data-teacher-fee-table><thead><tr><th>授课类型</th><th>不含税价（元/天） *</th><th>税率（%） *</th><th>含税价（元/天） *</th></tr></thead><tbody>${TEACHER_TEACHING_TYPES.map((type, index) => {
           const value = fees?.[type]?.[kind], id = prefix + index + kind;
-          return `<tr data-teacher-fee-type="${type}" data-quote-prefix="${id}" data-quote-validation-basis="${value && !teacherQuoteError(value, true, "taxed") && teacherQuoteError(value, true, "untaxed") ? "taxed" : "untaxed"}" hidden><th>${type}</th>${[["untaxedFee","UntaxedFee","不含税价"],["taxRate","TaxRate","税率"],["fee","Fee","含税价"]].map(([field,suffix,title]) => `<td><input class="input" id="${id}${suffix}" type="number" min="0" max="${field === "taxRate" ? 100 : 999999.99}" step="0.01" required data-teacher-quote-field="${field}" aria-label="${type}${label}${title}（${field === "taxRate" ? "%" : "元/天"}）" placeholder="必填" value="${escapeHtml(value?.[field] ?? "")}"></td>`).join("")}${internal ? `<td><input class="input" id="${prefix}${index}settlementFee" type="number" min="0" max="999999.99" step="0.01" aria-label="${type}内部结算课酬（元/天）" placeholder="选填" value="${escapeHtml(fees?.[type]?.settlement?.fee ?? "")}"></td>` : ""}</tr>`;
+          return `<tr data-teacher-fee-type="${type}" data-quote-prefix="${id}" data-quote-validation-basis="${value && !teacherQuoteError(value, true, "taxed") && teacherQuoteError(value, true, "untaxed") ? "taxed" : "untaxed"}" hidden><th>${type}</th>${[["untaxedFee","UntaxedFee","不含税价"],["taxRate","TaxRate","税率"],["fee","Fee","含税价"]].map(([field,suffix,title]) => `<td><input class="input" id="${id}${suffix}" type="number" min="0" max="${field === "taxRate" ? 100 : 999999.99}" step="0.01" required data-teacher-quote-field="${field}" aria-label="${type}${label}${title}（${field === "taxRate" ? "%" : "元/天"}）" placeholder="必填" value="${escapeHtml(value?.[field] ?? "")}"></td>`).join("")}</tr>`;
         }).join("")}</tbody></table></div></div>`;
       }
       function teacherQuoteInputNumber(input, field) {
@@ -267,17 +273,23 @@
       function teacherReadRoleFees(prefix, internal, before) {
         return Object.fromEntries(TEACHER_TEACHING_TYPES.map((type, index) => [type, Object.fromEntries(teacherFeeKinds(internal).map(([key]) => {
           const id = prefix + index + key, fee = $("#" + id + "Fee");
-          return [key, !fee ? before?.[type]?.[key] || { fee: null } : key === "settlement" ? { fee: fee.value.trim() } : {
+          return [key, !fee ? before?.[type]?.[key] || { fee: null } : {
             untaxedFee: $("#" + id + "UntaxedFee").value.trim(), taxRate: $("#" + id + "TaxRate").value.trim(), fee: fee.value.trim(), _basis: fee.closest("[data-teacher-fee-type]").dataset.quoteValidationBasis || fee.closest("[data-teacher-fee-type]").dataset.quoteBasis || "untaxed"
           }];
         }))]));
       }
       function teacherContactInput(label, key, value, prefix = "tf") {
-        return teacherInput(label, prefix + key, "", key === "email" ? "email" : "text", `data-teacher-contact="${key}" data-unchanged="true" placeholder="${escapeHtml(value ? maskTeacherContact(value, key) + '（留空保持原值）' : prefix === 'tf' && key === 'phone' ? '请输入手机号' : '选填')}"`);
+        return teacherInput(label, prefix + key, "", key === "email" ? "email" : "text", `data-teacher-contact="${key}" data-unchanged="true" placeholder="${escapeHtml(value ? maskTeacherContact(value, key) + '（留空保持原值）' : key === 'phone' ? (prefix === 'tf' ? '请输入手机号' : '请输入机构联系电话') : '选填')}"`);
       }
       function teacherChannelForm(channel = {}, index = 0) {
         const prefix = "tc" + index;
-        return `<section class="teacher-channel-card teacher-channel-editor" data-teacher-channel-row data-channel-id="${escapeHtml(channel.id || "")}" data-channel-kind="${channel.kind || "agency"}" data-channel-prefix="${prefix}"><div class="teacher-channel-head"><strong data-channel-title>${channel.kind === "personal" ? "个人合作" : escapeHtml(channel.agencyName || "机构合作")}</strong><button type="button" class="btn btn-sm" data-remove-teacher-channel>移除</button></div><div class="form-grid teacher-channel-body">${(teacherIsFacultySupervisor() || hasFieldPermission("teacher_fee_view")) ? teacherRoleFeeForm(prefix, channel.roleFees, false) : ""}${channel.kind !== "personal" ? teacherInput("机构名称 *", prefix + "Agency", channel.agencyName || "") + teacherInput("联系人", prefix + "Contact", channel.contact || "") + teacherContactInput("联系电话", "phone", channel.phone, prefix) + teacherContactInput("联系人微信号", "wechat", channel.wechat, prefix) + teacherContactInput("联系人邮箱", "email", channel.email, prefix) : ""}</div></section>`;
+        return `<section class="teacher-channel-card teacher-channel-editor" data-teacher-channel-row data-channel-id="${escapeHtml(channel.id || "")}" data-channel-kind="${channel.kind || "agency"}" data-channel-prefix="${prefix}"><div class="teacher-channel-head"><strong data-channel-title>${channel.kind === "personal" ? "个人合作" : escapeHtml(channel.agencyName || "机构合作")}</strong><button type="button" class="btn btn-sm" data-remove-teacher-channel>${channel.id?"停用":"移除"}</button></div><div class="form-grid teacher-channel-body">${(teacherIsFacultySupervisor() || hasFieldPermission("teacher_fee_view")) ? teacherRoleFeeForm(prefix, channel.roleFees, false) : ""}${channel.kind !== "personal" ? teacherInput("机构名称 *", prefix + "Agency", channel.agencyName || "") + teacherInput("联系人 *", prefix + "Contact", channel.contact || "") + teacherContactInput("联系电话 *", "phone", channel.phone, prefix) + teacherContactInput("联系人微信号", "wechat", channel.wechat, prefix) + teacherContactInput("联系人邮箱", "email", channel.email, prefix) : ""}</div></section>`;
+      }
+      function teacherChannelKindsHtml(teacher,scopes) {
+        return `<div class="form-group full" id="tfChannelKinds"><span class="form-label">合作渠道 *</span>
+          <div class="teacher-form-actions">${[["personal","个人合作"],["agency","机构合作"]].filter(([kind])=>scopes.includes(kind)).map(([kind,label])=>
+            `<label class="teacher-channel-choice"><input type="checkbox" data-channel-choice="${kind}" ${teacher?.channels.some(c=>c.kind===kind)?"checked":""}> ${label}</label>`).join("")}</div>
+          <span class="list-sub" id="tfChannelHelp"></span></div>`;
       }
       function openTeacherForm(id = "") {
         const teacher = id ? teacherById(id) : null;
@@ -288,7 +300,7 @@
         const employeeOptions = employees.filter((employee) => employeeHasRole(employee, "老师") && (!teachers.some((item) => item.employeeCode === employee.code) || employee.code === teacher?.employeeCode));
         openModal(`<div class="modal-head"><div class="modal-title">${teacher ? "编辑老师 · " + escapeHtml(teacherName(teacher)) : "新增老师"}</div><button class="icon-btn close" data-close aria-label="关闭">×</button></div><form id="teacherForm" novalidate>
           <div class="tabs teacher-profile-tabs" role="tablist" aria-label="老师档案页签">${[["basic","基本信息"],["fees","课酬与渠道"],["materials","资料附件"]].map(([key,label])=>`<button type="button" role="tab" class="tab ${key==='basic'?'active':''}" data-profile-tab="${key}" aria-selected="${key==='basic'}">${label}</button>`).join('')}</div>
-          <div class="modal-body teacher-form"><div class="form-grid" data-profile-panel="basic"><div class="form-group full"><span class="form-label">证件照（选填）</span><div class="teacher-portrait-editor"><div id="tfPortraitPreview">${teacherPortraitHtml(teacher)}</div><div><label class="btn btn-sm teacher-upload-label">上传证件照<input id="tfPortrait" type="file" accept=".jpg,.jpeg,.png" aria-label="上传证件照"></label> <button class="btn btn-sm" type="button" id="tfPortraitRemove" ${teacher?.portrait ? "" : "hidden"}>移除</button><div class="list-sub">JPG、JPEG、PNG，不超过20MB</div><div class="field-error" id="tfPortraitError" role="alert"></div></div></div></div><label class="form-group"><span class="form-label">老师来源 *</span><select class="input" id="tfType" ${teacher ? "disabled" : ""}>${["内部", "外部"].filter((item) => item === "内部" ? scopes.includes("internal") : scopes.some((scope) => scope !== "internal")).map((item) => `<option ${type === item ? "selected" : ""}>${item}</option>`).join("")}</select></label><div id="tfCooperationGroup">${teacherSelect("合作属性", "tfCooperationType", teacher?.cooperationType || "", TEACHER_COOPERATION_TYPES)}</div><label class="form-group" id="tfEmployeeGroup"><span class="form-label">关联员工 *</span><select class="input" id="tfEmployee" ${teacher ? "disabled" : ""}><option value="">请选择老师角色员工</option>${employeeOptions.map((employee) => `<option value="${employee.code}" ${teacher?.employeeCode === employee.code ? "selected" : ""}>${escapeHtml(employee.name)}（${employee.code}）</option>`).join("")}</select></label>${teacherInput("老师姓名 *", "tfName", teacher ? teacherName(teacher) : "")}${teacherContactInput("手机号 *", "phone", teacher && teacherRawContact(teacher, "phone"))}${teacherContactInput("微信号", "wechat", teacher?.wechat)}${teacherSelect("性别", "tfGender", teacher?.gender || "", TEACHER_GENDERS)}${teacherSelect("学历 *", "tfEducation", teacher?.education || "", TEACHER_EDUCATIONS, true)}${teacherInput("出生日期", "tfBirth", teacher?.birthDate || "", "date")}${teacherContactInput("邮箱", "email", teacher?.email)}<div class="form-group full"><span class="form-label">授课类型 *</span><div class="choice-grid">${TEACHER_TEACHING_TYPES.map((item) => `<label class="choice-item"><input type="checkbox" data-teacher-type value="${item}" ${teacher?.teachingTypes.includes(item) ? "checked" : ""}><span>${item}</span></label>`).join("")}</div></div><label class="form-group"><span class="form-label">常驻省份 *</span><select class="input" id="tfResidenceProvince"><option value="">请选择省份</option>${Object.keys(administrativeDivisions).map((province) => `<option ${teacher?.residenceProvince === province ? "selected" : ""}>${escapeHtml(province)}</option>`).join("")}</select></label><label class="form-group"><span class="form-label">常驻城市 *</span><select class="input" id="tfResidenceCity"></select></label>${teacherDirectionPicker(teacher)}<label class="form-group full"><span class="form-label">简介</span><textarea class="input" id="tfIntro" rows="2">${escapeHtml(teacher?.intro || "")}</textarea></label></div><div class="form-grid" data-profile-panel="fees" hidden>${teacherIsFacultySupervisor() || hasFieldPermission("teacher_fee_view") ? '<div class="form-group full" data-teacher-fee-empty hidden><div class="list-sub">请先选择授课类型，才能填写对应报价。</div><div><button type="button" class="btn btn-sm" id="tfChooseFeeTypes">选择授课类型</button></div></div>' : ""}<div id="tfInternalFeeGroup" class="teacher-form-section">${teacherIsFacultySupervisor() || hasFieldPermission("teacher_fee_view") ? teacherRoleFeeForm("tfInternal", teacher?.roleFees, true) : ""}</div><div id="tfChannelsGroup" class="form-group full"><span class="form-label">合作渠道 *</span><div class="teacher-form-actions">${scopes.includes("agency") ? '<button type="button" class="btn btn-sm" id="tfAddAgency">添加机构渠道</button>' : ""}${scopes.includes("personal") ? '<button type="button" class="btn btn-sm" id="tfAddPersonal">添加个人渠道</button>' : ""}</div><div id="tfChannels">${(teacher?.channels || []).filter((channel) => scopes.includes(channel.kind)).map(teacherChannelForm).join("")}</div></div></div><div data-profile-panel="materials" hidden>${teacherProfileMaterialsEditor(teacher)}</div></div>
+          <div class="modal-body teacher-form"><div class="form-grid" data-profile-panel="basic"><div class="form-group full"><span class="form-label">证件照（选填）</span><div class="teacher-portrait-editor"><div id="tfPortraitPreview">${teacherPortraitHtml(teacher)}</div><div><label class="btn btn-sm teacher-upload-label">上传证件照<input id="tfPortrait" type="file" accept=".jpg,.jpeg,.png" aria-label="上传证件照"></label> <button class="btn btn-sm" type="button" id="tfPortraitRemove" ${teacher?.portrait ? "" : "hidden"}>移除</button><div class="list-sub">JPG、JPEG、PNG，不超过20MB</div><div class="field-error" id="tfPortraitError" role="alert"></div></div></div></div><label class="form-group"><span class="form-label">老师来源 *</span><select class="input" id="tfType" ${teacher ? "disabled" : ""}>${["内部", "外部"].filter((item) => item === "内部" ? scopes.includes("internal") : scopes.some((scope) => scope !== "internal")).map((item) => `<option ${type === item ? "selected" : ""}>${item}</option>`).join("")}</select></label>${teacherChannelKindsHtml(teacher,scopes)}<div id="tfCooperationGroup">${teacherSelect("合作属性", "tfCooperationType", teacher?.cooperationType || "", TEACHER_COOPERATION_TYPES)}</div><label class="form-group" id="tfEmployeeGroup"><span class="form-label">关联员工 *</span><select class="input" id="tfEmployee" ${teacher ? "disabled" : ""}><option value="">请选择老师角色员工</option>${employeeOptions.map((employee) => `<option value="${employee.code}" ${teacher?.employeeCode === employee.code ? "selected" : ""}>${escapeHtml(employee.name)}（${employee.code}）</option>`).join("")}</select></label>${teacherInput("老师姓名 *", "tfName", teacher ? teacherName(teacher) : "")}${teacherContactInput("手机号 *", "phone", teacher && teacherRawContact(teacher, "phone"))}${teacherContactInput("微信号", "wechat", teacher?.wechat)}${teacherSelect("性别", "tfGender", teacher?.gender || "", TEACHER_GENDERS)}${teacherSelect("学历 *", "tfEducation", teacher?.education || "", TEACHER_EDUCATIONS, true)}${teacherInput("出生日期", "tfBirth", teacher?.birthDate || "", "date")}${teacherContactInput("邮箱", "email", teacher?.email)}<div class="form-group full"><span class="form-label">授课类型 *</span><div class="choice-grid">${TEACHER_TEACHING_TYPES.map((item) => `<label class="choice-item"><input type="checkbox" data-teacher-type value="${item}" ${teacher?.teachingTypes.includes(item) ? "checked" : ""}><span>${item}</span></label>`).join("")}</div></div><label class="form-group"><span class="form-label">常驻省份 *</span><select class="input" id="tfResidenceProvince"><option value="">请选择省份</option>${Object.keys(administrativeDivisions).map((province) => `<option ${teacher?.residenceProvince === province ? "selected" : ""}>${escapeHtml(province)}</option>`).join("")}</select></label><label class="form-group"><span class="form-label">常驻城市 *</span><select class="input" id="tfResidenceCity"></select></label>${teacherDirectionPicker(teacher)}<label class="form-group full"><span class="form-label">简介</span><textarea class="input" id="tfIntro" rows="2">${escapeHtml(teacher?.intro || "")}</textarea></label></div><div class="form-grid" data-profile-panel="fees" hidden>${teacherIsFacultySupervisor() || hasFieldPermission("teacher_fee_view") ? '<div class="form-group full" data-teacher-fee-empty hidden><div class="list-sub">请先选择授课类型，才能填写对应报价。</div><div><button type="button" class="btn btn-sm" id="tfChooseFeeTypes">选择授课类型</button></div></div>' : ""}<div id="tfInternalFeeGroup" class="teacher-form-section">${teacherIsFacultySupervisor() || hasFieldPermission("teacher_fee_view") ? teacherRoleFeeForm("tfInternal", teacher?.roleFees, true) : ""}</div><div id="tfChannelsGroup" class="form-group full"><div class="teacher-form-actions"><button type="button" class="btn btn-sm" id="tfChooseChannels">选择合作渠道</button><button type="button" class="btn btn-sm" id="tfAddAgency">添加合作机构</button><div id="tfRestoreAgencies"></div></div><div id="tfChannels">${(teacher?.channels || []).filter(channel=>scopes.includes(channel.kind)).map(teacherChannelForm).join("")}</div></div></div><div data-profile-panel="materials" hidden>${teacherProfileMaterialsEditor(teacher)}</div></div>
           <div class="modal-foot"><div class="field-error teacher-form-error" id="tfError" role="alert"></div><button type="button" class="btn" data-close>取消</button><button type="submit" class="btn btn-primary" id="tfSave">保存</button></div></form>`);
         $("#modalLayer .modal").classList.add("teacher-profile-modal");
         const form = $("#teacherForm");
@@ -345,11 +357,19 @@
         updateDirections();
         const updateResidence = (city = "") => { $("#tfResidenceCity").innerHTML = '<option value="">请选择城市</option>' + Object.keys(administrativeDivisions[$("#tfResidenceProvince").value] || {}).map((item) => `<option ${item === city ? "selected" : ""}>${escapeHtml(item)}</option>`).join(""); };
         $("#tfResidenceProvince").onchange = () => updateResidence(); updateResidence(teacher?.residenceCity);
+        const choices=[...form.querySelectorAll("[data-channel-choice]")];
+        const checked=kind=>choices.some(input=>input.dataset.channelChoice===kind && input.checked);
+        const channelRows=()=>[...form.querySelectorAll("[data-teacher-channel-row]")];
+        const activeRows=()=>channelRows().filter(row=>!row.hidden);
+        const hiddenAgency=teacher?.channels.some(c=>c.kind==="agency" && !scopes.includes("agency"));
+        const hiddenPersonal=teacher?.channels.some(c=>c.kind==="personal" && !scopes.includes("personal"));
         let channelIndex = (teacher?.channels.length || 0) + 1;
         const updateType = () => {
           const internal = $("#tfType").value === "内部";
           $("#tfEmployeeGroup").style.display = internal ? "" : "none";
           $("#tfCooperationGroup").style.display = internal ? "none" : "";
+          $("#tfChannelKinds").hidden=internal;
+          choices.forEach(input=>input.disabled=internal);
           $("#tfCooperationType").disabled = internal;
           $("#tfName").disabled = internal; $("#tfphone").disabled = internal;
           $("#tfInternalFeeGroup").style.display = internal ? "contents" : "none";
@@ -357,9 +377,17 @@
           if (internal) { const employee = employees.find((item) => item.code === $("#tfEmployee").value); $("#tfName").value = employee?.name || ""; $("#tfphone").value = employee ? displayEmployeePhone(employee) : ""; }
           else { $("#tfName").value = teacher?.name || ""; $("#tfphone").value = ""; }
         };
-        $("#tfType").onchange = updateType; $("#tfEmployee").onchange = updateType; updateType();
+
         const bindRows = () => {
-          document.querySelectorAll("[data-remove-teacher-channel]").forEach((button) => button.onclick = (event) => { event.preventDefault(); event.stopPropagation(); button.closest("[data-teacher-channel-row]").remove(); });
+          form.querySelectorAll("[data-remove-teacher-channel]").forEach(button=>button.onclick=()=>{
+            const row=button.closest("[data-teacher-channel-row]");
+            const kind=row.dataset.channelKind;
+            if (activeRows().filter(r=>r.dataset.channelKind===kind).length===1) {
+              choices.find(input=>input.dataset.channelChoice===kind).checked=false;
+            } else if (row.dataset.channelId) row.dataset.paused="true";
+            else row.remove();
+            syncChannels();
+          });
           document.querySelectorAll("[data-teacher-channel-row]").forEach((row) => {
             const agency = row.querySelector("#" + row.dataset.channelPrefix + "Agency");
             if (agency) agency.oninput = () => row.querySelector("[data-channel-title]").textContent = agency.value.trim() || "机构合作";
@@ -368,17 +396,60 @@
           teacherSyncFeeTypes(form);
           teacherBindQuoteInputs(form);
         }; bindRows();
-        const addChannel = (kind) => { $("#tfChannels").insertAdjacentHTML("beforeend", teacherChannelForm({ kind }, channelIndex++)); bindRows(); const row = $("#tfChannels").lastElementChild; row.scrollIntoView({ block: "nearest" }); [...row.querySelectorAll("input")].find(input => !input.closest("[hidden]"))?.focus({ preventScroll: true }); };
-        if ($("#tfAddAgency")) $("#tfAddAgency").onclick = () => addChannel("agency");
-        if ($("#tfAddPersonal")) $("#tfAddPersonal").onclick = () => { if (document.querySelector('[data-channel-kind="personal"]')) return toast("已添加个人渠道"); addChannel("personal"); };
+        const addChannel=channel=>{
+          $("#tfChannels").insertAdjacentHTML("beforeend",teacherChannelForm(channel,channelIndex++));
+          bindRows();
+          return $("#tfChannels").lastElementChild;
+        };
+        function syncChannels() {
+          const internal=$("#tfType").value==="内部";
+          const required=internal || hiddenPersonal || checked("personal");
+          $("#tfphone").closest("label").querySelector(".form-label").textContent=required?"手机号 *":"手机号（选填）";
+          $("#tfChannelHelp").textContent=(required?"个人合作须填写老师本人手机号。":checked("agency") || hiddenAgency ? "仅机构合作时，老师本人联系方式可留空。" : "请至少选择一个合作渠道。")
+            + (teacher?"取消勾选并保存后，重新勾选可恢复原资料和报价。":"");
+          for (const kind of ["personal","agency"]) {
+            if (internal || !checked(kind)) continue;
+            const rows=channelRows().filter(row=>row.dataset.channelKind===kind);
+            for (const old of teacher?.inactiveChannels||[]) {
+              if (old.kind!==kind || rows.some(row=>row.dataset.channelId===old.id)) continue;
+              const row=addChannel(old);
+              if (rows.length) row.dataset.paused="true";
+            }
+            if (!channelRows().some(row=>row.dataset.channelKind===kind)) addChannel({kind});
+          }
+          const restore=$("#tfRestoreAgencies");
+          restore.replaceChildren();
+          for (const row of channelRows()) {
+            const enabled=!internal && checked(row.dataset.channelKind);
+            row.hidden=!enabled || row.dataset.paused==="true";
+            if (enabled && row.dataset.paused==="true") {
+              const button=document.createElement("button");
+              button.type="button";button.className="link";
+              button.textContent="恢复 "+row.querySelector("[data-channel-title]").textContent;
+              button.onclick=()=>{delete row.dataset.paused;syncChannels();};
+              restore.append(button);
+            }
+          }
+          $("#tfAddAgency").hidden=internal || !checked("agency");
+          $("#tfChooseChannels").hidden=internal || !!activeRows().length;
+        }
+        choices.forEach(input=>input.onchange=syncChannels);
+        $("#tfChooseChannels").onclick=()=>{showProfileTab("basic");choices[0]?.focus();};
+        $("#tfAddAgency").onclick=()=>{
+          if (!checked("agency")) return;
+          const row=addChannel({kind:"agency"});
+          row.scrollIntoView({block:"nearest"});row.querySelector("input")?.focus({preventScroll:true});
+        };
+        $("#tfType").onchange=$("#tfEmployee").onchange=()=>{updateType();syncChannels();};
+        updateType();syncChannels();
         $("#teacherForm").onsubmit = async (event) => {
           event.preventDefault();
           if (portraitPending) return;
           if ($("#teacherForm") !== form || currentUser !== actor || (teacher ? !teacherCanManage(teacher) : !teacherCanCreate())) return toast("权限已变化，请重新打开");
           const get = (selector) => $(selector)?.value.trim() || "";
           const contactValue = (prefix, key, original) => { const input = $("#" + prefix + key); return input?.dataset.unchanged === "true" ? original || "" : input?.value.trim() || ""; };
-          const channels = [...document.querySelectorAll("[data-teacher-channel-row]")].map((row) => {
-            const prefix = row.dataset.channelPrefix, before = teacher?.channels.find((item) => item.id === row.dataset.channelId);
+          const channels = activeRows().map((row) => {
+            const prefix = row.dataset.channelPrefix, before = [...(teacher?.channels||[]),...(teacher?.inactiveChannels||[])].find(item=>item.id===row.dataset.channelId);
             return { id: row.dataset.channelId, kind: row.dataset.channelKind, agencyName: get("#" + prefix + "Agency"), contact: get("#" + prefix + "Contact"), ...Object.fromEntries(["phone", "email", "wechat"].map((key) => [key, contactValue(prefix, key, before?.[key])])), roleFees: teacherReadRoleFees(prefix, false, before?.roleFees) };
           });
           const draft = { version: expectedVersion, portrait: profilePortrait, type: get("#tfType"), cooperationType: get("#tfType") === "外部" ? get("#tfCooperationType") : "", employeeCode: get("#tfEmployee"), name: get("#tfName"), phone: contactValue("tf", "phone", teacher && teacherRawContact(teacher, "phone")), email: contactValue("tf", "email", teacher?.email), wechat: contactValue("tf", "wechat", teacher?.wechat), gender: get("#tfGender"), birthDate: get("#tfBirth"), education: get("#tfEducation"), intro: get("#tfIntro"), directions: [...document.querySelectorAll("[data-teacher-direction]:checked")].map((input) => input.value), channels, teachingTypes: [...document.querySelectorAll("[data-teacher-type]:checked")].map((input) => input.value), residenceProvince: get("#tfResidenceProvince"), residenceCity: get("#tfResidenceCity"), roleFees: teacherReadRoleFees("tfInternal", true, teacher?.roleFees) };
@@ -397,7 +468,7 @@
             const result = teacherSaveProfile(id, draft, confirmationKey);
             if (result.error) {
               restoreEditor(); $("#tfError").textContent = result.error;
-              const channel = Number.isInteger(result.channelIndex) ? [...form.querySelectorAll("[data-teacher-channel-row]")][result.channelIndex] : null;
+              const channel = Number.isInteger(result.channelIndex) ? activeRows()[result.channelIndex] : null;
               const feeId = result.feeType ? (channel?.dataset.channelPrefix || "tfInternal") + TEACHER_TEACHING_TYPES.indexOf(result.feeType) + result.feeKind + result.quoteField : "";
               const target = feeId ? $("#" + feeId) : channel || (result.field ? $("#" + result.field) : null);
               showProfileTab(Number.isInteger(result.channelIndex) || result.feeType || (!result.field && /课酬|渠道|报价|税率/.test(result.error)) ? "fees" : "basic");
@@ -411,6 +482,54 @@
           };
           save();
         };
+      }
+      function openTeacherAvailability() {
+        if (currentPage !== "teacher-schedule" || !teacherWorkActorActive() || !teacherScheduleContext().managing) return;
+        const actor = currentUser;
+        openModal(teacherAvailabilityHtml());
+        const form = $("#teacherAvailabilityForm");
+        const startField = $("#teacherFreeStart"), endField = $("#teacherFreeEnd");
+        const error = $("#teacherFreeError"), results = $("#teacherFreeResults");
+        $("#teacherFreeClear").onclick = () => {
+          startField.value = endField.value = "";
+          error.textContent = results.innerHTML = "";
+          startField.focus?.();
+        };
+        form.onsubmit = event => {
+          event.preventDefault();
+          if (form !== $("#teacherAvailabilityForm")) return;
+          if (currentUser !== actor || currentPage !== "teacher-schedule" || !teacherWorkActorActive()) {
+            closeOverlay();
+            return;
+          }
+          const { managing, selected } = teacherScheduleContext();
+          if (!managing) {
+            closeOverlay();
+            return;
+          }
+          const start = startField.value, end = endField.value;
+          if (!teacherValidDate(start) || !teacherValidDate(end)) {
+            error.textContent = "请填写有效的开始日期和结束日期";
+            return;
+          }
+          if (start > end) {
+            error.textContent = "结束日期不能早于开始日期";
+            return;
+          }
+          const checked = new Set(Array.from(form.querySelectorAll('input[name="teacherFreeType"]:checked'), input => input.value));
+          if (!checked.size) {
+            error.textContent = "请至少选择一种授课类型";
+            return;
+          }
+          const types = TEACHER_TEACHING_TYPES.filter(type => checked.has(type));
+          if (types.length !== checked.size) {
+            error.textContent = "请选择有效的授课类型";
+            return;
+          }
+          error.textContent = "";
+          results.innerHTML = teacherAvailabilityResultsHtml(selected, start, end, types);
+        };
+        startField.focus?.();
       }
       function openTeacherUnavailable(teacherId = "", itemId = "") {
         const teacher = teacherById(teacherId), item = teacher?.unavailable.find((entry) => entry.id === itemId);
@@ -507,6 +626,7 @@
           };
           $("#teacherListReset").onclick = () => apply(teacherEmptyListFilters());
         }
+        if ($("#teacherAvailabilityOpen")) $("#teacherAvailabilityOpen").onclick = openTeacherAvailability;
         if ($("#teacherScheduleMonth")) $("#teacherScheduleMonth").onchange = (event) => {
           if (!/^\d{4}-\d{2}$/.test(event.target.value) || !teacherValidDate(event.target.value + "-01")) return;
           teacherScheduleContext(); teacherScheduleState.month = event.target.value; renderPage();
@@ -554,4 +674,83 @@
           });
         });
         document.querySelectorAll("[data-teacher-resume]").forEach((button) => button.onclick = () => openTeacherResume(button.dataset.teacherResume, button.dataset.resumeId, button.hasAttribute("data-resume-download")));
+      }
+
+      function preserveSettlementFees(fees,existing) {
+        for (const role of TEACHER_TEACHING_TYPES)
+          fees[role].settlement=existing?.roleFees?.[role]?.settlement || {fee:null};
+      }
+      function teacherPriceVersion(t) {
+        return JSON.stringify([t.employeeCode,t.teachingTypes,t.priceChanges?.length||0,teacherPriceRoles(t).map(role=>teacherPriceValue(t,role))]);
+      }
+      function saveTeacherPrices(id,actor,version,values) {
+        const t=teacherById(id);
+        if (!canWriteTeacherPrices() || currentUser!==actor || t?.type!=="内部") return "当前账号无权维护内部结算价";
+        if (teacherPriceVersion(t)!==version) return "老师信息或结算价已变更，请重新打开";
+        const changes=[];
+        for (const role of teacherPriceRoles(t)) {
+          const before=teacherPriceValue(t,role);
+          const raw=String(values[role]??"").trim();
+          if (!raw && before==null) continue;
+          const error=teacherFeeError(raw);
+          if (error) return role+" · "+error;
+          if (Number(raw)!==before) changes.push({role,before,after:Number(raw)});
+        }
+        if (!changes.length) return "请填写或修改结算价";
+        const time=recordCreatedAt();
+        for (const change of changes) {
+          t.roleFees ||= {};
+          t.roleFees[change.role] ||= {};
+          t.roleFees[change.role].settlement={fee:change.after};
+          Object.assign(change,{time,actor:actor.name});
+        }
+        t.priceChanges=[...changes,...(t.priceChanges||[])];
+        return "";
+      }
+      function openTeacherPriceEditor(id) {
+        const t=teacherById(id);
+        if (!canWriteTeacherPrices() || t?.type!=="内部") return;
+        const actor=currentUser,version=teacherPriceVersion(t),roles=teacherPriceRoles(t);
+        const [name,dept,directions]=teacherPriceProfile(t);
+        const fields=roles.map((role,i)=>`<div class="form-group"><label for="teacherPrice${i}">${role}（元/天）</label>
+          <input id="teacherPrice${i}" class="input" inputmode="decimal" placeholder="未维护" value="${teacherPriceValue(t,role)??""}"></div>`).join("");
+        openModal(`<div class="modal-head"><div class="modal-title">维护内部结算价</div><button class="icon-btn close" data-close>×</button></div>
+          <form id="teacherPriceForm"><div class="modal-body"><strong>${name} · ${dept}</strong><p class="list-sub">${directions}</p>
+          <div class="form-grid">${fields}</div><p class="list-sub">结算价按天填写，最多两位小数。缺价的授课类型需补齐后才能确认项目课酬。</p>
+          <div id="teacherPriceError" role="alert" class="form-error"></div></div>
+          <div class="modal-foot"><button type="button" class="btn" data-close>取消</button><button class="btn btn-primary" type="submit">保存</button></div></form>`);
+        const form=$("#teacherPriceForm");
+        form.onsubmit=e=>{
+          e.preventDefault();
+          if ($("#teacherPriceForm")!==form) return;
+          const error=saveTeacherPrices(id,actor,version,Object.fromEntries(roles.map((role,i)=>[role,$("#teacherPrice"+i).value])));
+          if (error) return $("#teacherPriceError").textContent=error;
+          const filter=$("#teacherPriceFilter")?.value;
+          closeOverlay();renderPage();
+          if (filter && $("#teacherPriceFilter")) {
+            $("#teacherPriceFilter").value=filter;
+            $("#teacherPriceFilter").onchange();
+          }
+          toast("内部结算价已保存");
+        };
+      }
+      function openTeacherPriceHistory(id) {
+        const t=teacherById(id);
+        if (!canReadTeacherPrices() || t?.type!=="内部") return;
+        const rows=(t.priceChanges||[]).map(c=>`<tr><td>${escapeHtml(c.time)}</td><td>${escapeHtml(c.role)}</td><td>${teacherPriceText(c.before)}</td><td>${teacherPriceText(c.after)}</td><td>${escapeHtml(c.actor)}</td></tr>`).join("");
+        openModal(`<div class="modal-head"><div class="modal-title">${escapeHtml(teacherName(t))} · 结算价变更记录</div><button class="icon-btn close" data-close>×</button></div>
+          <div class="modal-body">${projectFinanceTable(["维护时间","授课类型","原价（元/天）","新价（元/天）","维护人"],rows,"暂无变更记录")}</div>`);
+      }
+      function bindTeacherPrices() {
+        document.querySelectorAll("[data-fill-price]").forEach(b=>b.onclick=()=>openTeacherPriceEditor(b.dataset.fillPrice));
+        document.querySelectorAll("[data-price-history]").forEach(b=>b.onclick=()=>openTeacherPriceHistory(b.dataset.priceHistory));
+        const filter=$("#teacherPriceFilter");
+        if (filter) filter.onchange=()=>{
+          let count=0;
+          document.querySelectorAll("[data-price-row]").forEach(row=>{
+            row.hidden=!!filter.value && row.dataset.priceRow!==filter.value;
+            if (!row.hidden) count++;
+          });
+          $("#priceNoRows").hidden=!!count || !filter.value;
+        };
       }

@@ -135,6 +135,7 @@
           if (email && employees.some((item) => item.code !== employee.code && item.email?.toLowerCase() === email))
             return toast("企业邮箱已被其他员工使用");
           const mutationState=captureOrganizationMutationState();
+          const allocationBefore=allocationSnapshot();
           try {
           if (ecologyPlan) {
             const transfer = applyEcosystemProjectTransfer(ecologyPlan, { effectiveAt: recordCreatedAt(), reason });
@@ -164,6 +165,7 @@
           });
           closeOverlay();
           renderPage();
+          recordPersonnelAllocation(allocationBefore,"员工调动",recordCreatedAt());
           editApplied=true;
           toast("员工档案、部门和系统角色已立即生效");
           } catch(error) {restoreOrganizationMutationState(mutationState);return toast(error.message || "员工编辑失败，原信息保持不变");}
@@ -265,6 +267,7 @@
           projects,
           opportunities,
           organizationChanges,
+          cityResponsibilityChanges,
           ...salesTargetMutationLists(),
         ];
         return {
@@ -404,6 +407,7 @@
             if (projectTransferPlan && !projectTransferPlan.ok)
               return toast(projectTransferPlan.error);
             const mutationState = captureOrganizationMutationState();
+            const allocationBefore=allocationSnapshot();
             let projectTransferResult = null;
             try {
               Object.assign(department, {
@@ -503,6 +507,7 @@
                 status: "已生效",
                 migratedProjectIds: projectTransferResult?.projectIds || [],
               });
+              if(isRegion||oldType==="region")recordPersonnelAllocation(allocationBefore,"区域中心主管变更",effectiveAt);
             } catch (error) {
               restoreOrganizationMutationState(mutationState);
               renderPage();
@@ -1187,6 +1192,7 @@
             submitButton.textContent = "正在停用并交接";
           }
 
+          const allocationBefore=allocationSnapshot();
           statusApplied=true;
           employee.status = "停用";
           employee.accountStatus = "停用";
@@ -1248,6 +1254,7 @@
           syncPmEmployeeScopes();
           initAccounts();
           const succeeded = groupResults.filter((result) => result.ok);
+          if(succeeded.length)recordPersonnelAllocation(allocationBefore,"员工停用责任交接",changedAt,plans.filter((_,i)=>groupResults[i].ok));
           const failed = [...groupResults,...additionalResults].filter((result) => !result.ok);
           const taskCount = succeeded.reduce(
             (total, result) => total + result.tasks,

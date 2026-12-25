@@ -73,3 +73,4 @@
 /* @include "modules/_app-shell/events.js" */
 /* @include "modules/_app-shell/notifications.js" */
 /* @include "modules/_app-shell/bootstrap.js" */
+/* @include "modules/_app-shell/wecom.js" */

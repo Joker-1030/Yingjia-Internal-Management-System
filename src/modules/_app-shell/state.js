@@ -22,7 +22,7 @@
         },
         {
           title: "培训老师",
-          items: [{ id: "teachers", icon: "♧", label: "老师管理" }, { id: "teacher-schedule", icon: "▦", label: "老师排期" }, { id: "teacher-work", icon: "▤", label: "授课复盘" }, { id: "teacher-recommendations", icon: "◎", label: "我的推荐" }],
+          items: [{ id: "teacher-prices", icon: "¥", label: "老师管理" }, { id: "teachers", icon: "♧", label: "老师管理" }, { id: "teacher-schedule", icon: "▦", label: "老师排期" }, { id: "teacher-work", icon: "▤", label: "授课复盘" }, { id: "teacher-recommendations", icon: "◎", label: "我的推荐" }],
         },
         {
           title: "销售管理",

@@ -15,13 +15,14 @@
       function salesCanProcessSupportRequests() { return salesSupportActorActive() && hasPermission('sales-supports') && Boolean(currentUser.fullAccess || salesCurrentSupportEmployee()); }
       function salesCanReadSupportRequest(o,s) {
         if(!salesSupportActorActive() || !opportunities.includes(o) || !o.supports?.includes(s))return false;
+        if (salesIsSupportLead()) return true;
         const scope=salesSupportReferenceScope();
         return Boolean(scope.allowed&&scope.codes.has(s.assigneeCode) || salesCanProcessSupportRequests()&&(currentUser.fullAccess||s.assigneeCode===salesCurrentSupportEmployee()?.code));
       }
       function salesCanProcessSupportListRow(s) {
         return salesCanProcessSupportRequests() && Boolean(currentUser.fullAccess||s.assigneeCode===salesCurrentSupportEmployee()?.code);
       }
-      function salesSupportValid(s) { return !['withdraw','stop'].includes(s.closureKind); }
+      function salesSupportValid(s) { return Boolean(s.assigneeCode) && !['withdraw','stop'].includes(s.closureKind); }
       function salesSupportReferences(o, employee='') {
         const scope=salesSupportReferenceScope();
         if(!scope.allowed || employee&&!scope.codes.has(employee))return [];
@@ -117,7 +118,9 @@
       function salesSupportTabsHtml() {
         salesSupportStates();
         const selected=supportProjectsState.selected;
-        const tabs=SALES_SUPPORT_STATUS_TABS.map(status=>{
+        const statuses = [...SALES_SUPPORT_STATUS_TABS];
+        if (salesIsSupportLead() || salesSupportResultsCompany()) statuses.splice(1,0,"待分配","已退回");
+        const tabs=statuses.map(status=>{
           const value=status==='全部'?'':status,active=!selected&&appliedSupportFilters.status===value;
           return `<button class="tab${active?' active':''}" type="button" role="tab" aria-selected="${active}" data-sales-support-status="${escapeHtml(value)}">${salesSupportStatusLabel(status)}</button>`;
         }).join('');

@@ -115,6 +115,10 @@
           const name = $("#eeName").value.trim();
           if (reason.length < 5 || reason.length > 500 || name.length < 2 || name.length > 50)
             return toast("请填写有效姓名及 5-500 字更正原因");
+          const crossAssignments = responsibilityAssignments().filter(r => r.status === "启用" && r.receiverRole === "PM" && r.pm === employee.name);
+          if (crossAssignments.some(r => !manualRoles.includes("PM") || !regionPmEmployees(cityResponsibilityRuleRegion(r)).includes(employee) ||
+              !organizationRegionsForEmployee({...employee,departments,dept:departments[0]}).some(center=>center.id===r.targetRegionId)))
+            return toast("请先在跨区域分配中调整该 PM 的接收责任，再变更角色或所属中心");
           const removingEcology = employeeHasRole(employee, "生态合作员") && !manualRoles.includes("生态合作员");
           const ecologyPlan = removingEcology ? prepareEcosystemProjectTransfer(employee.code, $("#eeEcologyReceiver").value, expectedEcologyIds, expectedEcologyOpportunityIds) : null;
           if (ecologyPlan && !ecologyPlan.ok) return toast(ecologyPlan.error);
@@ -474,7 +478,7 @@
                   if(!targetPlan.ok)throw new Error(targetPlan.error);
                   applySalesTargetHandoff(targetPlan,"区域中心主管变更",effectiveAt);
                 }
-                opportunities.filter(item=>!isOpportunityDeleted(item) && !isEcosystemOpportunity(item) && item.stage!=="落选" && item.owner===oldSupervisorName && salesOpportunityCustomer(item)?.level==="省公司" && !centerResponsibilityRuleForCustomer(salesOpportunityCustomer(item)) && regionForCompany(salesOpportunityCustomer(item))?.id===linkedRegion.id).forEach(item=> {
+                opportunities.filter(item=>!isOpportunityDeleted(item) && !isEcosystemOpportunity(item) && item.stage!=="落选" && item.owner===oldSupervisorName && customerResponsibilityRole(salesOpportunityCustomer(item))==="区域总监" && regionForCompany(salesOpportunityCustomer(item))?.id===linkedRegion.id).forEach(item=> {
                   salesCapturePerformance(item);item.owner=newSupervisorName;item.updatedAt=effectiveAt;item.reassignments ||= [];
                   item.reassignments.push({before:oldSupervisorName,after:newSupervisorName,reason:"区域中心主管变更",operator:currentUser.name,time:effectiveAt});
                 });
@@ -568,13 +572,13 @@
             department,
             region: regionsData.find((item) => item.id === department.regionId),
           }));
-        const assignmentGroups = cityResponsibilityRules
+        const assignmentGroups = responsibilityAssignments()
           .filter((rule) => rule.status === "启用" && rule.pm === employee.name)
           .map((rule) => ({
             key: `assignment-pm:${rule.id}`,
             kind: "assignment_pm",
             role: "PM",
-            label: `${cityResponsibilityRuleRegion(rule)?.name || "未配置中心"} · ${rule.dimension} · ${rule.dimension === "客户公司" ? customers.find(c => String(c.id) === String(rule.value))?.name || rule.value : rule.value}`,
+            label: `${cityResponsibilityRuleRegion(rule)?.name || "未配置中心"} · ${rule.dimension} · ${crossObjectName(rule)}${rule.provinceRule?"（市县）":rule.provinceOnly?"（省公司）":""}`,
             rule,
             region: cityResponsibilityRuleRegion(rule),
           }));
@@ -607,7 +611,7 @@
         return customers.filter(
           (company) =>
             !company.archived &&
-            company.level === "省公司" && !centerResponsibilityRuleForCustomer(company) &&
+            customerResponsibilityRole(company) === "区域总监" &&
             group.region &&
             regionForCompany(company)?.id === group.region.id,
         );
@@ -636,7 +640,7 @@
           return opportunities.filter((opportunity) => {
             if (isOpportunityDeleted(opportunity)) return false;
           const company = salesOpportunityCustomer(opportunity);
-          return !isEcosystemOpportunity(opportunity) && opportunity.stage !== "落选" && company?.level === "省公司" && !centerResponsibilityRuleForCustomer(company) &&
+          return !isEcosystemOpportunity(opportunity) && opportunity.stage !== "落选" && customerResponsibilityRole(company) === "区域总监" &&
             group.region && regionForCompany(company)?.id === group.region.id;
         });
       }
@@ -653,7 +657,7 @@
         if (!receiver)
           return { ok: false, error: `${group.label} 的接收人已失效或角色不符` };
         if (
-          (group.kind === "assignment_pm" && (!cityResponsibilityRules.includes(group.rule) ||
+          (group.kind === "assignment_pm" && (!responsibilityAssignments().includes(group.rule) ||
             group.rule.status !== "启用" || group.rule.pm !== employee.name || cityResponsibilityRuleRegion(group.rule) !== group.region)) ||
           (group.kind === "city_pm" && group.owner.pm !== employee.name) ||
           (group.kind === "region_director" &&
@@ -898,7 +902,7 @@
           }
           plan.companies.forEach((company) => {
             company.owner = plan.receiver.name;
-            company.pm = plan.group.kind === "assignment_pm" || company.level !== "省公司" ? plan.receiver.name : "";
+            company.pm = customerPmName(company,plan.receiver.name);
             contacts
               .filter((person) => person.company === company.name)
               .forEach((person) => {

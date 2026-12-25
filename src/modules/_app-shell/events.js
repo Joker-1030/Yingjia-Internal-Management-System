@@ -393,6 +393,17 @@
         document.querySelectorAll("[data-group-province-add]").forEach(button => button.onclick = () => openGroupProvinceRouteForm());
         document.querySelectorAll("[data-group-province-edit]").forEach(button => button.onclick = () => openGroupProvinceRouteForm(button.dataset.groupProvinceEdit));
         document.querySelectorAll("[data-group-province-toggle]").forEach(button => button.onclick = () => toggleGroupProvinceRoute(button.dataset.groupProvinceToggle));
+        document.querySelectorAll("[data-cross-history]").forEach(b=>b.onclick=openCrossHistory);
+        document.querySelectorAll("[data-cross-remove]").forEach(b=>b.onclick=()=>openCustomerCenterTransfer({removeId:Number(b.dataset.crossRemove)}));
+        document.querySelectorAll("[data-cross-edit]").forEach(b=>b.onclick=()=>{
+          const r=activeCrossRoutes().find(rule=>rule.id===Number(b.dataset.crossEdit));
+          if (!r) return toast("分配已变化，请刷新");
+          const group=r.dimension==="集团中心划转";
+          const pms=crossReceivers(regionsData.find(t=>t.id===r.targetRegionId),"PM");
+          const code=rule=>rule.receiverRole==="区域总监"?"director":pms.find(e=>e.name===rule.pm)?.code;
+          openCustomerCenterTransfer({editId:r.id,targetId:r.targetRegionId,receiverCode:code(r),provinceCode:code(r.provinceRule||r),
+            sourceId:group?r.sourceRegionId:r.targetRegionId,group,values:[String(r.value)]});
+        });
         document.querySelectorAll("[data-customer-center-transfer]").forEach(button => button.onclick = () => openCustomerCenterTransfer());
         document.querySelectorAll("[data-city-unlink]").forEach(button => button.onclick = () => openCancelCityResponsibility(button.dataset.cityUnlink));
         document.querySelectorAll("[data-center-city-assign]").forEach(button => button.onclick = () => openCenterCityAssignment());

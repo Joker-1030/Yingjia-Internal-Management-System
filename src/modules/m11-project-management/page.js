@@ -502,7 +502,7 @@
           const facts = projectCustomerFacts(project);
           if (!facts) return false;
           if (spec.kind === "region_director")
-            return facts.level === "省公司" && !centerResponsibilityRuleForCustomer(facts) && regionForCompany(facts)?.id === spec.region?.id;
+            return customerResponsibilityRole(facts) === "区域总监" && regionForCompany(facts)?.id === spec.region?.id;
           return facts.level !== "省公司" && regionForCompany(facts)?.id === spec.region?.id &&
             !centerResponsibilityRuleForCustomer(facts) && cityKeys.has(`${facts.province}\u0000${facts.city}`);
         });

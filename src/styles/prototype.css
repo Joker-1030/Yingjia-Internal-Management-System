@@ -6486,3 +6486,17 @@
   .ap-people { flex-direction: column; align-items: flex-start; }
   .ap-people > [aria-hidden] { transform: rotate(90deg); }
 }
+
+/* 跨区域责任核对 */
+.modal:has(#crossForm) { width: min(760px,94vw); }
+.modal:has(.cross-review) { width: min(1040px,96vw); }
+#crossForm .role-note,.cross-review .role-note,.cross-review > .table-wrap { margin-bottom: 18px; }
+#crossForm .form-group { min-width: 0; }
+#crossForm .form-group[hidden] { display: none; }
+#crossTierHint { grid-column: 1 / -1; }
+#crossForm label { font-weight: 500; }
+#crossForm [role=alert],#crossConfirmError { color: #ae3028; margin-top: 10px; }
+.cross-review .table-wrap { max-height: 35vh; overflow: auto; }
+.cross-review td { white-space: normal; overflow-wrap: anywhere; }
+#region-pane-customers:not([hidden]) { overflow-y: auto; }
+#region-pane-customers > .table-wrap { flex: none; max-height: 320px; }

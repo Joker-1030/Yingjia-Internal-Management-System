@@ -181,7 +181,7 @@
           return true;
         const inDirectorScope =
           salesIsRole("区域总监") &&
-          customer.level === "省公司" && customerOwnerName(customer) === currentUser.name &&
+          customerResponsibilityRole(customer) === "区域总监" && customerOwnerName(customer) === currentUser.name &&
           salesManagedRegions().some(
             (region) => regionForCompany(customer)?.id === region.id,
           );

@@ -191,7 +191,7 @@
 
       function industryConfigurationCustomers(region, industry) {
         return customers.filter(customer => !customer.archived && customer.industry === industry &&
-          !customerCenterRoutes().some(rule => rule.status === "启用" && String(rule.value) === String(customer.id)) &&
+          !crossCenterRoute(customer, region) &&
           !groupProvinceRoutes().some(rule => rule.status === "启用" && rule.value === customer.group && rule.province === customerBusinessProvince(customer)));
       }
       function saveIndustryCenterConfiguration(region, values, expectedVersion = responsibilityConfigurationVersion()) {

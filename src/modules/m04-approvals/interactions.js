@@ -1057,7 +1057,7 @@
               task.company = person.company;
               task.pm = customerOwnerName(targetCompany);
               task.executorRole =
-                targetCompany?.level === "省公司" ? "区域总监" : "PM";
+                customerResponsibilityRole(targetCompany);
               task.region = person.region;
               task.level = person.level;
               task.transferDecision = "自动转移";
@@ -1108,7 +1108,7 @@
             company: person.company,
             pm: customerOwnerName(targetCompany),
             executorRole:
-              targetCompany.level === "省公司" ? "区域总监" : "PM",
+              customerResponsibilityRole(targetCompany),
             region: person.region,
             level: person.level,
             status: task.due < DEMO_TODAY ? "overdue" : "pending",
@@ -1621,7 +1621,7 @@
             positionId: a.targetPositionId || "",
             positionName: a.targetPositionName || a.targetTitle,
             level: a.targetLevel,
-            pm: target?.level === "省公司" ? "" : a.targetPm,
+            pm: target ? customerPmName(target) : a.targetPm,
             region: target?.region || p.region,
             city: target?.city || p.city,
             effectiveDate: a.effectiveDate || DEMO_TODAY,

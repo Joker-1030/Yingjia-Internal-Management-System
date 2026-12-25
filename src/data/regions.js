@@ -40,7 +40,10 @@
         {"id": 917,"dimension": "集团省份分流","value": "华北云网集团","province": "山东","status": "启用","effective": "2026-10-31","updatedAt": "2026-10-31 10:00","updatedBy": "王静"},
         {"id": 918,"dimension": "集团省份分流","value": "华东能源控股","province": "浙江","status": "启用","effective": "2026-10-31","updatedAt": "2026-10-31 10:00","updatedBy": "王静"},
       ];
+      // 编辑中的业务区划和集团须按表单值试算，不能按同名客户回读旧责任。
+      const pendingCustomerFacts = new WeakSet();
       function customerResponsibilityFacts(customer) {
+        if (pendingCustomerFacts.has(customer)) return customer;
         return customers.find(item => item === customer || String(item.id) === String(customer?.customerCode) || item.name === customer?.name) || customer;
       }
       function geographicCenterForProvince(province) {
@@ -52,17 +55,33 @@
       function groupProvinceRoutes() {
         return cityResponsibilityRules.filter(rule => rule.dimension === "集团省份分流");
       }
+      function responsibilityAssignments() {
+        return cityResponsibilityRules.flatMap(rule=>rule.status==="启用" && rule.provinceRule ? [rule,rule.provinceRule] : [rule]);
+      }
       function customerCenterRoutes() {
         return cityResponsibilityRules.filter(rule => rule.dimension === "客户中心划转");
+      }
+      // 集团以未应用跨区规则时的来源中心为边界，避免跨中心连续匹配。
+      function crossCenterRoute(customer, pendingCenter = null) {
+        const direct = customerCenterRoutes().find(r => r.status === "启用" && String(r.value) === String(customer.id));
+        if (direct || !customer.group) return direct;
+        const groups = cityResponsibilityRules.filter(r => r.dimension === "集团中心划转" &&
+          r.status === "启用" && r.value === customer.group);
+        if (!groups.length) return null;
+        const source = baseOperatingCenter(customer, pendingCenter);
+        return groups.find(r => r.sourceRegionId === source?.id);
       }
       function operatingCenterForCustomer(customer, pendingCenter = null) {
         if (!customer) return null;
         customer = customerResponsibilityFacts(customer);
-        const explicit = customerCenterRoutes().filter(rule => rule.status === "启用" && String(rule.value) === String(customer.id));
-        if (explicit.length) {
-          const target = regionsData.find(region => region.id === explicit[0].targetRegionId && region.type !== "industry" && region.status !== "停用");
-          return explicit.length === 1 ? target || null : null;
-        }
+        const route = crossCenterRoute(customer,pendingCenter);
+        if (!route) return baseOperatingCenter(customer, pendingCenter);
+        if (route.dimension === "客户中心划转" && customerCenterRoutes().filter(r =>
+            r.status === "启用" && String(r.value) === String(customer.id)).length !== 1) return null;
+        return regionsData.find(r => r.id === route.targetRegionId && r.status !== "停用" &&
+          (r.type !== "industry" || r.enabled)) || null;
+      }
+      function baseOperatingCenter(customer, pendingCenter = null) {
         const routes = customer.group ? groupProvinceRoutes().filter(rule => rule.status === "启用" &&
           rule.value === customer.group && rule.province === customerBusinessProvince(customer)) : [];
         if (routes.length) return routes.length === 1 ? geographicCenterForProvince(customerBusinessProvince(customer)) : null;
@@ -86,6 +105,11 @@
       function centerResponsibilityRuleForCustomer(customer, region = operatingCenterForCustomer(customer)) {
         if (!customer || !region) return null;
         customer = customerResponsibilityFacts(customer);
+        const transfer = crossCenterRoute(customer);
+        if (transfer?.receiverRole && transfer.targetRegionId === region.id) {
+          if (customer.level === "省公司") return transfer.provinceRule || transfer;
+          if (transfer.receiverRole === "PM") return transfer;
+        }
         const rules = cityResponsibilityRules.filter(rule => rule.regionId === region.id && rule.status === "启用");
         return rules.find(rule => rule.dimension === "客户公司" && String(rule.value) === String(customer.id)) ||
           (customer.level !== "省公司" ? rules.find(rule => rule.dimension === "集团" && rule.value === customer.group) : null) || null;
@@ -98,13 +122,16 @@
       function responsibilityOwnerForCustomer(customer, region = operatingCenterForCustomer(customer)) {
         if (!customer || !region) return "";
         customer = customerResponsibilityFacts(customer);
-        return centerResponsibilityRuleForCustomer(customer, region)?.pm ||
+        const rule = centerResponsibilityRuleForCustomer(customer, region);
+        if (rule?.receiverRole === "区域总监") return region.director || "";
+        return rule?.pm ||
           (customer.level === "省公司" ? region.director || "" :
             cityDefaultOwner(customerBusinessProvince(customer), customerBusinessCity(customer), region)?.pm || "");
       }
       function customerResponsibilityRole(customer, region = operatingCenterForCustomer(customer)) {
         customer = customerResponsibilityFacts(customer);
-        return customer?.level === "省公司" && !centerResponsibilityRuleForCustomer(customer, region) ? "区域总监" : "PM";
+        const rule = centerResponsibilityRuleForCustomer(customer, region);
+        return rule?.receiverRole || (customer?.level === "省公司" && !rule ? "区域总监" : "PM");
       }
       function customerPmName(customer, owner = responsibilityOwnerForCustomer(customer)) {
         return customerResponsibilityRole(customer) === "PM" ? owner : "";

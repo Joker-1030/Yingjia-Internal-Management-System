@@ -6503,6 +6503,20 @@
   .ap-people { flex-direction: column; align-items: flex-start; }
   .ap-people > [aria-hidden] { transform: rotate(90deg); }
 }
+
+/* 跨区域责任核对 */
+.modal:has(#crossForm) { width: min(760px,94vw); }
+.modal:has(.cross-review) { width: min(1040px,96vw); }
+#crossForm .role-note,.cross-review .role-note,.cross-review > .table-wrap { margin-bottom: 18px; }
+#crossForm .form-group { min-width: 0; }
+#crossForm .form-group[hidden] { display: none; }
+#crossTierHint { grid-column: 1 / -1; }
+#crossForm label { font-weight: 500; }
+#crossForm [role=alert],#crossConfirmError { color: #ae3028; margin-top: 10px; }
+.cross-review .table-wrap { max-height: 35vh; overflow: auto; }
+.cross-review td { white-space: normal; overflow-wrap: anywhere; }
+#region-pane-customers:not([hidden]) { overflow-y: auto; }
+#region-pane-customers > .table-wrap { flex: none; max-height: 320px; }
     </style>
   </head>
   <body>
@@ -8129,7 +8143,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         {"id": 917,"dimension": "集团省份分流","value": "华北云网集团","province": "山东","status": "启用","effective": "2026-10-31","updatedAt": "2026-10-31 10:00","updatedBy": "王静"},
         {"id": 918,"dimension": "集团省份分流","value": "华东能源控股","province": "浙江","status": "启用","effective": "2026-10-31","updatedAt": "2026-10-31 10:00","updatedBy": "王静"},
       ];
+      // 编辑中的业务区划和集团须按表单值试算，不能按同名客户回读旧责任。
+      const pendingCustomerFacts = new WeakSet();
       function customerResponsibilityFacts(customer) {
+        if (pendingCustomerFacts.has(customer)) return customer;
         return customers.find(item => item === customer || String(item.id) === String(customer?.customerCode) || item.name === customer?.name) || customer;
       }
       function geographicCenterForProvince(province) {
@@ -8141,17 +8158,33 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       function groupProvinceRoutes() {
         return cityResponsibilityRules.filter(rule => rule.dimension === "集团省份分流");
       }
+      function responsibilityAssignments() {
+        return cityResponsibilityRules.flatMap(rule=>rule.status==="启用" && rule.provinceRule ? [rule,rule.provinceRule] : [rule]);
+      }
       function customerCenterRoutes() {
         return cityResponsibilityRules.filter(rule => rule.dimension === "客户中心划转");
+      }
+      // 集团以未应用跨区规则时的来源中心为边界，避免跨中心连续匹配。
+      function crossCenterRoute(customer, pendingCenter = null) {
+        const direct = customerCenterRoutes().find(r => r.status === "启用" && String(r.value) === String(customer.id));
+        if (direct || !customer.group) return direct;
+        const groups = cityResponsibilityRules.filter(r => r.dimension === "集团中心划转" &&
+          r.status === "启用" && r.value === customer.group);
+        if (!groups.length) return null;
+        const source = baseOperatingCenter(customer, pendingCenter);
+        return groups.find(r => r.sourceRegionId === source?.id);
       }
       function operatingCenterForCustomer(customer, pendingCenter = null) {
         if (!customer) return null;
         customer = customerResponsibilityFacts(customer);
-        const explicit = customerCenterRoutes().filter(rule => rule.status === "启用" && String(rule.value) === String(customer.id));
-        if (explicit.length) {
-          const target = regionsData.find(region => region.id === explicit[0].targetRegionId && region.type !== "industry" && region.status !== "停用");
-          return explicit.length === 1 ? target || null : null;
-        }
+        const route = crossCenterRoute(customer,pendingCenter);
+        if (!route) return baseOperatingCenter(customer, pendingCenter);
+        if (route.dimension === "客户中心划转" && customerCenterRoutes().filter(r =>
+            r.status === "启用" && String(r.value) === String(customer.id)).length !== 1) return null;
+        return regionsData.find(r => r.id === route.targetRegionId && r.status !== "停用" &&
+          (r.type !== "industry" || r.enabled)) || null;
+      }
+      function baseOperatingCenter(customer, pendingCenter = null) {
         const routes = customer.group ? groupProvinceRoutes().filter(rule => rule.status === "启用" &&
           rule.value === customer.group && rule.province === customerBusinessProvince(customer)) : [];
         if (routes.length) return routes.length === 1 ? geographicCenterForProvince(customerBusinessProvince(customer)) : null;
@@ -8175,6 +8208,11 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       function centerResponsibilityRuleForCustomer(customer, region = operatingCenterForCustomer(customer)) {
         if (!customer || !region) return null;
         customer = customerResponsibilityFacts(customer);
+        const transfer = crossCenterRoute(customer);
+        if (transfer?.receiverRole && transfer.targetRegionId === region.id) {
+          if (customer.level === "省公司") return transfer.provinceRule || transfer;
+          if (transfer.receiverRole === "PM") return transfer;
+        }
         const rules = cityResponsibilityRules.filter(rule => rule.regionId === region.id && rule.status === "启用");
         return rules.find(rule => rule.dimension === "客户公司" && String(rule.value) === String(customer.id)) ||
           (customer.level !== "省公司" ? rules.find(rule => rule.dimension === "集团" && rule.value === customer.group) : null) || null;
@@ -8187,13 +8225,16 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       function responsibilityOwnerForCustomer(customer, region = operatingCenterForCustomer(customer)) {
         if (!customer || !region) return "";
         customer = customerResponsibilityFacts(customer);
-        return centerResponsibilityRuleForCustomer(customer, region)?.pm ||
+        const rule = centerResponsibilityRuleForCustomer(customer, region);
+        if (rule?.receiverRole === "区域总监") return region.director || "";
+        return rule?.pm ||
           (customer.level === "省公司" ? region.director || "" :
             cityDefaultOwner(customerBusinessProvince(customer), customerBusinessCity(customer), region)?.pm || "");
       }
       function customerResponsibilityRole(customer, region = operatingCenterForCustomer(customer)) {
         customer = customerResponsibilityFacts(customer);
-        return customer?.level === "省公司" && !centerResponsibilityRuleForCustomer(customer, region) ? "区域总监" : "PM";
+        const rule = centerResponsibilityRuleForCustomer(customer, region);
+        return rule?.receiverRole || (customer?.level === "省公司" && !rule ? "区域总监" : "PM");
       }
       function customerPmName(customer, owner = responsibilityOwnerForCustomer(customer)) {
         return customerResponsibilityRole(customer) === "PM" ? owner : "";
@@ -13610,7 +13651,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           .filter((company) => regionForCompany(company)?.id === region.id)
           .forEach((company) => {
             company.region = regionScopeName(region);
-            if (company.level === "省公司" && !centerResponsibilityRuleForCustomer(company)) company.owner = region.director;
+            if (customerResponsibilityRole(company) === "区域总监") company.owner = region.director;
           });
         contacts
           .filter((person) => {
@@ -14396,7 +14437,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           const facts = projectCustomerFacts(project);
           if (!facts) return false;
           if (spec.kind === "region_director")
-            return facts.level === "省公司" && !centerResponsibilityRuleForCustomer(facts) && regionForCompany(facts)?.id === spec.region?.id;
+            return customerResponsibilityRole(facts) === "区域总监" && regionForCompany(facts)?.id === spec.region?.id;
           return facts.level !== "省公司" && regionForCompany(facts)?.id === spec.region?.id &&
             !centerResponsibilityRuleForCustomer(facts) && cityKeys.has(`${facts.province}\u0000${facts.city}`);
         });
@@ -17895,7 +17936,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           return true;
         const inDirectorScope =
           salesIsRole("区域总监") &&
-          customer.level === "省公司" && customerOwnerName(customer) === currentUser.name &&
+          customerResponsibilityRole(customer) === "区域总监" && customerOwnerName(customer) === currentUser.name &&
           salesManagedRegions().some(
             (region) => regionForCompany(customer)?.id === region.id,
           );
@@ -19717,7 +19758,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             return toast("账号已失效，请重新登录");
           const selectedIndustry = $("#cfIndustry").value;
           const selectedGroup = $("#cfGroup").value;
-          if (!enabledIndustries.some((item) => item.name === selectedIndustry))
+          if (!industries.some((item) => item.enabled && item.name === selectedIndustry))
             return toast("请选择正常行业");
           if (
             selectedGroup &&
@@ -19792,6 +19833,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               item.name.toLocaleLowerCase("zh-CN") === name.toLocaleLowerCase("zh-CN"),
           );
           if (duplicate) return toast("同一组织上级下已存在同名客户公司");
+          pendingCustomerFacts.add(candidate);
           const regionMatch = operatingCenterForCustomer(candidate);
           if (!regionMatch || regionConfigurationStatus(regionMatch) !== "已配置")
             return toast("该责任区域无法唯一解析正常区域中心，请先完成区域配置");
@@ -22705,7 +22747,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               task.company = person.company;
               task.pm = customerOwnerName(targetCompany);
               task.executorRole =
-                targetCompany?.level === "省公司" ? "区域总监" : "PM";
+                customerResponsibilityRole(targetCompany);
               task.region = person.region;
               task.level = person.level;
               task.transferDecision = "自动转移";
@@ -22756,7 +22798,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             company: person.company,
             pm: customerOwnerName(targetCompany),
             executorRole:
-              targetCompany.level === "省公司" ? "区域总监" : "PM",
+              customerResponsibilityRole(targetCompany),
             region: person.region,
             level: person.level,
             status: task.due < DEMO_TODAY ? "overdue" : "pending",
@@ -23269,7 +23311,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             positionId: a.targetPositionId || "",
             positionName: a.targetPositionName || a.targetTitle,
             level: a.targetLevel,
-            pm: target?.level === "省公司" ? "" : a.targetPm,
+            pm: target ? customerPmName(target) : a.targetPm,
             region: target?.region || p.region,
             city: target?.city || p.city,
             effectiveDate: a.effectiveDate || DEMO_TODAY,
@@ -23627,7 +23669,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           ["people", "关键人", item => [item.name, item.company]],
           ["tasks", "未完成任务", item => [item.title || item.name || item.type, item.company, taskStatusName(item.status, item)]],
           ["coverageKpis", "覆盖 KPI 待办", item => [item.title || item.name || item.type, item.company, taskStatusName(item.status, item)]],
-          ["projects", "普通项目（全部六阶段）", item => [item.name || item.title || item.id, item.stage, `负责 PM：${projectCurrentOwner(item) || "未分配"}`]],
+          ["projects", "普通项目（全部六阶段）", item => [item.name || item.title || item.id, item.stage, `负责人：${projectCurrentOwner(item) || "未分配"}`]],
           ["opportunities", "未落选普通商机", item => [item.name || item.title || item.id, item.stage, item.owner]],
         ];
         if (summaryOnly)
@@ -24345,7 +24387,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!canEditCityResponsibilityRules(region) || (allCenters && !canManageGroupProvinceRoutes()) || (activate && !hasOperationPermission("regions.edit")))
           return { ok: false, error: "当前账号无权维护该中心" };
         const state = captureResponsibilityMutationState([regionsData, cityOwners, cityResponsibilityRules, customers, contacts, tasks, campaigns, projects, opportunities, employees, accounts, cityResponsibilityChanges]);
-        const before = new Map(customers.map(customer => [customer.id, { center: regionForCompany(customer)?.id, owner: customerOwnerName(customer), resolved: responsibilityOwnerForCustomer(customer) }]));
+        const before = new Map(customers.map(customer => [customer.id, { center: regionForCompany(customer)?.id, owner: customerOwnerName(customer), resolved: responsibilityOwnerForCustomer(customer), role: customerResponsibilityRole(customer) }]));
         const projectOwners = new Map(projects.map(project => [project.id, projectCurrentOwner(project)]));
         const projectHistoryCounts = new Map(projects.map(project => [project.id, Array.isArray(project.responsibilityHistory) ? project.responsibilityHistory.length : 0]));
         const effectiveAt = recordCreatedAt();
@@ -24364,7 +24406,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           if (!allCenters && region.type === "industry" && !region.enabled) return { ok: true, count: 0 };
           const changed = customers.filter(customer => !customer.archived &&
             (allCenters || before.get(customer.id)?.center === region.id || regionForCompany(customer)?.id === region.id) &&
-            (before.get(customer.id)?.center !== regionForCompany(customer)?.id || before.get(customer.id)?.resolved !== responsibilityOwnerForCustomer(customer)));
+            (before.get(customer.id)?.center !== regionForCompany(customer)?.id || before.get(customer.id)?.resolved !== responsibilityOwnerForCustomer(customer) || before.get(customer.id)?.role !== customerResponsibilityRole(customer)));
           const referenceId = nextBusinessCode("RC");
           changed.forEach(customer => {
             const center = regionForCompany(customer), nextOwner = responsibilityOwnerForCustomer(customer, center);
@@ -24391,7 +24433,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             customer.owner = nextOwner;
             customer.pm = customerPmName(customer, nextOwner);
             customer.region = regionScopeName(center);
-            contacts.filter(person => person.company === customer.name).forEach(person => { person.pm = customer.pm; });
+            contacts.filter(person => person.company === customer.name).forEach(person => { person.pm = customer.pm; person.region = customer.region; });
             tasks.filter(task => task.type !== "关键人覆盖 KPI" && task.company === customer.name && !["done", "cancelled", "expired"].includes(task.status)).forEach(task => {
               task.pm = nextOwner;
               task.region = regionScopeName(center);
@@ -24408,7 +24450,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         }
       }
       function cityResponsibilityRuleRegion(rule) {
-        return regionsData.find(region => region.id === rule?.regionId);
+        return regionsData.find(region => region.id === (rule?.targetRegionId ?? rule?.regionId));
       }
       function canEditCityResponsibilityRules(region) {
         if (!region) return false;
@@ -24419,7 +24461,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return employeeHasRole(employee, "区域总监") && departmentsManagedBy(employee.code).some(department => department.regionId === region.id && department.status === "启用");
       }
       function centerRuleValueOptions(region, dimension) {
-        const eligible = centerCustomers(region).filter(customer => dimension === "客户公司" || customer.level !== "省公司");
+        const eligible = centerCustomers(region).filter(customer => !crossCenterRoute(customer)?.receiverRole && (dimension === "客户公司" || customer.level !== "省公司"));
         return dimension === "客户公司" ? eligible.map(customer => ({ value: String(customer.id), label: customer.name })) :
           [...new Set(eligible.map(customer => customer.group).filter(Boolean))].map(group => ({ value: group, label: group }));
       }
@@ -24489,7 +24531,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
       function toggleCityResponsibilityRule(ruleId) {
         const rule = cityResponsibilityRules.find(item => Number(item.id) === Number(ruleId));
         const region = cityResponsibilityRuleRegion(rule);
-        if (!rule || !canEditCityResponsibilityRules(region)) return toast("无权维护该责任分配");
+        if (!rule || !["客户公司","集团"].includes(rule.dimension) || !canEditCityResponsibilityRules(region)) return toast("无权维护该责任分配");
         const next = rule.status === "启用" ? "停用" : "启用";
         const expectedVersion = responsibilityConfigurationVersion();
         const actual = () => centerCustomers(region).filter(customer => centerResponsibilityRuleForCustomer(customer, region) === rule);
@@ -24594,70 +24636,249 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         };
       }
 
+      function crossCenterAvailable(region) {
+        return regionsData.includes(region) && region.status !== "停用" &&
+          regionConfigurationStatus(region) === "已配置" && centerDirectorIsValid(region);
+      }
       function canTransferCustomersFromCenter(region) {
-        return Boolean(canManageGroupProvinceRoutes() && regionsData.includes(region) && region.type === "industry" && region.enabled);
+        return canManageGroupProvinceRoutes() && crossCenterAvailable(region);
       }
-      function saveCustomerCenterTransfer(source, customerIds, targetId, pm = "", expectedVersion = responsibilityConfigurationVersion()) {
-        if (!canManageGroupProvinceRoutes()) return { ok: false, error: "当前账号无权划转客户" };
-        if (!canTransferCustomersFromCenter(source)) return { ok: false, error: "仅可从已生效的行业运营中心划转客户" };
-        if (expectedVersion !== responsibilityConfigurationVersion()) return { ok: false, error: "责任配置已变化，请刷新后重试" };
-        const ids = customerIds.map(String), selected = customers.filter(customer => ids.includes(String(customer.id)));
-        if (!ids.length || new Set(ids).size !== ids.length || selected.length !== ids.length || selected.some(customer => customer.archived || regionForCompany(customer)?.id !== source.id)) return { ok: false, error: "来源客户归属已变化，请重新选择" };
-        const target = regionsData.find(region => region.id === Number(targetId));
-        if (!target || target === source || target.type === "industry" || target.status === "停用" || regionConfigurationStatus(target) !== "已配置") return { ok: false, error: "请选择其他有效且已配置的地理区域运营中心" };
-        if (pm && !regionPmEmployees(target).some(employee => employee.name === pm && employee.accountStatus !== "停用")) return { ok: false, error: "请选择接收中心有效 PM" };
-        if (selected.some(customer => customerCenterRoutes().filter(rule => rule.status === "启用" && String(rule.value) === String(customer.id)).length > 1)) return { ok: false, error: "客户存在重复划转配置，请先核对" };
-        return applyCenterResponsibilityMutation(target, () => {
-          selected.forEach(customer => {
-            let rule = customerCenterRoutes().find(item => item.status === "启用" && String(item.value) === String(customer.id));
-            if (!rule) { rule = { id: Math.max(900, ...cityResponsibilityRules.map(item => Number(item.id) || 0)) + 1, dimension: "客户中心划转", value: String(customer.id) }; cityResponsibilityRules.push(rule); }
-            Object.assign(rule, { targetRegionId: target.id, status: "启用", effective: DEMO_TODAY, updatedAt: recordCreatedAt(), updatedBy: currentUser.name });
-            if (pm) {
-              let assignment = cityResponsibilityRules.find(item => item.regionId === target.id && item.dimension === "客户公司" && String(item.value) === String(customer.id) && item.status === "启用");
-              if (!assignment) { assignment = { id: Math.max(900, ...cityResponsibilityRules.map(item => Number(item.id) || 0)) + 1, regionId: target.id, dimension: "客户公司", value: String(customer.id) }; cityResponsibilityRules.push(assignment); }
-              Object.assign(assignment, { pm, status: "启用", effective: DEMO_TODAY, updatedAt: recordCreatedAt(), updatedBy: currentUser.name });
+      function activeCrossRoutes() {
+        return cityResponsibilityRules.filter(r=>r.status==="启用" &&
+          ["客户中心划转","集团中心划转"].includes(r.dimension));
+      }
+      function crossReceivers(region,role) {
+        if (!region) return [];
+        const list = role==="区域总监" ? employees.filter(e=>e.name===region.director &&
+          responsibilityReceiverIsValid({level:"省公司"},region,e.name)) : role==="PM" ? regionPmEmployees(region) : [];
+        return list.filter(e=>e.status==="在职" && e.accountStatus!=="停用");
+      }
+      function crossApprovalConflicts(companies,items) {
+        const ids=new Set(companies.map(c=>String(c.id)));
+        const names=new Set(companies.map(c=>c.name));
+        const related=(list,id)=>id!=null && list.some(row=>String(row.id)===String(id) && names.has(row.company));
+        return [...approvals,...cityResponsibilityChanges].filter(a=>{
+          if (!["pending","paused_invalid_handler","processing_failed","approved_pending_effective","pending_effective"].includes(a.status)) return false;
+          const form=a.formData||{};
+          const target=kind=>a.targetKind===kind?a.targetId:null;
+          const cities=[...cityIdsForHandover(a),...String(form.cityIds||"").split(",").map(Number)];
+          return ids.has(String(form.customerId??target("customer"))) ||
+            related(contacts,form.contactId??target("contact")) ||
+            related(tasks,form.taskId??a.targetTaskId??target("task")) ||
+            items.projects.some(p=>String(p.id)===String(form.projectId??a.projectId??target("project"))) ||
+            cityOwners.some(owner=>cities.includes(Number(owner.id)) && companies.some(c=>customerUsesCityOwner(c,owner)));
+        });
+      }
+      function crossTiers(group,values) {
+        const selected=customers.filter(c=>values.includes(String(c.id)));
+        return {province:group || selected.some(c=>c.level==="省公司"),city:group || selected.some(c=>c.level!=="省公司")};
+      }
+      function transferPlan(input) {
+        const {sourceId,targetId,provinceCode,receiverCode,values=[],group,removeId,reason,version}=input;
+        const source=regionsData.find(r=>r.id===sourceId);
+        const target=regionsData.find(r=>r.id===targetId);
+        const fail=error=>({ok:false,error});
+        if (!canTransferCustomersFromCenter(source) || input.actor!==currentUser) return fail("无操作权限或来源中心已失效");
+        if (!reason?.trim()) return fail("请填写调整原因");
+        if (version!==responsibilityConfigurationVersion()) return fail("责任配置已变化，请重新打开");
+        const active=activeCrossRoutes(), releasing=active.find(r=>r.id===removeId);
+        const rules=cityResponsibilityRules.slice();
+        const changes=[], excluded=[], receivers=[];
+        if (removeId!=null) {
+          if (!releasing || ![releasing.sourceRegionId,releasing.targetRegionId].includes(sourceId)) return fail("该分配已失效");
+          rules[rules.indexOf(releasing)]={...releasing,status:"停用"};
+        } else {
+          const sameCenterEdit=target===source && !group && values?.length===1 && active.some(r=>
+            r.dimension==="客户中心划转" && r.targetRegionId===sourceId && String(r.value)===values[0]);
+          if (!crossCenterAvailable(target) || (target===source && !sameCenterEdit)) return fail("请选择其他有效接收中心");
+          if (!values.length || new Set(values).size!==values.length || (group && values.length!==1)) return fail("请选择有效分配对象");
+          const tiers=crossTiers(group,values);
+          const pms=crossReceivers(target,"PM");
+          const director=provinceCode==="director";
+          const province=director?crossReceivers(target,"区域总监")[0]:pms.find(e=>e.code===provinceCode);
+          const city=pms.find(e=>e.code===receiverCode);
+          if (tiers.province && !province) return fail("请选择有效的省公司负责人");
+          if (tiers.city && (!city || input.role==="区域总监")) return fail("市、区县公司必须指定接收中心有效 PM");
+          const provinceOwner={receiverRole:director?"区域总监":"PM",pm:director?"":province?.name};
+          if (tiers.province) receivers.push("省公司 · "+province.name+"（"+provinceOwner.receiverRole+"）");
+          if (tiers.city) receivers.push("市、区县公司 · "+city.name+"（PM）");
+          let next=Math.max(900,...rules.map(r=>Number(r.id)||0));
+          for (const value of values) {
+            const dimension=group?"集团中心划转":"客户中心划转";
+            const existing=active.filter(r=>r.dimension===dimension && String(r.value)===value && (!group || r.sourceRegionId===sourceId));
+            if (existing.length>1) return fail("存在重复配置，请先核对");
+            if (group) {
+              const members=customers.filter(c=>!c.archived && c.group===value && value && baseOperatingCenter(c)===source);
+              if (!members.length) return fail("该集团不属于当前来源中心");
+              excluded.push(...members.filter(c=>customerCenterRoutes().some(r=>r.status==="启用" && String(r.value)===String(c.id))));
+            } else if (!customers.some(c=>!c.archived && String(c.id)===value && regionForCompany(c)===source)) {
+              return fail("客户已不属于当前中心");
             }
-          });
-        }, "客户中心划转", { allCenters: true });
+            const old=existing[0], rule={id:old?.id??++next,dimension,value,sourceRegionId:sameCenterEdit?old.sourceRegionId:sourceId,
+              targetRegionId:targetId,status:"启用",effective:DEMO_TODAY};
+            if (!group && customers.find(c=>String(c.id)===value).level==="省公司") Object.assign(rule,provinceOwner);
+            else {
+              if (group) rule.provinceRule={...rule,...provinceOwner,id:rule.id+"-province",provinceOnly:true};
+              Object.assign(rule,{receiverRole:"PM",pm:city.name});
+            }
+            if (old) rules[rules.indexOf(old)]=rule;
+            else rules.push(rule);
+            changes.push(rule);
+          }
+        }
+        const original=cityResponsibilityRules.slice();
+        const snapshot=c=>({center:regionForCompany(c)?.id,owner:customerOwnerName(c),role:customerResponsibilityRole(c)});
+        const affected=customers.filter(c=>!c.archived && (releasing?crossCenterRoute(c)===releasing:
+          group?c.group===values[0] && baseOperatingCenter(c)===source && !excluded.includes(c):values.includes(String(c.id))));
+        const before=affected.map(snapshot);
+        let after;
+        try {
+          cityResponsibilityRules.splice(0,original.length,...rules);
+          after=affected.map(snapshot);
+          for (const c of affected) {
+            const center=regionForCompany(c);
+            if (!crossCenterAvailable(center) || !responsibilityReceiverIsValid(c,center,customerOwnerName(c)))
+              return fail(c.name+" 无有效接收人，请先完善接收配置");
+          }
+        } finally {
+          cityResponsibilityRules.splice(0,cityResponsibilityRules.length,...original);
+        }
+        const rows=affected.map((c,i)=>({id:c.id,name:c.name,from:before[i],to:after[i]}));
+        const items=responsibilityHandoverItems(affected);
+        const blocked=crossApprovalConflicts(affected,items);
+        const signature=JSON.stringify([receivers,rows,excluded.map(c=>c.id),Object.values(items).map(list=>list.map(row=>[row.id,row.status,row.stage,row.owner,row.pm]))]);
+        return {ok:true,receivers,rows,items,excluded,signature,blocked,source,target,rules,changes,releasing};
       }
-      function openCustomerCenterTransfer() {
-        if (!canManageGroupProvinceRoutes()) return toast("当前账号无权划转客户");
-        const source = regionsData.find(region => region.id === selectedRegionId);
-        if (!canTransferCustomersFromCenter(source)) return toast("仅可从已生效的行业运营中心划转客户");
-        const expectedVersion = responsibilityConfigurationVersion();
-        const candidates = centerCustomers(source, false);
-        const targets = regionsData.filter(region => region !== source && region.type !== "industry" && region.status !== "停用" && regionConfigurationStatus(region) === "已配置");
-        openModal(`<div class="modal-head"><div class="modal-title">划转客户</div><button class="icon-btn close" data-close>×</button></div><form id="customerCenterTransferForm"><div class="modal-body"><div class="role-note">从${escapeHtml(source.name)}划转所选客户，未选客户保持原归属。接收中心不限客户所在省份，确认后立即交接。</div><div class="form-grid"><div class="form-group full"><label class="form-label">客户公司（多选）</label>${regionSelectionDropdown("transferCustomers", candidates.map(customer => ({value:String(customer.id),label:`${customer.name} · ${customer.group || "无集团"} · ${customerBusinessProvince(customer)} ${customerBusinessCity(customer) || ""}`})))}</div><div class="form-group"><label class="form-label" for="customerTransferTarget">接收区域运营中心</label><select class="input" id="customerTransferTarget" required><option value="">请选择接收中心</option>${targets.map(region => `<option value="${region.id}">${escapeHtml(region.name)}</option>`).join("")}</select></div><div class="form-group"><label class="form-label" for="customerTransferPm">接收负责人</label><select class="input" id="customerTransferPm"><option value="">沿用接收中心分配</option></select></div></div><div id="customerTransferPreview"></div><div class="field-error" id="customerTransferError" role="alert"></div></div><div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">下一步：确认交接</button></div></form>`);
-        const refresh = () => {
-          const target = targets.find(region => region.id === Number($("#customerTransferTarget").value));
-          const pm = $("#customerTransferPm").value;
-          const selected = candidates.filter(customer => regionSelectedValues("transferCustomers").includes(String(customer.id)));
-          $("#customerTransferPreview").innerHTML = selected.length ? `<div class="table-wrap"><table><thead><tr><th>客户公司</th><th>原负责人</th><th>接收负责人</th></tr></thead><tbody>${selected.map(customer => `<tr><td>${escapeHtml(customer.name)}</td><td>${escapeHtml(customerOwnerName(customer))}</td><td>${escapeHtml(target ? pm || responsibilityOwnerForCustomer(customer, target) || "未分配，请指定接收 PM" : "先选择接收中心")}</td></tr>`).join("")}</tbody></table></div>${renderResponsibilityHandoverItems(responsibilityHandoverItems(selected))}` : '<div class="empty">选择客户后核对交接事项</div>';
-        };
-        bindRegionSelectionDropdown("transferCustomers", refresh);
-        $("#customerTransferTarget").onchange = () => {
-          const target = targets.find(region => region.id === Number($("#customerTransferTarget").value));
-          $("#customerTransferPm").innerHTML = '<option value="">沿用接收中心分配</option>' + (target ? regionPmEmployees(target).filter(employee => employee.accountStatus !== "停用").map(employee => `<option>${escapeHtml(employee.name)}</option>`).join("") : "");
-          refresh();
-        };
-        $("#customerTransferPm").onchange = refresh;
-        refresh();
-        $("#customerCenterTransferForm").onsubmit = event => {
-          event.preventDefault();
-          const ids = regionSelectedValues("transferCustomers");
-          const targetId = $("#customerTransferTarget").value, pm = $("#customerTransferPm").value;
-          const target = targets.find(region => region.id === Number(targetId));
-          if (!ids.length || !target) return $("#customerTransferError").textContent = "请选择客户和接收中心";
-          const selected = candidates.filter(customer => ids.includes(String(customer.id)));
-          const invalid = selected.filter(customer => !pm && !responsibilityReceiverIsValid(customer, target, responsibilityOwnerForCustomer(customer, target)));
-          if (invalid.length) return $("#customerTransferError").textContent = `未分配客户：${invalid.map(customer => customer.name).join("、")}。请选择有效接收 PM`;
-          openModal(`<div class="modal-head"><div class="modal-title">确认客户划转</div><button class="icon-btn close" data-close>×</button></div><div class="modal-body"><div class="role-note">${escapeHtml(source.name)} → ${escapeHtml(target.name)}<br>确认后立即交接所选客户；未选客户保持原归属。</div><div class="table-wrap"><table><thead><tr><th>客户公司</th><th>原负责人</th><th>接收负责人</th></tr></thead><tbody>${selected.map(customer => `<tr><td>${escapeHtml(customer.name)}</td><td>${escapeHtml(customerOwnerName(customer))}</td><td>${escapeHtml(pm || responsibilityOwnerForCustomer(customer, target))}</td></tr>`).join("")}</tbody></table></div>${renderResponsibilityHandoverItems(responsibilityHandoverItems(selected))}<div class="field-error" id="customerTransferConfirmError" role="alert"></div></div><div class="modal-foot"><button class="btn" data-close>取消</button><button class="btn btn-primary" id="confirmCustomerTransfer">确认划转并交接</button></div>`);
-          $("#confirmCustomerTransfer").onclick = () => {
-            const result = saveCustomerCenterTransfer(source, ids, targetId, pm, expectedVersion);
-            if (!result.ok) return $("#customerTransferConfirmError").textContent = result.error;
-            closeAllOverlays(); renderPage(); toast(`已划转 ${result.count} 家客户`);
+      function commitCrossTransfer(input,signature) {
+        const plan=transferPlan(input);
+        if (!plan.ok) return plan;
+        if (plan.blocked.length) return {ok:false,error:"请先处理未结束审批："+plan.blocked.map(a=>a.code).join("、")};
+        if (signature!==plan.signature) return {ok:false,error:"交接范围已变化，请重新核对"};
+        const result=applyCenterResponsibilityMutation(plan.source,()=>{
+          for (const r of plan.changes) Object.assign(r,{updatedAt:recordCreatedAt(),updatedBy:currentUser.name});
+          cityResponsibilityRules.splice(0,cityResponsibilityRules.length,...plan.rules);
+        },plan.releasing?"解除跨区域分配":"跨区域分配",{allCenters:true});
+        if (result.ok) Object.assign(cityResponsibilityChanges[0],{crossRows:plan.rows.length?plan.rows:[{
+          name:"无存量客户",from:{center:plan.source.id,role:"",owner:"—"},
+          to:{center:plan.target?.id,role:"",owner:plan.receivers.join("，")||"按原规则匹配"}
+        }],reason:input.reason.trim(),
+          sourceRegionId:input.sourceId,targetRegionId:plan.releasing?.targetRegionId??input.targetId,
+          crossObject:plan.releasing?.value??input.values.join("、"),crossGroup:input.group || plan.releasing?.dimension==="集团中心划转"});
+        return result;
+      }
+      function crossCenterName(id) {
+        return regionsData.find(r=>r.id===id)?.name || "—";
+      }
+      function crossObjectName(rule) {
+        return ["集团","集团中心划转"].includes(rule.dimension)?rule.value:
+          customers.find(c=>String(c.id)===String(rule.value))?.name || rule.value;
+      }
+      function openCustomerCenterTransfer(draft=null) {
+        const source=regionsData.find(r=>r.id===(draft?.sourceId??selectedRegionId));
+        if (!canTransferCustomersFromCenter(source)) return toast("无权限或来源中心未生效");
+        const actor=currentUser, version=responsibilityConfigurationVersion();
+        const release=activeCrossRoutes().find(r=>r.id===draft?.removeId);
+        if (draft?.removeId!=null && !release) return toast("分配已变化，请刷新");
+        const companies=centerCustomers(source,false);
+        const groups=[...new Set(customers.filter(c=>!c.archived && c.group && baseOperatingCenter(c)===source).map(c=>c.group))];
+        const options=(rows,selected)=>rows.map(([id,name])=>`<option value="${escapeHtml(String(id))}" ${String(id)===String(selected)?"selected":""}>${escapeHtml(name)}</option>`).join("");
+        const targets=regionsData.filter(r=>(r!==source || draft?.editId) && crossCenterAvailable(r));
+        const title=release?"解除跨区域分配":"跨区域分配";
+        openModal(`<div class="modal-head"><div class="modal-title">${title}</div><button class="icon-btn close" data-close>×</button></div>
+          <form id="crossForm"><div class="modal-body">
+          <div class="role-note">${release?"解除后按剩余有效规则重新匹配经营责任。":"来源中心 · "+escapeHtml(source.name)+"<br>仅调整经营责任，客户所在地和组织关系保持不变。"}</div>
+          <div class="form-grid">
+          ${release?`<div class="form-group full"><strong>${escapeHtml(crossObjectName(release))}</strong>当前接收中心 · ${escapeHtml(crossCenterName(release.targetRegionId))}</div>`:`
+          <div class="form-group"><label for="crossKind">分配对象</label><select class="input" id="crossKind"><option value="customer">客户公司</option><option value="group" ${draft?.group?"selected":""}>集团</option></select></div>
+          <div class="form-group" id="crossObjects"></div>
+          <div class="form-group full"><label for="crossTarget">接收中心</label><select class="input" id="crossTarget" required><option value="">请选择其他运营中心</option>${options(targets.map(r=>[r.id,r.name]),draft?.targetId)}</select></div>
+          <div class="form-group" id="crossProvinceField"><label for="crossProvince">省公司负责人</label><select class="input" id="crossProvince"></select></div>
+          <div class="form-group" id="crossCityField"><label for="crossReceiver">市、区县公司负责人（PM）</label><select class="input" id="crossReceiver"></select></div>
+          <div class="list-sub full" id="crossTierHint"></div>`}
+          <div class="form-group full"><label for="crossReason"><span class="required-marker">*</span>调整原因</label><textarea class="input" id="crossReason" required rows="3" placeholder="请说明本次经营责任调整原因">${escapeHtml(draft?.reason||"")}</textarea></div></div>
+          <div class="form-error" id="crossError" role="alert"></div></div>
+          <div class="modal-foot"><button class="btn" type="button" data-close>取消</button><button class="btn btn-primary" type="submit">下一步：核对交接</button></div></form>`);
+        if (!release) {
+          const objects=initial=>{
+            const group=$("#crossKind").value==="group", values=initial?draft?.values||[]:[];
+            $("#crossObjects").innerHTML=group?
+              `<label for="crossGroup">来源中心内集团</label><select class="input" id="crossGroup" required><option value="">请选择集团</option>${options(groups.map(g=>[g,g]),values[0])}</select><span class="list-sub">后续新增客户自动继承，单独跨区指定的客户除外。</span>`:
+              '<label>客户公司（可多选）</label>'+regionSelectionDropdown("crossCustomers",companies.map(c=>({value:String(c.id),label:c.name+" · "+c.level+" · "+customerOwnerName(c)})),values);
+            if (!group) bindRegionSelectionDropdown("crossCustomers",refreshTiers);
           };
+          const refreshTiers=()=>{
+            const group=$("#crossKind").value==="group";
+            const tiers=crossTiers(group,group?[]:regionSelectedValues("crossCustomers"));
+            for (const [field,id,show] of [["crossProvinceField","crossProvince",tiers.province],["crossCityField","crossReceiver",tiers.city]]) {
+              $("#"+field).hidden=!show;
+              $("#"+id).disabled=!show;
+              $("#"+id).required=show;
+            }
+            $("#crossTierHint").textContent=group?"分别配置两类负责人，新增客户按层级自动继承。":
+              !tiers.province&&!tiers.city?"请先勾选客户公司。":"省公司默认归接收中心总监，市县公司仅可指定 PM。";
+          };
+          const receivers=initial=>{
+            const region=targets.find(r=>r.id===Number($("#crossTarget").value));
+            const pms=crossReceivers(region,"PM").map(e=>[e.code,e.name+" · PM · "+e.code]);
+            const directors=crossReceivers(region,"区域总监").map(e=>["director",e.name+" · 区域总监（默认）"]);
+            $("#crossProvince").innerHTML=region?options([...directors,...pms],initial?draft?.provinceCode:"director"):"<option value=''>请先选择接收中心</option>";
+            const hint=!region?"请先选择接收中心":pms.length?"请选择 PM":"暂无有效 PM";
+            $("#crossReceiver").innerHTML=`<option value="">${hint}</option>`+options(pms,initial?draft?.receiverCode:"");
+            refreshTiers();
+          };
+          $("#crossKind").onchange=()=>{objects(false);receivers(false);};
+          $("#crossTarget").onchange=()=>receivers(false);
+          objects(true); receivers(true);
+        }
+        const form=$("#crossForm");
+        form.onsubmit=e=>{
+          e.preventDefault();
+          if (form!==$("#crossForm")) return;
+          const group=!release && $("#crossKind").value==="group";
+          const input={actor,version,sourceId:source.id,editId:draft?.editId,group,reason:$("#crossReason").value.trim(),
+            ...(release?{removeId:release.id}:{targetId:Number($("#crossTarget").value),provinceCode:$("#crossProvince").value,
+              receiverCode:$("#crossReceiver").value,values:group?[$("#crossGroup").value]:regionSelectedValues("crossCustomers")})};
+          const plan=transferPlan(input);
+          if (!plan.ok) return $("#crossError").textContent=plan.error;
+          confirmCrossTransfer(input,plan);
         };
+      }
+      function crossOwnerText(row) {
+        return escapeHtml([crossCenterName(row.center),row.role,row.owner].join(" · "));
+      }
+      function confirmCrossTransfer(input,plan) {
+        const blocked=plan.blocked.length;
+        const label=plan.releasing?"解除分配 · "+crossObjectName(plan.releasing):
+          (input.group?input.values[0]:"客户公司")+" → "+plan.target.name;
+        openModal(`<div class="modal-head"><div class="modal-title">确认跨区域交接</div><button class="icon-btn close" data-close>×</button></div>
+          <div class="modal-body cross-review"><strong>${escapeHtml(label)}</strong>${plan.receivers.map(text=>`<p>${escapeHtml(text)}</p>`).join("")}<p>调整原因 · ${escapeHtml(input.reason)}</p>
+          ${blocked?`<div class="role-note danger-note" role="alert">请先处理未结束审批：${plan.blocked.map(a=>escapeHtml(a.code+" · "+a.type)).join("、")}</div>`:'<div class="role-note">确认后立即生效，按以下范围交接经营权限及业务。</div>'}
+          ${plan.excluded.length?`<p>已单独跨区指定，不参与本次交接（${plan.excluded.length}）：${plan.excluded.map(c=>escapeHtml(c.name)).join("、")}</p>`:""}
+          <div class="table-wrap"><table><thead><tr><th>客户公司</th><th>原经营责任</th><th>接收经营责任</th></tr></thead>
+          <tbody>${plan.rows.map(row=>`<tr><td>${escapeHtml(row.name)}</td><td>${crossOwnerText(row.from)}</td><td>${crossOwnerText(row.to)}</td></tr>`).join("")||'<tr><td colspan="3">当前无存量客户需要交接</td></tr>'}</tbody></table></div>
+          ${renderResponsibilityHandoverItems(plan.items)}<div id="crossConfirmError" role="alert"></div></div>
+          <div class="modal-foot"><button class="btn" id="crossBack">返回修改</button><button class="btn btn-primary" id="crossConfirm" ${blocked?"disabled":""}>确认并立即生效</button></div>`);
+        $("#crossBack").onclick=()=>openCustomerCenterTransfer(input);
+        const button=$("#crossConfirm");
+        button.onclick=()=>{
+          if (button!==$("#crossConfirm") || blocked || button.disabled) return;
+          const result=commitCrossTransfer(input,plan.signature);
+          if (!result.ok) return $("#crossConfirmError").textContent=result.error;
+          button.disabled=true; regionWorkspaceTab="customers";
+          closeAllOverlays();renderPage();toast("分配已更新，交接 "+result.count+" 家客户");
+        };
+      }
+      function openCrossHistory() {
+        const employee=employees.find(e=>e.code===currentUser?.employeeCode);
+        if (!employee || currentUser.disabled || employee.status!=="在职" || employee.accountStatus==="停用") return;
+        const global=canManageGroupProvinceRoutes() || employeeHasRole(employee,"总裁");
+        const managed=employeeHasRole(employee,"区域总监")?departmentsManagedBy(employee.code).map(d=>d.regionId):[];
+        const records=cityResponsibilityChanges.filter(c=>c.crossRows).flatMap(c=>c.crossRows.filter(row=>global ||
+          [row.from,row.to].some(x=>managed.includes(x.center) || (employeeHasRole(employee,"PM") && x.owner===employee.name)))
+          .map(row=>`<tr><td>${escapeHtml(c.effectiveAt)}</td><td>${escapeHtml(row.name)}</td><td>${crossOwnerText(row.from)}</td><td>${crossOwnerText(row.to)}</td><td>${escapeHtml(c.type)} · ${c.crossGroup?"集团 "+escapeHtml(c.crossObject):"客户公司"}<div class="list-sub">${escapeHtml(c.reason)}</div></td><td>${escapeHtml(c.operator)}</td></tr>`));
+        openModal(`<div class="modal-head"><div class="modal-title">跨区域分配记录</div><button class="icon-btn close" data-close>×</button></div>
+        <div class="modal-body cross-review"><div class="table-wrap"><table><thead><tr><th>生效时间</th><th>客户公司</th><th>原经营责任</th><th>接收经营责任</th><th>调整及原因</th><th>操作人</th></tr></thead>
+        <tbody>${records.join("")||'<tr><td colspan="6" class="empty">暂无相关分配记录</td></tr>'}</tbody></table></div></div>`);
       }
       function saveLevelConfig(level) {
         if (!hasOperationPermission("settings.edit"))
@@ -33419,6 +33640,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const heading = pageHead(
           "地市管理",
           "查看负责地市，办理地市交接。",
+          '<button class="btn" data-cross-history>跨区域分配记录</button>',
         );
         if (!regions.length)
           return (
@@ -33525,7 +33747,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           return `<tr><td>${escapeHtml(rule.dimension)}</td><td>${escapeHtml(label)}</td><td>${escapeHtml(rule.pm)}</td><td>${escapeHtml(rule.effective || "—")}</td><td><span class="tag ${rule.status === "启用" ? "green" : "yellow"}">${rule.status}</span></td><td>${canEdit ? `<button class="link" data-city-rule-edit="${rule.id}">编辑</button> · <button class="link" data-city-rule-toggle="${rule.id}">${rule.status === "启用" ? "停用" : "启用"}</button>` : "—"}</td></tr>`;
         }).join("");
         const actual = allCustomers.filter(c=>regionCustomerMatchesListFilters(c,region,cf)).map(customer => `<tr><td>${escapeHtml(customer.name)}</td><td>${escapeHtml(customer.level)}</td><td>${escapeHtml(customerBusinessProvince(customer))} · ${escapeHtml(customerBusinessCity(customer) || "—")}</td><td>${escapeHtml(responsibilityOwnerForCustomer(customer, region) || "未分配")}</td></tr>`).join("");
-        return `<div class="region-data-pane" id="region-pane-rules" role="tabpanel" aria-labelledby="region-tab-rules" ${regionWorkspaceTab !== "rules" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户 / 集团 PM 分配</div><div class="spacer"></div></div>${ruleFilters}<div class="table-wrap"><table><thead><tr><th>对象</th><th>客户 / 集团</th><th>PM</th><th>生效日期</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows || `<tr><td colspan="6"><div class="empty">${rules.length?'未找到符合条件的分配':'暂无客户或集团分配'}</div></td></tr>`}</tbody></table></div></div><div class="region-data-pane" id="region-pane-customers" role="tabpanel" aria-labelledby="region-tab-customers" ${regionWorkspaceTab !== "customers" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户归属与划转</div></div>${customerFilters}<div class="table-wrap"><table><thead><tr><th>客户公司</th><th>责任层级</th><th>所在地</th><th>负责人</th></tr></thead><tbody>${actual || `<tr><td colspan="4"><div class="empty">${allCustomers.length?'未找到符合条件的责任客户':'暂无责任客户'}</div></td></tr>`}</tbody></table></div><section class="region-group-routes" aria-label="按集团和省份持续分流">${renderGroupProvinceRoutes(region)}</section></div>`;
+        return `<div class="region-data-pane" id="region-pane-rules" role="tabpanel" aria-labelledby="region-tab-rules" ${regionWorkspaceTab !== "rules" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户 / 集团 PM 分配</div><div class="spacer"></div></div>${ruleFilters}<div class="table-wrap"><table><thead><tr><th>对象</th><th>客户 / 集团</th><th>PM</th><th>生效日期</th><th>状态</th><th>操作</th></tr></thead><tbody>${rows || `<tr><td colspan="6"><div class="empty">${rules.length?'未找到符合条件的分配':'暂无客户或集团分配'}</div></td></tr>`}</tbody></table></div></div><div class="region-data-pane" id="region-pane-customers" role="tabpanel" aria-labelledby="region-tab-customers" ${regionWorkspaceTab !== "customers" ? "hidden" : ""}><div class="panel-head"><div class="panel-title">客户归属与划转</div><div class="spacer"></div><button class="btn" data-cross-history>跨区域分配记录</button></div>${customerFilters}<div class="table-wrap"><table><thead><tr><th>客户公司</th><th>责任层级</th><th>所在地</th><th>负责人</th></tr></thead><tbody>${actual || `<tr><td colspan="4"><div class="empty">${allCustomers.length?'未找到符合条件的责任客户':'暂无责任客户'}</div></td></tr>`}</tbody></table></div>${renderCrossAssignments(region)}<section class="region-group-routes" aria-label="按集团和省份持续分流">${renderGroupProvinceRoutes(region)}</section></div>`;
       }
 
       function renderRegionAssignmentHelp() {
@@ -33534,7 +33756,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           <div class="region-assignment-help-body" tabindex="0" role="region" aria-label="分配说明">
             <section>
               <h3>先确定经营中心</h3>
-              <p><strong>地理区域</strong>按关联省份经营；<strong>行业中心</strong>负责对应行业的全国客户。单独划转的客户优先归指定区域中心；其次匹配集团＋省份分流，其余按行业、地理区域依次匹配。</p>
+              <p><strong>地理区域</strong>按关联省份经营；<strong>行业中心</strong>负责对应行业的全国客户。先匹配客户单独跨区、来源中心内集团跨区，再匹配集团＋省份分流，其余按行业、地理区域依次匹配。</p>
               <p>通过“编辑区域配置”设置行业及驻地，补齐客户负责人后保存即生效。</p>
             </section>
             <section>
@@ -33548,7 +33770,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
               <h3>选对操作，核对分配结果</h3>
               <ul>
                 <li><strong>分配地市 PM：</strong>为待分配地市设置默认 PM；更换已有负责人时，在对应地市行使用“直接调整”。</li>
-                <li><strong>划转客户：</strong>仅行业运营中心可发起，多选客户后直接指定接收区域中心，不受客户所在省份限制；未选客户仍留在原中心。</li><li><strong>集团按省分流：</strong>在“客户归属与划转”中持续将某集团某省的客户交给当地中心，不是单独客户划转的必经步骤。</li><li><strong>分配客户 / 集团：</strong>为特定客户公司（含省公司）或本中心的集团客户指定 PM。</li>
+                <li><strong>跨区域分配：</strong>省公司默认由接收中心总监负责，可指定 PM。市县公司须指定 PM。集团按这两类分别配置。集团规则持续生效，单独跨区客户优先。</li><li><strong>集团按省分流：</strong>在“客户归属与划转”中持续将某集团某省的客户交给当地中心，不是单独客户划转的必经步骤。</li><li><strong>分配客户 / 集团：</strong>为特定客户公司（含省公司）或本中心的集团客户指定 PM。</li>
                 <li><strong>地市负责人配置：</strong>查看地市默认分工，可按地市或 PM 查看。</li>
                 <li><strong>客户 / 集团 PM 分配：</strong>维护公司、集团的分配规则。无关键人、待办及其他交接事项时可直接取消关联，无需选择接收人；有事项时按原流程交接。</li>
                 <li><strong>客户归属与划转：</strong>核对本中心最终客户和负责人；客户 / 集团 PM 分配只改变本中心内的负责PM。</li>
@@ -33637,7 +33859,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             const department = organizationDepartments.find((entry) => entry.regionId === item.id);
             const status = regionConfigurationStatus(item);
             return `<button class="master-item ${item.id === region.id ? "active" : ""}" data-region-select="${item.id}" data-search="${item.name}${department?.code || ""}${item.director}" data-provinces="${regionProvinceList(item).join("|")}"><div class="avatar">区</div><div class="master-item-main"><div class="master-item-title">${item.name}</div><div class="master-item-sub">${department?.code || "待同步编码"} · ${item.director || "主管待配置"}</div><div class="master-item-sub">${item.type === "industry" ? `全国 · ${escapeHtml(item.industry)}` : `${regionProvinceList(item).length} 省`} · 驻地 ${item.base || "待配置"} · <span class="tag ${status === "已配置" ? "green" : status === "配置异常" ? "red" : "yellow"}">${status}</span></div></div><span>›</span></button>`;
-          }).join("")}</div></aside><div class="detail-pane">${anomaly ? anomalyHtml : `<div class="region-detail-head"><div class="region-detail-head-main"><div class="region-detail-name">${region.name}</div><div class="region-detail-director">区域总监 ${region.director || "待配置"} · 部门编码 ${organizationDepartments.find((item) => item.regionId === region.id)?.code || "待同步"}</div></div></div><div class="region-detail-actions">${canEditRegion ? `<button class="btn" data-action="edit-region" data-id="${region.id}">编辑区域配置</button>` : ""}${canAssignCities ? '<button class="btn btn-primary" type="button" id="openInitialCityAssignment">分配地市 PM</button>' : ""}${canEditCityRules ? '<button class="btn btn-primary" type="button" data-city-rule-add>分配客户 / 集团 PM</button>' : ""}${canTransferCustomersFromCenter(region) ? '<button class="btn btn-primary" type="button" data-customer-center-transfer>划转客户</button>' : ""}</div>${anomalyHtml}<div class="region-detail-summary"><div class="overview-item"><label>${region.type === "industry" ? "负责行业" : "关联省份"}</label><div>${region.type === "industry" ? escapeHtml(region.industry) : provinces.length}</div></div><div class="overview-item"><label>驻地</label><div>${region.base || "待配置"}</div></div><div class="overview-item"><label>已分配地市</label><div>${currentUser.role === "pm" ? regionCities.length : `${assignedCount}/${regionCities.length}`}</div></div><div class="overview-item"><label>地市客户</label><div>${customerCount}</div></div><div class="overview-item"><label>关键人</label><div>${contactCount}</div></div></div><div class="region-provinces"><span class="region-provinces-label">${region.type === "industry" ? "经营范围" : "关联省份"}</span>${region.type === "industry" ? '<span class="tag blue">全国</span>' : provinces.map(province => `<span class="tag blue">${province}</span>`).join("") || '<span class="tag yellow">待配置</span>'}</div><div class="region-data-tabs" role="tablist" aria-label="中心责任资料">${[["cities", "地市负责人配置"], ["rules", "客户 / 集团 PM 分配"], ["customers", "客户归属与划转"]].map(([key, label]) => `<button class="tab ${regionWorkspaceTab === key ? "active" : ""}" type="button" role="tab" id="region-tab-${key}" aria-selected="${regionWorkspaceTab === key}" aria-controls="region-pane-${key}" data-region-workspace-tab="${key}">${label}</button>`).join("")}</div><div class="region-data-area"><div class="region-data-pane" id="region-pane-cities" role="tabpanel" aria-labelledby="region-tab-cities" ${regionWorkspaceTab !== "cities" ? "hidden" : ""}>${regionAssignmentView === "pm" ? pmView : renderRegionCityResponsibilities({ region, regionCities, provinces, canAssignCities, canHandoverCities, viewSwitch, validPmNames })}</div>${renderCityResponsibilityRules(region, canEditCityRules)}</div>`}</div></div></section>`
+          }).join("")}</div></aside><div class="detail-pane">${anomaly ? anomalyHtml : `<div class="region-detail-head"><div class="region-detail-head-main"><div class="region-detail-name">${region.name}</div><div class="region-detail-director">区域总监 ${region.director || "待配置"} · 部门编码 ${organizationDepartments.find((item) => item.regionId === region.id)?.code || "待同步"}</div></div></div><div class="region-detail-actions">${canEditRegion ? `<button class="btn" data-action="edit-region" data-id="${region.id}">编辑区域配置</button>` : ""}${canAssignCities ? '<button class="btn btn-primary" type="button" id="openInitialCityAssignment">分配地市 PM</button>' : ""}${canEditCityRules ? '<button class="btn btn-primary" type="button" data-city-rule-add>分配客户 / 集团 PM</button>' : ""}${canTransferCustomersFromCenter(region) ? '<button class="btn btn-primary" type="button" data-customer-center-transfer>跨区域分配</button>' : ""}</div>${anomalyHtml}<div class="region-detail-summary"><div class="overview-item"><label>${region.type === "industry" ? "负责行业" : "关联省份"}</label><div>${region.type === "industry" ? escapeHtml(region.industry) : provinces.length}</div></div><div class="overview-item"><label>驻地</label><div>${region.base || "待配置"}</div></div><div class="overview-item"><label>已分配地市</label><div>${currentUser.role === "pm" ? regionCities.length : `${assignedCount}/${regionCities.length}`}</div></div><div class="overview-item"><label>地市客户</label><div>${customerCount}</div></div><div class="overview-item"><label>关键人</label><div>${contactCount}</div></div></div><div class="region-provinces"><span class="region-provinces-label">${region.type === "industry" ? "经营范围" : "关联省份"}</span>${region.type === "industry" ? '<span class="tag blue">全国</span>' : provinces.map(province => `<span class="tag blue">${province}</span>`).join("") || '<span class="tag yellow">待配置</span>'}</div><div class="region-data-tabs" role="tablist" aria-label="中心责任资料">${[["cities", "地市负责人配置"], ["rules", "客户 / 集团 PM 分配"], ["customers", "客户归属与划转"]].map(([key, label]) => `<button class="tab ${regionWorkspaceTab === key ? "active" : ""}" type="button" role="tab" id="region-tab-${key}" aria-selected="${regionWorkspaceTab === key}" aria-controls="region-pane-${key}" data-region-workspace-tab="${key}">${label}</button>`).join("")}</div><div class="region-data-area"><div class="region-data-pane" id="region-pane-cities" role="tabpanel" aria-labelledby="region-tab-cities" ${regionWorkspaceTab !== "cities" ? "hidden" : ""}>${regionAssignmentView === "pm" ? pmView : renderRegionCityResponsibilities({ region, regionCities, provinces, canAssignCities, canHandoverCities, viewSwitch, validPmNames })}</div>${renderCityResponsibilityRules(region, canEditCityRules)}</div>`}</div></div></section>`
         );
       }
 
@@ -33646,6 +33868,19 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         const rules = groupProvinceRoutes().filter(rule => canEdit ||
           (region.type === "industry" ? (customerGroupIndustries[rule.value] === region.industry || customers.some(customer => customer.group === rule.value && customer.industry === region.industry && customerBusinessProvince(customer) === rule.province)) : geographicCenterForProvince(rule.province)?.id === region.id));
         return `<div class="panel-head"><div class="panel-title">集团按省分流</div><div class="spacer"></div>${canEdit ? '<button class="btn btn-primary" data-group-province-add>新增分流</button>' : ""}</div><div class="table-wrap"><table><thead><tr><th>集团</th><th>业务责任省份</th><th>接收区域中心</th><th>状态</th><th>操作</th></tr></thead><tbody>${rules.map(rule => `<tr><td>${escapeHtml(rule.value)}</td><td>${escapeHtml(rule.province)}</td><td>${escapeHtml(geographicCenterForProvince(rule.province)?.name || "待配置")}</td><td>${escapeHtml(rule.status)}</td><td>${canEdit ? `<button class="link" data-group-province-edit="${rule.id}">编辑</button> · <button class="link" data-group-province-toggle="${rule.id}">${rule.status === "启用" ? "停用" : "启用"}</button>` : "—"}</td></tr>`).join("") || '<tr><td colspan="5"><div class="empty">暂无集团按省分流</div></td></tr>'}</tbody></table></div>`;
+      }
+      function renderCrossAssignments(region) {
+        const rows=activeCrossRoutes().filter(r=>[r.sourceRegionId,r.targetRegionId].includes(region.id));
+        if (!rows.length || !canManageGroupProvinceRoutes()) return "";
+        return `<section class="region-group-routes"><h3>生效中的跨区域分配</h3><div class="table-wrap"><table><thead><tr><th>对象</th><th>来源中心</th><th>接收中心</th><th>接收负责人</th><th>操作</th></tr></thead><tbody>${rows.map(r=>{
+          const target=regionsData.find(t=>t.id===r.targetRegionId);
+          const group=r.dimension==="集团中心划转";
+          const describe=rule=>rule.receiverRole==="区域总监"?target?.director+"（总监）":rule.pm;
+          const owner=r.provinceRule?"省公司 · "+describe(r.provinceRule)+" / 市县 · "+r.pm:describe(r);
+          return `<tr><td>${group?"集团":"客户"} · ${escapeHtml(crossObjectName(r))}</td><td>${escapeHtml(crossCenterName(r.sourceRegionId))}</td>
+          <td>${escapeHtml(crossCenterName(r.targetRegionId))}</td><td>${escapeHtml(owner||"按中心规则")}</td>
+          <td><button class="link" data-cross-edit="${r.id}">调整</button> <button class="link" data-cross-remove="${r.id}">解除</button></td></tr>`;
+        }).join("")}</tbody></table></div></section>`;
       }
       function customerFilterOptions() {
         const provinces = ["pm", "director"].includes(currentUser.role)
@@ -35160,7 +35395,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
 
       function industryConfigurationCustomers(region, industry) {
         return customers.filter(customer => !customer.archived && customer.industry === industry &&
-          !customerCenterRoutes().some(rule => rule.status === "启用" && String(rule.value) === String(customer.id)) &&
+          !crossCenterRoute(customer, region) &&
           !groupProvinceRoutes().some(rule => rule.status === "启用" && rule.value === customer.group && rule.province === customerBusinessProvince(customer)));
       }
       function saveIndustryCenterConfiguration(region, values, expectedVersion = responsibilityConfigurationVersion()) {
@@ -36038,6 +36273,10 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           const name = $("#eeName").value.trim();
           if (reason.length < 5 || reason.length > 500 || name.length < 2 || name.length > 50)
             return toast("请填写有效姓名及 5-500 字更正原因");
+          const crossAssignments = responsibilityAssignments().filter(r => r.status === "启用" && r.receiverRole === "PM" && r.pm === employee.name);
+          if (crossAssignments.some(r => !manualRoles.includes("PM") || !regionPmEmployees(cityResponsibilityRuleRegion(r)).includes(employee) ||
+              !organizationRegionsForEmployee({...employee,departments,dept:departments[0]}).some(center=>center.id===r.targetRegionId)))
+            return toast("请先在跨区域分配中调整该 PM 的接收责任，再变更角色或所属中心");
           const removingEcology = employeeHasRole(employee, "生态合作员") && !manualRoles.includes("生态合作员");
           const ecologyPlan = removingEcology ? prepareEcosystemProjectTransfer(employee.code, $("#eeEcologyReceiver").value, expectedEcologyIds, expectedEcologyOpportunityIds) : null;
           if (ecologyPlan && !ecologyPlan.ok) return toast(ecologyPlan.error);
@@ -36397,7 +36636,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
                   if(!targetPlan.ok)throw new Error(targetPlan.error);
                   applySalesTargetHandoff(targetPlan,"区域中心主管变更",effectiveAt);
                 }
-                opportunities.filter(item=>!isOpportunityDeleted(item) && !isEcosystemOpportunity(item) && item.stage!=="落选" && item.owner===oldSupervisorName && salesOpportunityCustomer(item)?.level==="省公司" && !centerResponsibilityRuleForCustomer(salesOpportunityCustomer(item)) && regionForCompany(salesOpportunityCustomer(item))?.id===linkedRegion.id).forEach(item=> {
+                opportunities.filter(item=>!isOpportunityDeleted(item) && !isEcosystemOpportunity(item) && item.stage!=="落选" && item.owner===oldSupervisorName && customerResponsibilityRole(salesOpportunityCustomer(item))==="区域总监" && regionForCompany(salesOpportunityCustomer(item))?.id===linkedRegion.id).forEach(item=> {
                   salesCapturePerformance(item);item.owner=newSupervisorName;item.updatedAt=effectiveAt;item.reassignments ||= [];
                   item.reassignments.push({before:oldSupervisorName,after:newSupervisorName,reason:"区域中心主管变更",operator:currentUser.name,time:effectiveAt});
                 });
@@ -36491,13 +36730,13 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
             department,
             region: regionsData.find((item) => item.id === department.regionId),
           }));
-        const assignmentGroups = cityResponsibilityRules
+        const assignmentGroups = responsibilityAssignments()
           .filter((rule) => rule.status === "启用" && rule.pm === employee.name)
           .map((rule) => ({
             key: `assignment-pm:${rule.id}`,
             kind: "assignment_pm",
             role: "PM",
-            label: `${cityResponsibilityRuleRegion(rule)?.name || "未配置中心"} · ${rule.dimension} · ${rule.dimension === "客户公司" ? customers.find(c => String(c.id) === String(rule.value))?.name || rule.value : rule.value}`,
+            label: `${cityResponsibilityRuleRegion(rule)?.name || "未配置中心"} · ${rule.dimension} · ${crossObjectName(rule)}${rule.provinceRule?"（市县）":rule.provinceOnly?"（省公司）":""}`,
             rule,
             region: cityResponsibilityRuleRegion(rule),
           }));
@@ -36530,7 +36769,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         return customers.filter(
           (company) =>
             !company.archived &&
-            company.level === "省公司" && !centerResponsibilityRuleForCustomer(company) &&
+            customerResponsibilityRole(company) === "区域总监" &&
             group.region &&
             regionForCompany(company)?.id === group.region.id,
         );
@@ -36559,7 +36798,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           return opportunities.filter((opportunity) => {
             if (isOpportunityDeleted(opportunity)) return false;
           const company = salesOpportunityCustomer(opportunity);
-          return !isEcosystemOpportunity(opportunity) && opportunity.stage !== "落选" && company?.level === "省公司" && !centerResponsibilityRuleForCustomer(company) &&
+          return !isEcosystemOpportunity(opportunity) && opportunity.stage !== "落选" && customerResponsibilityRole(company) === "区域总监" &&
             group.region && regionForCompany(company)?.id === group.region.id;
         });
       }
@@ -36576,7 +36815,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         if (!receiver)
           return { ok: false, error: `${group.label} 的接收人已失效或角色不符` };
         if (
-          (group.kind === "assignment_pm" && (!cityResponsibilityRules.includes(group.rule) ||
+          (group.kind === "assignment_pm" && (!responsibilityAssignments().includes(group.rule) ||
             group.rule.status !== "启用" || group.rule.pm !== employee.name || cityResponsibilityRuleRegion(group.rule) !== group.region)) ||
           (group.kind === "city_pm" && group.owner.pm !== employee.name) ||
           (group.kind === "region_director" &&
@@ -36821,7 +37060,7 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
           }
           plan.companies.forEach((company) => {
             company.owner = plan.receiver.name;
-            company.pm = plan.group.kind === "assignment_pm" || company.level !== "省公司" ? plan.receiver.name : "";
+            company.pm = customerPmName(company,plan.receiver.name);
             contacts
               .filter((person) => person.company === company.name)
               .forEach((person) => {
@@ -37705,6 +37944,17 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
         document.querySelectorAll("[data-group-province-add]").forEach(button => button.onclick = () => openGroupProvinceRouteForm());
         document.querySelectorAll("[data-group-province-edit]").forEach(button => button.onclick = () => openGroupProvinceRouteForm(button.dataset.groupProvinceEdit));
         document.querySelectorAll("[data-group-province-toggle]").forEach(button => button.onclick = () => toggleGroupProvinceRoute(button.dataset.groupProvinceToggle));
+        document.querySelectorAll("[data-cross-history]").forEach(b=>b.onclick=openCrossHistory);
+        document.querySelectorAll("[data-cross-remove]").forEach(b=>b.onclick=()=>openCustomerCenterTransfer({removeId:Number(b.dataset.crossRemove)}));
+        document.querySelectorAll("[data-cross-edit]").forEach(b=>b.onclick=()=>{
+          const r=activeCrossRoutes().find(rule=>rule.id===Number(b.dataset.crossEdit));
+          if (!r) return toast("分配已变化，请刷新");
+          const group=r.dimension==="集团中心划转";
+          const pms=crossReceivers(regionsData.find(t=>t.id===r.targetRegionId),"PM");
+          const code=rule=>rule.receiverRole==="区域总监"?"director":pms.find(e=>e.name===rule.pm)?.code;
+          openCustomerCenterTransfer({editId:r.id,targetId:r.targetRegionId,receiverCode:code(r),provinceCode:code(r.provinceRule||r),
+            sourceId:group?r.sourceRegionId:r.targetRegionId,group,values:[String(r.value)]});
+        });
         document.querySelectorAll("[data-customer-center-transfer]").forEach(button => button.onclick = () => openCustomerCenterTransfer());
         document.querySelectorAll("[data-city-unlink]").forEach(button => button.onclick = () => openCancelCityResponsibility(button.dataset.cityUnlink));
         document.querySelectorAll("[data-center-city-assign]").forEach(button => button.onclick = () => openCenterCityAssignment());

@@ -439,7 +439,7 @@
             return toast("账号已失效，请重新登录");
           const selectedIndustry = $("#cfIndustry").value;
           const selectedGroup = $("#cfGroup").value;
-          if (!enabledIndustries.some((item) => item.name === selectedIndustry))
+          if (!industries.some((item) => item.enabled && item.name === selectedIndustry))
             return toast("请选择正常行业");
           if (
             selectedGroup &&
@@ -514,6 +514,7 @@
               item.name.toLocaleLowerCase("zh-CN") === name.toLocaleLowerCase("zh-CN"),
           );
           if (duplicate) return toast("同一组织上级下已存在同名客户公司");
+          pendingCustomerFacts.add(candidate);
           const regionMatch = operatingCenterForCustomer(candidate);
           if (!regionMatch || regionConfigurationStatus(regionMatch) !== "已配置")
             return toast("该责任区域无法唯一解析正常区域中心，请先完成区域配置");
